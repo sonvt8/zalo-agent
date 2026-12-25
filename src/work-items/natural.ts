@@ -4,7 +4,7 @@ import { question, referenced, version } from "./drafts.js";
 import { permittedPeople, suggestAssignment, suggestFields, suggestIntent, type Interpreter } from "./interpret.js";
 import { assignees, findTask, type Request } from "./store.js";
 import { mayChange } from "./permissions.js";
-import { additionalOutput, assignment, localFields, ref, tidy } from "./assignment-fields.js";
+import { additionalOutput, assignment, assignmentIntentText, labeledAssignment, localFields, ref, tidy } from "./assignment-fields.js";
 import { naturalDeadline } from "./vietnamese-time.js";
 
 const error = (message: string): Command => ({ type: "error", message });
@@ -88,6 +88,9 @@ export function naturalCommand(msg: ParsedMessage, selfId: string, req: Request,
   if (/^(?:hủy|huỷ|bỏ|xóa) (?:bản )?nháp(?: (?:đi|nhé|nha|giúp (?:tôi|mình|anh|chị)))*[.!]*$/iu.test(masked)) {
     return { type: "discard" };
   }
+  if (/^(?:hủy|huỷ|bỏ|xóa)\s+(?:bản\s+)?nháp(?:\s|[.,!?]|$)/iu.test(masked)) {
+    return error("🔑 Hãy dùng đúng mã 8 ký tự trên nháp, ví dụ “@Bot hủy nháp 1a2b3c4d”.");
+  }
   const quote = quotedText(msg);
   if (msg.trichDan && !quote) return error("Không đọc được trích dẫn trong nhóm này. Hãy ghi mã việc.");
   const codes = [...masked.matchAll(marker)];
@@ -108,7 +111,18 @@ export function naturalCommand(msg: ParsedMessage, selfId: string, req: Request,
       return isList(type) ? { type } : listHelp();
     });
   }
-  if (negative.test(text) || /(?:hoặc|hay là|và (?:hủy|huỷ|duyệt|giao|nhận|trả lại))\s/iu.test(text)) return unclear();
+  const assigning = people.length > 0 && !codes.length && assignment.test(text);
+  if (assigning && !masked.includes("@") && !msg.trichDan) {
+    const form = labeledAssignment(text, now);
+    if (form) {
+      if ("error" in form) return error(form.error);
+      return { type: "collect", fields: { ...form.fields, people }, hint: form.hint };
+    }
+  }
+  const intentText = assigning ? assignmentIntentText(text) : text;
+  if (negative.test(intentText) || /(?:hoặc|hay là|và (?:hủy|huỷ|duyệt|giao|nhận|trả lại))\s/iu.test(intentText)) {
+    return assigning ? error("📋 Chưa rõ nội dung cần giao. Bạn có thể ghi riêng từng mục như sau\n@Bot giao @An\nViệc: Kiểm tra hàng đã về chưa?\nHạn: 3 giờ chiều mai\nKết quả: Nhắn Zalo") : unclear();
+  }
   if (!codes.length && !msg.trichDan && pending && !assignment.test(text)) {
     if (masked.includes("@")) return error("Chọn người nhận từ danh sách gợi ý của Zalo.");
     const fields = { ...pending.fields };
@@ -128,7 +142,7 @@ export function naturalCommand(msg: ParsedMessage, selfId: string, req: Request,
   }
   if (people.length || (assignment.test(text) && !codes.length)) {
     if (masked.includes("@")) return error("👤 Chọn từng người từ gợi ý của Zalo khi gõ @ rồi gửi lại lệnh giao việc.");
-    if (codes.length || text.includes("?")) return error("📋 Bạn muốn giao việc mới hay xem việc đã giao?\nGiao mới “@Bot nhờ @An kiểm kê kho trước 3 giờ chiều mai, gửi bảng kê”.\nXem việc “@Bot chi tiết #001”.");
+    if (codes.length || intentText.includes("?")) return error("📋 Bạn muốn giao việc mới hay xem việc đã giao?\nGiao mới “@Bot nhờ @An kiểm kê kho trước 3 giờ chiều mai, gửi bảng kê”.\nXem việc “@Bot chi tiết #001”.");
     const linked = ref.test(text);
     if (linked && !quote) return error("Hãy trả lời tin cần theo dõi hoặc ghi rõ tên việc.");
     const when = naturalDeadline(text, now);
@@ -138,7 +152,7 @@ export function naturalCommand(msg: ParsedMessage, selfId: string, req: Request,
     const explicit = assignment.test(text) || text.startsWith("[người nhận]");
     const local: Maybe = explicit ? { type: "collect", fields: data, hint: when.error } : undefined;
     if (when.error) return local ?? error(when.error);
-    if (!people.length || linked || (explicit && !quote && !when.due)) return local;
+    if (!people.length || linked || (explicit && !quote && (!when.due || intentText !== text))) return local;
     if (when.due && (quote || /\d{1,2}\/\d{1,2}\/\d{4}/.test(text))) {
       const proposal = suggestAssignment(msg, selfId, now, model, allowed);
       return proposal?.then(draft => draft ?? local) ?? local;

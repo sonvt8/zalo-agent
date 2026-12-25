@@ -56,6 +56,10 @@ export function createWorkSchema(db: DatabaseSync) {
       PRIMARY KEY(account_id, group_id, actor, token)
     );
   `);
+  // Nháp cũ vẫn xác nhận bằng mã. Chỉ nháp giao việc đã nhận ID tin từ Zalo mới nhận cảm xúc.
+  const columns = db.prepare("PRAGMA table_info(work_drafts)").all();
+  if (!columns.some(c => c.name === "reply_id")) db.exec("ALTER TABLE work_drafts ADD COLUMN reply_id TEXT");
+  db.exec("CREATE UNIQUE INDEX IF NOT EXISTS work_draft_reply ON work_drafts(account_id,group_id,reply_id) WHERE reply_id IS NOT NULL");
 }
 
 // SQLite trong dự án không bật khóa ngoại. Xóa cùng giao dịch với tài khoản.

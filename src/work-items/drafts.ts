@@ -27,6 +27,17 @@ export function saveDraft(req: Request, data: Assignment | Change | Fields, now:
     .run(...params(req), token, req.messageId, JSON.stringify(data),
       new Date(now.getTime() + (confirm ? 10 : 20) * 60000).toISOString());
   const tag = req.tag ?? "@Bot";
+  if (confirm && data.type === "assign") {
+    req.onAssignmentDraft?.(token);
+    return [
+      "Thả cảm xúc trên tin này trong 10 phút",
+      "👍 Duyệt giao việc     👎 Hủy nháp",
+      "",
+      "Hoặc gửi một trong hai lệnh",
+      tag + " xác nhận " + token,
+      tag + " hủy nháp " + token,
+    ].join("\n");
+  }
   return "Xác nhận trong 10 phút hoặc hủy nháp\n✅ " + tag + " xác nhận " + token + "\n✖️ " + tag + " hủy nháp";
 }
 
@@ -46,11 +57,33 @@ export function link(req: Request, itemId: number) {
   db.prepare("INSERT OR IGNORE INTO work_links(account_id,group_id,message_id,item_id) VALUES(?,?,?,?)")
     .run(req.accountId, req.groupId, req.messageId, itemId);
 }
+export function exactId(id: unknown) {
+  if ((typeof id === "string" || Number.isSafeInteger(id)) && /^[1-9]\d{0,31}$/.test(String(id))) return String(id);
+}
+
+// Chỉ ghi ID do lệnh gửi thành công trả về. Không suy ra từ chữ, trích dẫn hoặc thứ tự các nháp.
+export function linkDraft(req: Request, selfId: string, token: string, replyId: string) {
+  const key = selfId + ":" + replyId;
+  // Nếu một ID được trả về cho hai nháp, cả hai phải dùng mã.
+  const duplicate = db.prepare("UPDATE work_drafts SET reply_id=NULL WHERE account_id=? AND group_id=? AND reply_id=?")
+    .run(req.accountId, req.groupId, key);
+  if (duplicate.changes) return false;
+  return !!db.prepare("UPDATE work_drafts SET reply_id=? WHERE account_id=? AND group_id=? AND actor=? AND token=? AND reply_id IS NULL")
+    .run(key, ...params(req), token).changes;
+}
+
+export function draftForReaction(req: Request, selfId: string, replyId: string, time: string) {
+  const row = db.prepare("SELECT token FROM work_drafts WHERE account_id=? AND group_id=? AND actor=? AND reply_id=? AND token!='' AND expires_at>?")
+    .get(...params(req), selfId + ":" + replyId, time);
+  return row?.token as string | undefined;
+}
+
 export function linkResponse(req: Request, res: unknown) {
-  const id = (res as { message?: { msgId?: unknown } } | null)?.message?.msgId;
-  if (!(typeof id === "string" || Number.isSafeInteger(id)) || !/^[1-9]\d{0,31}$/.test(String(id))) return;
+  const id = exactId((res as { message?: { msgId?: unknown } } | null)?.message?.msgId);
+  if (!id) return;
   db.prepare("INSERT OR IGNORE INTO work_links(account_id,group_id,message_id,item_id) SELECT account_id,group_id,?,item_id FROM work_links WHERE account_id=? AND group_id=? AND message_id=?")
-    .run(String(id), req.accountId, req.groupId, req.messageId);
+    .run(id, req.accountId, req.groupId, req.messageId);
+  return id;
 }
 export function referenced(scope: Scope, messageId: string) {
   const args = [scope.accountId, scope.groupId, messageId];

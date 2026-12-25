@@ -392,3 +392,54 @@ it("A23: câu hỏi lạ chỉ cho AI chọn danh sách, không nhận lệnh th
   assert.equal((await classify("unknown"))?.type, "error");
   assert.match(await send("nhờ @An nộp báo cáo tháng trước 3 giờ chiều mai"), /Công việc · nộp báo cáo tháng.*\n.*\n.*\n📦 Kết quả · báo cáo tháng/);
 });
+
+it("A24: giao việc chứa câu hỏi có…không và đã…chưa, tách hạn cùng hình thức báo lại", async () => {
+  const at = new Date("2026-12-25T07:26Z");
+  const inputs = [
+    ["giao cho @An báo cáo lại anh là bên kho có đủ hàng không trước 15h00 hôm nay bằng tin nhắn văn bản",
+      "báo cáo lại anh là bên kho có đủ hàng không", "tin nhắn văn bản"],
+    ["giao cho @An\nViệc: báo lại anh có đủ hàng không?\nHạn: trước 15h00 hôm nay\nKết quả: Nhắn Zalo",
+      "báo lại anh có đủ hàng không?", "Nhắn Zalo"],
+    ["giao @An kiểm tra xem hàng đã về chưa trước 3 giờ chiều nay, báo lại qua Zalo",
+      "kiểm tra xem hàng đã về chưa", "Zalo"],
+    ["giao cho @An kiểm tra khách đã gửi đơn chưa? trước 15h00 hôm nay bằng email",
+      "kiểm tra khách đã gửi đơn chưa?", "email"],
+    ["nhờ @An\nHạn: 15h00 hôm nay\nViệc: Khách đã gửi đơn chưa?\nKết quả: báo lại bằng email",
+      "Khách đã gửi đơn chưa?", "báo lại bằng email"],
+  ];
+  for (const [input, title, expected] of inputs) {
+    const { msg, req } = message(input);
+    const cmd = naturalCommand(msg, "99", req, at, () => true);
+    assert.ok(cmd && !(cmd instanceof Promise) && cmd.type === "collect");
+    assert.equal(cmd.fields.title, title);
+    assert.equal(cmd.fields.expected, expected);
+    assert.equal(cmd.fields.due, "2026-12-25T08:00:00.000Z");
+    const text = execute(req, cmd, at)!;
+    assert.match(text, /👍 Duyệt giao việc.*👎 Hủy nháp/);
+    assert.equal(findTask(scope, 1), undefined);
+    assert.match(await send("hủy nháp " + token(text).slice(-8), "20", "", "101", at), /Đã hủy/);
+  }
+});
+
+it("A24: giữ chốt phủ định, câu lệnh nghi vấn, nhiều hạn và giờ đã qua", async () => {
+  for (const q of ["không giao cho @An kiểm kho", "đừng giao @An kiểm tra có đủ hàng không",
+    "giao @An kiểm kho được không?", "giao @An kiểm kho hoặc hủy việc",
+    "giao @An\nViệc: kiểm kho\nHạn: 15h hôm nay\nHạn: mai 16h\nKết quả: email"]) {
+    assert.equal((await read(q)).cmd.type, "error", q);
+  }
+  const late = await send("giao @An báo lại anh có đủ hàng không trước 15h00 hôm nay bằng tin nhắn",
+    "20", "", "101", new Date("2026-12-25T08:02Z"));
+  assert.match(late, /đã qua/);
+  assert.match(late, /tin nhắn/);
+  assert.doesNotMatch(late, /xác nhận [a-f0-9]{8}/);
+  assert.equal(findTask(scope, 1), undefined);
+});
+
+it("A24: hủy nháp sai mã khi trả lời một việc không chuyển thành yêu cầu hủy việc", async () => {
+  await send(sample);
+  const source = String(id);
+  const confirm = token(await send("nhờ @An kiểm kê trong 10 phút, gửi Excel"));
+  assert.match(await send("hủy nháp abc", "20", source), /mã 8 ký tự/);
+  assert.match(await send(confirm), /Đã giao/);
+  assert.equal(findTask(scope, 1)?.state, "open");
+});

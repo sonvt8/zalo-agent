@@ -9,7 +9,9 @@ import { assignmentSummary, askForMissing } from "./messages.js";
 import { mayChange } from "./permissions.js";
 
 export type Scope = { accountId: string; groupId: string };
-export type Request = Scope & { actor: string; messageId: string; tag?: string };
+export type Request = Scope & {
+  actor: string; messageId: string; tag?: string; onAssignmentDraft?: (token: string) => void;
+};
 export type Task = {
   id: number; number: number; owner: string; title: string; expected: string;
   due: string; revision: number; proposed_due: string | null; proposed_by: string | null;
@@ -177,6 +179,9 @@ export function execute(req: Request, cmd: Command, now: Date): string | null {
     if (!first.changes) return null;
     if (cmd.type === "error") return cmd.message.replaceAll("@Bot", () => req.tag ?? "@Bot");
     if (cmd.type === "change") return change(req, cmd, time);
+    if (cmd.type === "discard" && cmd.token) {
+      return takeDraft(req, cmd.token, time) ? "🗑️ Đã hủy bản nháp này." : "Mã nháp không hợp lệ hoặc đã hết hạn.";
+    }
     if (cmd.type === "discard") return discard(req) ? "🗑️ Đã hủy các bản nháp của bạn trong nhóm." : "Bạn không có bản nháp nào trong nhóm này.";
     if (cmd.type === "confirm") {
       const draft = takeDraft(req, cmd.token, time);

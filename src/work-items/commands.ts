@@ -17,7 +17,7 @@ export type Command =
   | Assignment
   | { type: "help" | "mine" | "late" | "weekly" | "soon" | "review" | "backlog" }
   | { type: "collect"; fields: Fields; prior?: string; hint?: string }
-  | { type: "discard" }
+  | { type: "discard"; token?: string }
   | { type: "error"; message: string }
   | { type: "confirm"; token: string }
   | Change;
@@ -32,7 +32,7 @@ export const HELP = [
   "",
   "📋 Giao việc",
   "@Bot nhờ @An và @Bình kiểm kê kho trước 3 giờ chiều mai, gửi bảng kê.",
-  "Kiểm tra nháp rồi xác nhận theo mã.",
+  "Thả 👍 trên nháp để duyệt, 👎 để hủy.",
   "",
   "🔎 Tra cứu",
   "@Bot có việc nào của tôi không?",
@@ -142,7 +142,8 @@ export function parseCommand(msg: ParsedMessage, selfId: string, now: Date): Com
       ...(follow ? { quoteId: msg.trichDan!.msgIdGoc } : {}) };
   }
   const lower = tail.toLowerCase();
-  if (/^(?:hủy|huỷ|bỏ) (?:bản )?nháp$/.test(lower)) return { type: "discard" };
+  const cancel = /^(?:hủy|huỷ|bỏ) (?:bản )?nháp(?:\s+([a-f0-9]{8}))?$/.exec(lower);
+  if (cancel) return { type: "discard", token: cancel[1] };
   if (lower === "việc của tôi") return { type: "mine" };
   if (lower === "quá hạn") return { type: "late" };
   if (lower === "báo cáo tuần") return { type: "weekly" };

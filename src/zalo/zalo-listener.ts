@@ -1,5 +1,5 @@
 import { connections } from "../work-items/connection.js";
-import type { API, FriendEvent } from "zca-js";
+import type { API, FriendEvent, Reaction } from "zca-js";
 import { createLogger } from "../shared/logger.js";
 import { KeHoachKetNoiLai } from "./reconnect-planner.js";
 
@@ -36,7 +36,7 @@ export function startListener(
   onMessage: RawMessageHandler,
   onFriendEvent?: FriendEventHandler,
   /** Lấy bù tin lỡ (`offline-replay/`): xin bù lúc kết nối, bỏ phần dở lúc đóng */
-  hooks: { khiKetNoi?: () => void; khiDong?: () => void } = {},
+  hooks: { khiKetNoi?: () => void; khiDong?: () => void; onReaction?: (event: Reaction) => Promise<void> } = {},
 ): () => void {
   const log = createLogger(`listener:${accountId}`);
   let stopped = false;
@@ -93,6 +93,14 @@ export function startListener(
       log.error({ err }, "Lỗi xử lý tin nhắn"),
     );
   });
+
+  const { onReaction } = hooks;
+  if (onReaction) {
+    api.listener.on("reaction", event => {
+      if (stopped) return;
+      void onReaction(event).catch(() => log.error("Không xử lý được cảm xúc trên nháp công việc."));
+    });
+  }
 
   if (onFriendEvent) {
     api.listener.on("friend_event", (event) => {

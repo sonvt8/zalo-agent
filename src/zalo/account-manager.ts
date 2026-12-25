@@ -15,6 +15,7 @@ import { kenhCaNhan } from "./kenh-ca-nhan.js";
 import type { KenhLuot } from "./kenh-luot.js";
 import { connections } from "../work-items/connection.js";
 import { loginWithStoredCredentials } from "./zalo-client.js";
+import { routeWorkReaction } from "../work-items/router.js";
 import { startListener } from "./zalo-listener.js";
 import { handleFriendEvent } from "./friend-event-handler.js";
 import { batDauLayBuChoAccount } from "./offline-replay/lay-bu-cho-account.js";
@@ -139,7 +140,10 @@ export function attachAccount(config: AccountConfig, api: API): void {
       api,
       (raw) => routeIncomingMessage(config.id, api, selfId, raw),
       (event) => handleFriendEvent(config.id, api, event),
-      { khiKetNoi: () => layBu?.khiKetNoi(), khiDong: () => layBu?.khiDongKetNoi() },
+      {
+        khiKetNoi: () => layBu?.khiKetNoi(), khiDong: () => layBu?.khiDongKetNoi(),
+        onReaction: event => routeWorkReaction(config.id, api, selfId, event),
+      },
     );
   } catch (err) {
     connections.set(config.id, "attention");
