@@ -19,6 +19,11 @@ export function createWorkSchema(db: DatabaseSync) {
       UNIQUE(account_id, group_id, number), UNIQUE(account_id, group_id, source_id)
     );
     CREATE INDEX IF NOT EXISTS work_due ON work_items(state, due);
+    CREATE INDEX IF NOT EXISTS work_quote ON work_items(account_id,group_id,quote_id);
+    CREATE TABLE IF NOT EXISTS work_links (
+      account_id TEXT NOT NULL, group_id TEXT NOT NULL, message_id TEXT NOT NULL, item_id INTEGER NOT NULL,
+      PRIMARY KEY(account_id,group_id,message_id,item_id)
+    );
     CREATE TABLE IF NOT EXISTS work_assignees (
       item_id INTEGER NOT NULL, uid TEXT NOT NULL, name TEXT NOT NULL,
       state TEXT NOT NULL DEFAULT 'pending' CHECK (state IN ('pending','active','blocked','submitted')),
@@ -58,7 +63,7 @@ export function removeWorkData(db: DatabaseSync, id: string) {
   for (const table of ["work_events", "work_assignees"]) {
     db.prepare(`DELETE FROM ${table} WHERE item_id IN (SELECT id FROM work_items WHERE account_id=?)`).run(id);
   }
-  for (const table of ["work_items", "work_commands", "work_drafts", "work_deliveries"]) {
+  for (const table of ["work_items", "work_commands", "work_drafts", "work_deliveries", "work_links"]) {
     db.prepare(`DELETE FROM ${table} WHERE account_id=?`).run(id);
   }
 }

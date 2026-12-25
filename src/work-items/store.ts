@@ -1,8 +1,8 @@
-import { randomBytes } from "node:crypto";
+import { clearQuestion, discard, link, question, saveDraft, takeDraft, version } from "./drafts.js";
 import { getAccount } from "../config/account-store.js";
 import { db } from "../conversation/database.js";
 import { trongGiaoDich } from "../shared/db-transaction.js";
-import { code, HELP, localTime, type Assignment, type Command } from "./commands.js";
+import { code, HELP, localTime, type Assignment, type Change, type Command } from "./commands.js";
 import { refreshReminders } from "./reminders.js";
 import { report } from "./reports.js";
 import { mayChange } from "./permissions.js";
@@ -45,8 +45,8 @@ function log(id: number, actor: string, action: string, value: string, time: str
     .run(id, actor, action, value, time);
 }
 
-function create(req: Request, cmd: Assignment, time: string): string {
-  const { accountId, groupId, actor, messageId } = req;
+function create(req: Request, cmd: Assignment, time: string, source = req.messageId): string {
+  const { accountId, groupId, actor } = req;
   if (!cmd.people.length || cmd.due <= time) return "Kiểm tra lại người nhận và hạn.";
   const allowed = getAccount(accountId)?.allowlist;
   if (allowed?.mode === "list" && cmd.people.some(p => !allowed.userIds.includes(p.uid))) {
@@ -54,17 +54,18 @@ function create(req: Request, cmd: Assignment, time: string): string {
   }
   const row = db.prepare(`INSERT INTO work_items(account_id,group_id,number,source_id,quote_id,owner,title,expected,due,created_at,updated_at)
     SELECT ?,?,COALESCE(MAX(number),0)+1,?,?,?,?,?,?,?,? FROM work_items WHERE account_id=? AND group_id=?
-    RETURNING id, number`).get(accountId, groupId, messageId, cmd.quoteId ?? null, actor, cmd.title,
+    RETURNING id, number`).get(accountId, groupId, source, cmd.quoteId ?? null, actor, cmd.title,
       cmd.expected, cmd.due, time, time, accountId, groupId) as { id: number; number: number };
   const insert = db.prepare("INSERT INTO work_assignees(item_id,uid,name) VALUES(?,?,?)");
   for (const person of cmd.people) insert.run(row.id, person.uid, person.name);
+  link(req, row.id);
   refreshReminders(row.id, time, true);
   log(row.id, actor, "giao", cmd.due, time);
   return "Đã giao việc " + describeTask(findTask(req, row.number)!) +
     "\nNhắc trước 24 giờ, 2 giờ và đúng hạn với các mốc còn lại.";
 }
 
-function change(req: Request, cmd: Extract<Command, { type: "change" }>, time: string) {
+function change(req: Request, cmd: Change, time: string) {
   const { action, no, value } = cmd;
   const { actor } = req;
   const task = findTask(req, no);
@@ -72,7 +73,20 @@ function change(req: Request, cmd: Extract<Command, { type: "change" }>, time: s
   if (!task) return denied;
   const members = assignees(task.id);
   if (!mayChange({ uid: actor, owner: task.owner, assignees: members.map(a => a.uid) }, action)) return denied;
-  if (action === "chi tiết") return describeTask(task);
+  if (action === "chi tiết") {
+    link(req, task.id);
+    return describeTask(task);
+  }
+  const current = version(task.id);
+  if (cmd.version !== undefined && cmd.version !== current) return "Việc đã thay đổi. Xem lại chi tiết và gửi lệnh mới.";
+  const preview = () => {
+    const details = action === "gia hạn" ? localTime(value) :
+      action === "duyệt hạn" || action === "từ chối hạn" ? localTime(task.proposed_due!) :
+      action === "tiến độ" ? value + "%" : value;
+    return ["Bản nháp · " + code(no) + " · " + task.title,
+      "Thao tác: " + action + (details ? " · " + details : ""),
+      saveDraft(req, { ...cmd, version: current }, new Date(time))].join("\n");
+  };
   if (task.state === "done" || task.state === "cancelled") return code(no) + " đã đóng.";
   const me = members.find(a => a.uid === actor);
   const submitted = members.filter(a => a.state === "submitted").length;
@@ -81,6 +95,7 @@ function change(req: Request, cmd: Extract<Command, { type: "change" }>, time: s
     case "nhận": case "tiến độ": case "vướng": case "xong": {
       if (!me || me.state === "submitted") return "Phần việc của bạn đã nộp và đang chờ duyệt.";
       if (action === "nhận" && me.state !== "pending") return "Bạn đã nhận việc này.";
+      if (cmd.suggested) return preview();
       const done = action === "xong";
       const count = submitted + Number(done);
       db.prepare("UPDATE work_assignees SET state=?,progress=?,blocker=?,result=?,submitted_at=? WHERE item_id=? AND uid=?")
@@ -100,14 +115,16 @@ function change(req: Request, cmd: Extract<Command, { type: "change" }>, time: s
       if (task.state !== "open" || me?.state === "submitted") return "Chỉ đề nghị gia hạn khi còn phần việc chưa nộp.";
       if (value <= task.due || value <= time) return "Hạn đề nghị phải sau hạn hiện tại.";
       if (task.proposed_due) return "Đã có đề nghị đang chờ duyệt.";
+      if (cmd.suggested) return preview();
       task.proposed_due = value;
       task.proposed_by = actor;
       reply = "Chờ người giao duyệt gia hạn đến " + localTime(value) + ". Hạn cũ vẫn có hiệu lực.";
       break;
     case "duyệt hạn": case "từ chối hạn":
       if (!task.proposed_due) return "Chưa có đề nghị gia hạn.";
+      if (action === "duyệt hạn" && task.proposed_due <= time) return "Hạn đề nghị đã qua. Hãy từ chối và yêu cầu đề nghị mới.";
+      if (cmd.suggested) return preview();
       if (action === "duyệt hạn") {
-        if (task.proposed_due <= time) return "Hạn đề nghị đã qua. Hãy từ chối và yêu cầu đề nghị mới.";
         task.due = task.proposed_due;
         task.revision++;
         reply = "Đã gia hạn đến " + localTime(task.due);
@@ -116,6 +133,7 @@ function change(req: Request, cmd: Extract<Command, { type: "change" }>, time: s
       break;
     case "duyệt": case "trả lại":
       if (task.state !== "review" || submitted !== members.length) return `Chưa đủ kết quả (${submitted}/${members.length}).`;
+      if (cmd.suggested) return preview();
       if (action === "duyệt") {
         task.state = "done";
         reply = "Đã duyệt và đóng việc.";
@@ -128,6 +146,7 @@ function change(req: Request, cmd: Extract<Command, { type: "change" }>, time: s
       }
       break;
     case "hủy":
+      if (cmd.suggested) return preview();
       task.state = "cancelled";
       task.proposed_due = task.proposed_by = null;
       reply = "Đã hủy việc.";
@@ -135,6 +154,7 @@ function change(req: Request, cmd: Extract<Command, { type: "change" }>, time: s
   }
   db.prepare("UPDATE work_items SET state=?,due=?,revision=?,proposed_due=?,proposed_by=?,updated_at=? WHERE id=?")
     .run(task.state, task.due, task.revision, task.proposed_due, task.proposed_by, time, task.id);
+  link(req, task.id);
   refreshReminders(task.id, time, action === "duyệt hạn" || action === "trả lại");
   log(task.id, actor, action, action === "duyệt hạn" ? task.due : value, time);
   return code(no) + " · " + reply;
@@ -154,21 +174,39 @@ export function execute(req: Request, cmd: Command, now: Date): string | null {
     if (!first.changes) return null;
     if (cmd.type === "error") return cmd.message;
     if (cmd.type === "change") return change(req, cmd, time);
-    if (cmd.type === "assign") {
-      if (!cmd.quoteId && !cmd.suggested) return create(req, cmd, time);
-      // Trích dẫn do client cung cấp. Người giao phải xác nhận trước khi lưu việc chính thức.
-      const token = randomBytes(4).toString("hex");
-      db.prepare("DELETE FROM work_drafts WHERE expires_at<=?").run(time);
-      db.prepare("INSERT INTO work_drafts(account_id,group_id,actor,token,message_id,assignment,expires_at) VALUES(?,?,?,?,?,?,?)")
-        .run(accountId, groupId, actor, token, messageId, JSON.stringify(cmd), new Date(now.getTime() + 600000).toISOString());
-      return [cmd.suggested ? "Bản nháp do AI đề xuất. Kiểm tra trước khi giao." : "Xác nhận nội dung trích dẫn trước khi giao:", cmd.title, "Người nhận: " + cmd.people.map(p => p.name).join(", "),
-        "Hạn " + localTime(cmd.due), "Kết quả: " + cmd.expected, "Trong 10 phút, gửi @Bot xác nhận " + token].join("\n");
-    }
+    if (cmd.type === "discard") return discard(req) ? "Đã hủy các bản nháp của bạn trong nhóm." : "Không có bản nháp.";
     if (cmd.type === "confirm") {
-      const draft = db.prepare(`DELETE FROM work_drafts WHERE account_id=? AND group_id=? AND actor=? AND token=? AND expires_at>?
-        RETURNING assignment, message_id`).get(accountId, groupId, actor, cmd.token, time) as { assignment: string; message_id: string } | undefined;
+      const draft = takeDraft(req, cmd.token, time);
       if (!draft) return "Mã xác nhận không hợp lệ hoặc đã hết hạn.";
-      return create({ ...req, messageId: draft.message_id }, JSON.parse(draft.assignment) as Assignment, time);
+      const data = draft.command;
+      if (data.type === "change") return change(req, { ...data, suggested: false }, time);
+      return create(req, data, time, draft.id);
+    }
+    if (cmd.type === "assign" || cmd.type === "collect") {
+      if (cmd.type === "collect" && cmd.prior && question(req, now)?.id !== cmd.prior) {
+        return "Câu hỏi trước đã hết hạn hoặc thay đổi. Gửi lại lệnh.";
+      }
+      const source = cmd.type === "collect" && cmd.prior ? cmd.fields.source ?? messageId : messageId;
+      const data = cmd.type === "assign" ? cmd : cmd.fields;
+      const { title, expected, people, due, quoteId } = data;
+      const rule = getAccount(accountId)?.allowlist;
+      if (rule?.mode === "list" && people?.some(p => !rule.userIds.includes(p.uid))) {
+        return "Có người nhận nằm ngoài danh sách được phép dùng bot.";
+      }
+      if (due && due <= time) return "Hạn đã qua. Gửi lại ngày và giờ trong tương lai.";
+      if ((title?.length ?? 0) > 500 || (expected?.length ?? 0) > 500) return "Mỗi phần tối đa 500 ký tự.";
+      clearQuestion(req);
+      if (!title || !people?.length || !due || !expected) {
+        const missing = [!people?.length && "@người nhận", !title && "tên việc", !due && "hạn (ngày và giờ)",
+          !expected && "kết quả cần nộp"].filter(Boolean);
+        saveDraft(req, { title, expected, people, due, quoteId, source }, now);
+        return "Cần bổ sung " + missing.join(", ") + ". Trong 20 phút, gọi @Bot kèm thông tin còn thiếu hoặc @Bot hủy nháp.";
+      }
+      if (cmd.type === "assign" && !quoteId && !cmd.suggested) return create(req, cmd, time);
+      const draft: Assignment = { type: "assign", title, people, due, expected, quoteId, suggested: true };
+      return [cmd.type === "assign" && !cmd.suggested ? "Xác nhận nội dung trích dẫn trước khi giao:" :
+        "Bản nháp. Kiểm tra trước khi giao.", title, "Người nhận: " + people.map(p => p.name).join(", "),
+        "Hạn " + localTime(due), "Kết quả: " + expected, saveDraft({ ...req, messageId: source }, draft, now)].join("\n");
     }
     if (cmd.type !== "help") return report(req, cmd.type, now, actor);
     return HELP;

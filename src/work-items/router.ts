@@ -6,7 +6,9 @@ import { duongGuiZcaJs, sendReplyInParts } from "../zalo/send-reply-in-parts.js"
 import type { ParsedMessage } from "../zalo/zalo-message-parser.js";
 import { allowsIncoming } from "./group-scope.js";
 import { parseCommand } from "./commands.js";
-import { suggestAssignment, type Interpreter } from "./interpret.js";
+import type { Interpreter } from "./interpret.js";
+import { naturalCommand } from "./natural.js";
+import { linkResponse } from "./drafts.js";
 import { alreadyProcessed, execute } from "./store.js";
 
 const log = createLogger("work-items");
@@ -18,7 +20,7 @@ export async function routeWorkMessage(api: API, selfId: string, msg: ParsedMess
   const { accountId, threadId, threadType, senderId, msgId } = msg;
   function allowed() {
     const account = getAccount(accountId);
-    return msg.workCommand && account?.workGroupIds != null && allowsIncoming(account, msg, isBotEnabled(accountId, threadId));
+    return !!msg.workCommand && account?.workGroupIds != null && allowsIncoming(account, msg, isBotEnabled(accountId, threadId));
   }
   if (!allowed()) return;
   const req = { accountId, groupId: threadId, actor: senderId, messageId: msgId };
@@ -28,13 +30,17 @@ export async function routeWorkMessage(api: API, selfId: string, msg: ParsedMess
   try {
     const now = new Date();
     let command = parseCommand(msg, selfId, now);
-    if (command.type === "error" && !msg.text.includes("|") && !alreadyProcessed(req)) {
-      pending.add(key);
-      try {
-        const suggestion = suggestAssignment(msg, selfId, now, interpret);
-        if (suggestion) command = (await suggestion) ?? command;
-      } finally { pending.delete(key); }
-      if (!allowed()) return;
+    if (alreadyProcessed(req)) return;
+    if ((command.type === "error" || command.type === "help") && !msg.text.includes("|")) {
+      const sent = new Date(msg.sentAt);
+      const reference = sent.getTime() <= now.getTime() ? sent : now;
+      const suggestion = naturalCommand(msg, selfId, req, reference, allowed, interpret, now);
+      if (suggestion instanceof Promise) {
+        pending.add(key);
+        try { command = (await suggestion) ?? command; }
+        finally { pending.delete(key); }
+        if (!allowed()) return;
+      } else if (suggestion) command = suggestion;
     }
     text = execute(req, command, new Date());
   } catch {
@@ -45,9 +51,12 @@ export async function routeWorkMessage(api: API, selfId: string, msg: ParsedMess
   try {
     const result = await sendReplyInParts({
       threadKey: accountId + ":" + threadId, threadId, threadType,
-      guiMotDoan: part => {
+      guiMotDoan: async part => {
         if (!allowed()) throw new Error("Phạm vi công việc đã thay đổi.");
-        return duongGuiZcaJs(api, threadId, threadType)(part);
+        const sent = await duongGuiZcaJs(api, threadId, threadType)(part);
+        // Sau khi Zalo đã nhận, lỗi ghi tham chiếu không được kích hoạt gửi lại.
+        try { linkResponse(req, sent); } catch { log.warn("Không lưu được tham chiếu phản hồi."); }
+        return sent;
       },
     }, text);
     if (result.error) log.warn("Gửi phản hồi công việc chưa hoàn tất.");

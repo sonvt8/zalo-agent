@@ -4,7 +4,7 @@ import { getTuning } from "../config/runtime-tuning-settings.js";
 import { code, localTime, ZONE } from "./commands.js";
 import type { Scope, Task } from "./store.js";
 
-type Report = "mine" | "late" | "weekly" | "daily";
+type Report = "mine" | "late" | "weekly" | "daily" | "soon" | "review" | "backlog";
 type Row = Pick<Task, "number" | "title" | "due" | "state"> & {
   total: number; submitted: number; blocked: number;
 };
@@ -28,6 +28,12 @@ export function report(s: Scope, kind: Report, now: Date, actor = ""): string {
   } else if (kind === "mine") {
     filter += " AND EXISTS(SELECT 1 FROM work_assignees m WHERE m.item_id=w.id AND m.uid=?)";
     args.push(actor);
+  } else if (kind === "soon") {
+    filter = "w.state='open' AND w.due BETWEEN ? AND ?";
+    args.push(time, local.plus({ hours: 24 }).toUTC().toISO()!);
+  } else if (kind === "review") {
+    filter = "w.state='review' AND w.owner=?";
+    args.push(actor);
   } else if (kind === "late") {
     filter = "w.state='open' AND w.due<?";
     args.push(time);
@@ -38,6 +44,7 @@ export function report(s: Scope, kind: Report, now: Date, actor = ""): string {
     WHERE w.account_id=? AND w.group_id=? AND ${filter}
     GROUP BY w.id ORDER BY w.state='open' DESC,w.due,w.number`).all(...args) as unknown as Row[];
   const label = {
+    soon: "Đến hạn trong 24 giờ tới", review: "Việc chờ tôi duyệt", backlog: "Việc tồn của nhóm",
     mine: "Việc của tôi", late: "Việc quá hạn",
     weekly: "Tuần " + monday.toFormat("dd/MM") + " – " + next.minus({ days: 1 }).toFormat("dd/MM/yyyy"),
     daily: "Báo cáo 08:00 · " + local.toFormat("dd/MM/yyyy"),

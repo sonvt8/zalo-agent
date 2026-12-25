@@ -9,12 +9,18 @@ export type Person = { uid: string; name: string };
 export type Assignment = {
   type: "assign"; people: Person[]; title: string; due: string; expected: string; quoteId?: string; suggested?: boolean;
 };
+export type Fields = Partial<Pick<Assignment, "people" | "title" | "due" | "expected" | "quoteId">> & {
+  source?: string;
+};
+export type Change = { type: "change"; action: Action; no: number; value: string; suggested?: boolean; version?: number };
 export type Command =
   | Assignment
-  | { type: "help" | "mine" | "late" | "weekly" }
+  | { type: "help" | "mine" | "late" | "weekly" | "soon" | "review" | "backlog" }
+  | { type: "collect"; fields: Fields; prior?: string }
+  | { type: "discard" }
   | { type: "error"; message: string }
   | { type: "confirm"; token: string }
-  | { type: "change"; action: Action; no: number; value: string };
+  | Change;
 export type Action = "nhận" | "tiến độ" | "vướng" | "xong" | "duyệt" | "trả lại" | "hủy" | "gia hạn" |
   "duyệt hạn" | "từ chối hạn" | "chi tiết";
 const error = (message: string): Command => ({ type: "error", message });
@@ -25,7 +31,8 @@ export const HELP = [
   tracking,
   "Dùng @Bot trước từng lệnh: nhận #001, tiến độ #001 70%, vướng #001 lý do, xong #001 kết quả, gia hạn #001 ngày/tháng/năm giờ:phút.",
   "Người giao: duyệt #001, trả lại #001 lý do, hủy #001, duyệt hạn #001, từ chối hạn #001.",
-  "Tra cứu: chi tiết #001, việc của tôi, quá hạn, báo cáo tuần.",
+  "Tra cứu: chi tiết #001, việc của tôi, quá hạn, sắp đến hạn, chờ duyệt, việc tồn, báo cáo tuần.",
+  "Có thể nói tự nhiên: @Bot nhờ @An làm báo cáo trước 17h mai, gửi file Excel. Kiểm tra nháp rồi xác nhận theo mã hoặc gửi @Bot hủy nháp.",
 ].join("\n");
 
 export function parseDue(text: string, now: Date): { due: string } | { message: string } {
@@ -111,6 +118,7 @@ export function parseCommand(msg: ParsedMessage, selfId: string, now: Date): Com
       ...(follow ? { quoteId: msg.trichDan!.msgIdGoc } : {}) };
   }
   const lower = tail.toLowerCase();
+  if (/^(?:hủy|huỷ|bỏ) (?:bản )?nháp$/.test(lower)) return { type: "discard" };
   if (lower === "việc của tôi") return { type: "mine" };
   if (lower === "quá hạn") return { type: "late" };
   if (lower === "báo cáo tuần") return { type: "weekly" };
@@ -129,6 +137,9 @@ export function parseCommand(msg: ParsedMessage, selfId: string, now: Date): Com
     if (!/^(?:\d{1,2}|100)%$/.test(value)) return error("Ghi tiến độ từ 0% đến 100%.");
     value = value.slice(0, -1);
   } else if (["xong", "vướng", "trả lại"].includes(action)) {
+    if (/^(?:chưa|không|đừng|khoan)(?:\s|[?.!]|$)/iu.test(value) || /\?$/.test(value)) {
+      return error("Chưa rõ yêu cầu cập nhật. Gửi một lệnh kèm kết quả hoặc lý do.");
+    }
     if (action === "xong" && !value) value = quotedText(msg) ?? "";
     if (!value) return error(action === "xong" ? "Gửi kết quả hoặc liên kết sau mã việc." : "Vui lòng ghi rõ lý do.");
   } else if (value) return error("Mỗi tin chỉ chứa một lệnh. Kiểm tra phần sau mã việc.");
