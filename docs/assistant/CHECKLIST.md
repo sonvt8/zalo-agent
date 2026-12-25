@@ -11,8 +11,8 @@
 | Nhánh tiếp tục | `develop`. Xem `git status -sb` và `git log -5 --oneline` để lấy SHA hiện hành |
 | Nguồn tác giả đã nhập | [1c674e1 ngày 15/12/2026](https://github.com/vuhai0912/zalo-agent/commit/1c674e14fda7748fef7e5662f5c1c84d406619d3) |
 | Mã đã kiểm tra | Codex · `0719430` trên `feature/w02-work-items`, tích hợp vào `develop`. W01–W10, P01–P02 ở môi trường phát triển. D1–D4 trong SPEC |
-| Bắt đầu tiếp | **P03** theo [phiếu thử Zalo](PILOT.md). Đối chiếu SHA code và trạng thái hồ sơ trước thử. Ghi riêng kết quả Z01–Z03 |
-| Hồ sơ thử tại máy khởi tạo | Container healthy, pilot tắt, chưa có phiên, danh sách người và nhóm rỗng, tắt lưu thụ động. Chưa chạy model thật |
+| Bắt đầu tiếp | Codex đang làm W11–W21 trên `feature/w11-ai-and-connection`. Kiểm tra bổ sung A13–A21 trước P03 |
+| Hồ sơ thử tại máy khởi tạo | Container healthy, pilot tắt, đã lưu phiên cá nhân. Giữ tắt đến khi thay bằng tài khoản bot riêng, kiểm tra lại, danh sách người và nhóm rỗng, tắt lưu thụ động. Chưa chạy model thật |
 | Phụ thuộc bên ngoài | Tài khoản bot chuyên dụng và chủ tài khoản quét QR. Nhóm thử, người nhận đồng ý và thời gian giám sát. Cấu hình AI đã được phép nếu muốn thử câu tự do |
 | Cảnh báo | Chưa gửi tin Zalo thật, chưa kiểm định VPS. Không mở rộng nhóm hoặc phát hành từ nhánh phát triển. Trước dữ liệu thật cần thống nhất thời hạn lưu và quyền quản trị |
 
@@ -39,6 +39,20 @@
 - [x] **W08** Việc cá nhân, việc quá hạn, báo cáo tuần, báo cáo định kỳ theo phạm vi. Cần W06–W07, D3. A10.
 - [x] **W09** API và giao diện quản lý việc, bộ lọc, lịch sử thao tác, bảo vệ dữ liệu. Cần W02, W06, D4. A11.
 - [x] **W10** Diễn giải câu tự nhiên nếu cần, xác nhận trước thao tác mơ hồ, chạy được lệnh chuẩn khi AI lỗi. Cần W05 và D4. A04–A05.
+
+## Mở rộng ngôn ngữ và kết nối
+
+- [ ] **W11** Hồ sơ AI công việc riêng trên dashboard, hai khóa mã hóa, chọn thứ tự KITANI và OpenAI, thử độc lập. A13.
+- [ ] **W12** Chuyển dự phòng có giới hạn, phân loại lỗi, tạm ngừng nhà cung cấp lỗi liên tục. A14.
+- [ ] **W13** Hiểu các cách nói khác nhau khi giao, nhận, cập nhật, duyệt, gia hạn và tra cứu. Hỏi xác nhận trước thay đổi diễn giải từ câu tự do. A15.
+- [ ] **W14** Tính hạn tương đối theo giờ Việt Nam và hỏi lại thời gian mơ hồ. A16.
+- [ ] **W15** Hỏi bổ sung trường còn thiếu, lưu bản nháp ngắn hạn theo người và nhóm. A17.
+- [ ] **W16** Liên kết tin trả lời, mã việc, bản nháp và kiểm tra quyền khi xác nhận. A17.
+- [ ] **W17** Theo dõi lượt, token, lỗi, chi phí ước tính và giới hạn tháng. A18.
+- [ ] **W18** Giảm dữ liệu gửi đi, bắt buộc KITANI ZDR, tách khóa và kiểm soát dự phòng. A13–A14.
+- [ ] **W19** Bộ kiểm thử 100–200 cách diễn đạt tiếng Việt và tình huống mơ hồ. A19.
+- [ ] **W20** Trạng thái kết nối Zalo theo listener, hiển thị và cập nhật dashboard. A20.
+- [ ] **W21** Cảnh báo gián đoạn và phục hồi qua Telegram tùy chọn, chống lặp. A21.
 
 ## P — Kiểm định và phát hành
 

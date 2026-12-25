@@ -60,6 +60,20 @@ docker run --rm --network none --read-only --tmpfs /tmp -e ANH_HEIC_THU=/sample.
   zalo-assistant-dev:local node --test "dist/src/$img" "dist/src/$vid"
 ```
 
+## Kiểm thử mở rộng trước P03
+
+| Ca | Tiêu chí |
+|---|---|
+| A13 | Chỉ quản trị viên cấu hình. API không trả khóa. Khóa đúng đích, KITANI có ZDR, OpenAI có quyền xử lý riêng. |
+| A14 | Mô phỏng timeout, quá tải, hết số dư, khóa sai, JSON lỗi và thiếu trường. Chỉ chuyển khi được phép, mỗi bên tối đa một lần. |
+| A15 | Nhận diện ý định tiếng Việt, quyền theo UID, không tự ghi thay đổi suy đoán hoặc lệnh phủ định. |
+| A16 | Đồng hồ cố định, qua ngày và năm, thứ trong tuần, giờ thiếu và gia hạn theo hạn cũ. |
+| A17 | Đúng người, nhóm, tin tham chiếu, quá hạn nháp, lệnh phát lại, thay đổi dữ liệu trong lúc xác nhận. |
+| A18 | Thống kê lượt, phí, trần tháng và yêu cầu đồng thời. Không lưu nội dung lệnh trong thống kê. |
+| A19 | 100–200 biến thể tiếng Việt với kết quả mong đợi cụ thể. Đo riêng chất lượng model thật khi có khóa. |
+| A20 | Mô phỏng kết nối, đóng, rớt lặp, phục hồi và tắt. Không nhầm cờ chạy với trạng thái mạng. |
+| A21 | Mô phỏng cảnh báo Telegram, chờ đứt kết nối kéo dài, chống lặp, không báo khi chủ động tắt. |
+
 ## Thử nghiệm Zalo thật
 
 Dùng [phiếu P03](PILOT.md). Chỉ thực hiện khi đã xác định tài khoản thử, nhóm và người nhận đồng ý nhận tin. Giữ nhóm ngoài phạm vi ở trạng thái chưa bật. Tách bước này khỏi suite tự động.

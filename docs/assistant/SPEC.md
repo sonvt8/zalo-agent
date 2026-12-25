@@ -44,6 +44,13 @@ Mã đầy đủ ví dụ `#CV-001`, dạng rút gọn `#001` chỉ phân giải
 - Lệnh, bản nháp và phản hồi đều được gửi trong nhóm. Người khác trong nhóm có thể đọc nội dung dù không có quyền ra lệnh. Không giao việc riêng tư bằng chức năng này. Dashboard quản trị có quyền xem những nhóm đang được chọn. Các thao tác nghiệp vụ chỉ nhận qua Zalo.
 - Nhắc theo mốc còn ở tương lai khi tạo việc, gia hạn hoặc trả lại. Ngừng nhắc cho từng người đã nộp. Khi quá hạn, báo cáo mỗi sáng thay cho nhắc lặp. Chấp nhận trễ dưới 60 phút khi chờ kết nối hoặc chờ gửi, sau đó bỏ mốc cũ. Đây là mặc định vận hành cho bản thử. Xem [cách đối soát](OPERATIONS.md).
 
+## Mở rộng W11–W21 đã thống nhất
+
+- Ưu tiên lệnh chuẩn và xử lý tại máy. Khi cần AI, dùng KITANI trước, OpenAI dự phòng. Tách khóa, giới hạn thời gian, chi phí, số lần thử và phạm vi dữ liệu. Giữ lệnh chuẩn khi mất cả hai dịch vụ. Xác nhận mọi thay đổi suy ra từ câu tự do.
+- Nhận nhiều cách diễn đạt. Hiểu ngày mai, thứ trong tuần, khoảng thời gian, gia hạn tính từ hạn cũ. Không tự quyết giờ cho “chiều mai”, “cuối tuần” hoặc “sớm nhất”. Hỏi thêm trong phạm vi từng tài khoản, nhóm và người gửi. Không đọc hội thoại thường. Trả lời đúng tin công việc để tham chiếu lại.
+- Dashboard cần phân biệt đã lưu phiên, kết nối thật, mất kết nối, nghi phiên lỗi và tài khoản tắt. Chọn Telegram làm kênh cảnh báo ngoài Zalo trong bản đầu, mặc định tắt. Không đưa nội dung tin, QR hoặc khóa vào cảnh báo. Khi máy chủ ngừng hẳn cần hệ thống giám sát độc lập.
+- Trước khi dùng dữ liệu thật phải xác minh tài khoản riêng, quyền xử lý của từng nhà cung cấp, nơi nhận cảnh báo và ngân sách. Chi tiết nghiệm thu A13–A21 ở [ACCEPTANCE.md](ACCEPTANCE.md).
+
 ## Quy tắc dữ liệu và tích hợp
 
 - Xác thực nhóm được bật, người gửi, quyền theo hành động và ID người được nhắc. Không coi tên hiển thị là định danh. Tách từng lệnh theo ID tin trước khi gộp hội thoại AI. Chống tạo trùng khi Zalo phát lại tin sau mất mạng.
