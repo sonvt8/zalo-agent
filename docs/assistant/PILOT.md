@@ -8,7 +8,7 @@
 
 - [ ] Xác định SHA ứng viên, tình trạng container, người giám sát, một nhóm thử riêng, hai người nhận, một người giao và thời gian thử. Chỉ dùng dữ liệu giả và người đồng ý nhận tin. Rà soát nguy cơ khóa tài khoản do `zca-js`.
 - [ ] Dùng tài khoản cá nhân chuyên dụng. Xác nhận chỉ có một listener. Chọn **Chỉ dùng trong nhóm công việc**, bắt buộc mention, tắt lưu thụ động, giữ nhóm trống, giới hạn UID, tắt tự kết bạn và kiểm tra không có lịch gửi cũ.
-- [ ] Chủ tài khoản quét QR tại máy qua dashboard. Không gửi QR qua chat. Xác nhận kết nối, bật đúng tài khoản và chọn đúng ID nhóm có đồng thuận theo [hướng dẫn](OPERATIONS.md). Thử lệnh chuẩn trước khi cấu hình AI.
+- [ ] Nếu đã dùng nhầm tài khoản cho hồ sơ, giữ tắt và thu hồi đúng phiên trên điện thoại. Kiểm tra tài khoản chuyên dụng trên điện thoại trước khi quét QR mới tại dashboard. Không gửi QR qua chat. Khi đã lưu phiên, bật đúng tài khoản, kiểm tra kết nối và chọn ID nhóm có đồng thuận theo [hướng dẫn](OPERATIONS.md). Thử lệnh chuẩn trước khi cấu hình AI.
 - [ ] Đảm bảo máy không ngủ trong thời gian hẹn, giờ máy chính xác và còn suất tin chủ động. Ghi dữ liệu đối chiếu ở nơi nội bộ.
 
 ## Z01 · Nhận lệnh và giới hạn nhóm
@@ -16,7 +16,9 @@
 - [ ] Gửi chữ bình thường, chữ tự gõ giống @Bot và tin riêng. Bot phải im lặng. Thử nhóm thứ hai chỉ khi nhóm đó cũng đồng ý thử, giữ nhóm này ngoài danh sách. Kiểm tra không có lịch sử thụ động.
 - [ ] Chọn bot thật trong danh sách gợi ý Zalo, gửi `@Bot trợ giúp`. Đối chiếu đúng nhóm trong dashboard.
 - [ ] Đặt hạn đầy đủ theo giờ Việt Nam ở tương lai. Gửi `@Bot giao @An @Bình | Rà soát hợp đồng mẫu | 30/12/2027 17:00 | PDF`. Đối chiếu một mã việc và hai UID trên dashboard. Thay mã trong các lệnh sau bằng mã thực tế.
-- [ ] Trả lời một tin có nội dung mẫu bằng `@Bot theo dõi @An | 30/12/2027 18:00 | Bản ký`. Người khác thử xác nhận phải bị từ chối. Chính người gọi dùng mã trong 10 phút. Thử thêm câu tự do chỉ khi được phép dùng nhà cung cấp AI.
+- [ ] Trả lời một tin có nội dung mẫu bằng `@Bot theo dõi @An | 30/12/2027 18:00 | Bản ký`. Người khác thử xác nhận phải bị từ chối. Chính người gọi dùng mã trong 10 phút. Giữ cả hai dịch vụ AI tắt khi thử quy tắc tại máy.
+- [ ] Gửi `@Bot nhờ @An làm báo cáo doanh thu` rồi `@Bot trước 5 giờ chiều mai, gửi anh file Excel`. Đối chiếu 17:00 ngày mai, An và file Excel. Người khác trả lời không được kế thừa nháp. Thử hủy nháp, rồi lặp và xác nhận đúng một lần.
+- [ ] An trả lời tin giao bằng `@Bot việc này tôi làm được 70% rồi`. Kiểm tra mã việc và phần trăm trên nháp. Thử cập nhật khác trước khi dùng mã xác nhận cũ, bot phải yêu cầu xem lại. Thử trả lời cả tin gốc và phản hồi có mã việc. Ghi lại nếu cần nhập mã vì Zalo không trả ID chính xác.
 
 ## Z02 · Nộp, duyệt và nhắc
 
@@ -28,7 +30,14 @@
 ## Z03 · Báo cáo và kết nối lại
 
 - [ ] Trước 08:00 chuẩn bị một việc mở quá hạn, một việc chờ duyệt và một việc đóng. Kiểm tra bản tin chỉ đếm hai việc chưa đóng, trong đó một việc quá hạn. So sánh với `@Bot quá hạn`, `@Bot việc của tôi`, `@Bot báo cáo tuần` và dashboard. Tính theo tuần Việt Nam.
+- [ ] Kiểm tra Accounts hiển thị đúng “Đã lưu phiên QR” và “Đã kết nối Zalo”. Nếu đã duyệt Telegram, kiểm tra đúng nơi nhận. Phân biệt tắt chủ động với lỗi mạng. Quan sát một lần cảnh báo gián đoạn, một lần phục hồi sau khi ổn định. Giữ đường Telegram hoạt động nếu mô phỏng gián đoạn riêng Zalo.
 - [ ] Thử ngắt kết nối có giám sát rồi nối lại. Kiểm tra không tạo trùng, không nhắc lặp và không gửi bù hàng loạt. Đối soát mọi trạng thái không rõ. Kết thúc bằng cách tắt hồ sơ thử, kiểm tra listener đã dừng và gỡ nhóm khỏi phạm vi khi không còn dùng.
 - [ ] Ghi kết quả từng bước, mốc giờ, SHA, số tin thực nhận, lỗi và người xác nhận vào biên bản nội bộ. Chỉ ghi kết quả đã ẩn thông tin vào checklist.
+
+## Thử nhà cung cấp AI khi đã duyệt
+
+- [ ] Thống nhất khóa riêng, chính sách xử lý và trần USD. Đối chiếu model và giá với dịch vụ. Dùng **Thử riêng** từng bên trước khi cho phép dự phòng. Ghi kết quả và chi phí, không chụp khóa.
+- [ ] Chạy câu mẫu hư cấu, ưu tiên câu chưa nằm trong bộ quy tắc. Đối chiếu số lượt thực trên **AI công việc** để tách câu do máy xử lý. Ghi số câu đúng, hỏi lại, sai ý định, sai trường và thời gian phản hồi cho từng model. Đánh giá riêng phần trích dẫn.
+- [ ] Kiểm tra yêu cầu thiếu thông tin không kích hoạt dự phòng. Không cố làm cạn số dư hoặc gây quá tải để thử lỗi. Dùng A14 giả lập cho lỗi API. Tắt thử nghiệm và đối chiếu phí với nhà cung cấp.
 
 **Dừng ngay** nếu sai nhóm, sai người, gửi trùng, lộ dữ liệu hoặc Zalo cảnh báo. Tắt tài khoản trên dashboard. Nếu không truy cập được, dùng `docker compose -f compose.dev.yaml stop bot`. Giữ volume và bằng chứng. Chỉ tiếp tục sau khi xác định nguyên nhân và kiểm thử lại.

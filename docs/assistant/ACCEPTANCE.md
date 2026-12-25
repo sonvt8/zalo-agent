@@ -74,6 +74,21 @@ docker run --rm --network none --read-only --tmpfs /tmp -e ANH_HEIC_THU=/sample.
 | A20 | Mô phỏng kết nối, đóng, rớt lặp, phục hồi và tắt. Không nhầm cờ chạy với trạng thái mạng. |
 | A21 | Mô phỏng cảnh báo Telegram, chờ đứt kết nối kéo dài, chống lặp, không báo khi chủ động tắt. |
 
+## Bằng chứng bổ sung ngày 25/12/2026
+
+Ứng viên `21ad155` trên Docker Desktop, Node 24. Chạy `docker compose -f compose.dev.yaml run --rm --build check` và chạy riêng `docker compose -f compose.dev.yaml run --rm check node --import tsx --test src/work-items/*.test.ts`. Kiểm tra kiểu backend và web đạt. Toàn dự án 3.763 đạt, 0 lỗi, 10 bỏ qua trong 3.773 ca. Chạy lại hai tệp HEIC và yt-dlp theo lệnh phía trên đạt 15/15, gồm 5 ca trùng và toàn bộ 10 ca thiếu. Nhóm công việc đạt 43/43, đã nằm trong tổng số.
+
+| Phạm vi | Bằng chứng và cách đối chiếu |
+|---|---|
+| A01–A12 | Bộ W01–W10 chạy lại cùng bản mới. A12 dùng `node ops/assistant/rehearse-restore.mjs zalo-assistant-dev:before-w11` trên hai volume tạm, image cũ `c4d5b1b94a39` và mới `8ccca1e1917f`. Khôi phục và kiểm tra lần đầu 880 ms, diễn tập 3.520 ms |
+| A13–A14, A18 | [ai.test.ts](../../src/work-items/ai.test.ts) dùng HTTP và khóa giả. Kiểm tra địa chỉ, chính sách lưu, tách khóa, đảo thứ tự, tắt dự phòng, giới hạn chi phí, sai khóa, timeout, câu trả lời bịa hoặc thiếu trường |
+| A15–A17, A19 | [natural.test.ts](../../src/work-items/natural.test.ts) kiểm tra 128 câu riêng biệt, nháp theo người và nhóm, hạn tương đối, mất quyền, liên kết tin và phiên bản sự kiện. A19 chạy với AI tắt, không phải phép đo độ chính xác model thật |
+| A20–A21 | [connection.test.ts](../../src/work-items/connection.test.ts) mô phỏng listener, rớt lặp, nghi phiên lỗi, phục hồi ổn định và HTTP Telegram. [scheduler.test.ts](../../src/work-items/scheduler.test.ts) kiểm tra gửi khi có kết nối |
+| Docker dev | Kiểm tra hồ sơ tắt trước và sau khi tạo lại container. Health 200, AI settings yêu cầu đăng nhập 401, đăng nhập hợp lệ 200, nhóm ngoài phạm vi 403, đăng xuất trở lại 401. Xác nhận listener tắt, cấu hình AI tắt, ngân sách 0 |
+| Giao diện | Chrome 390 và 1.366 px với API giả. Truy cập /work-ai, nhập hai khóa mẫu được che, lưu và kiểm tra ô khóa xóa nội dung. Thử riêng KITANI đúng một lần. Mở /accounts, kiểm tra nhãn và hướng dẫn khi nghi phiên lỗi. Không lỗi JavaScript hay tràn ngang |
+
+Mở lại checklist sau khi sửa mã. Trước kiểm định P03, đối chiếu SHA, trạng thái nhóm thử và điều kiện xử lý dữ liệu. Các kết quả trên chưa xác nhận có thể gửi nhận qua Zalo, KITANI, OpenAI hoặc Telegram thực tế.
+
 ## Thử nghiệm Zalo thật
 
 Dùng [phiếu P03](PILOT.md). Chỉ thực hiện khi đã xác định tài khoản thử, nhóm và người nhận đồng ý nhận tin. Giữ nhóm ngoài phạm vi ở trạng thái chưa bật. Tách bước này khỏi suite tự động.

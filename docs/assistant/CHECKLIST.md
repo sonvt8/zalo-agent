@@ -1,6 +1,6 @@
 # Tiến độ trợ lý công việc Zalo
 
-**Cập nhật 25/12/2026 · Đã kiểm thử giả lập W01–W10 · Chờ thử Zalo thật**
+**Cập nhật 25/12/2026 · Đã kiểm thử giả lập W01–W21 · Chờ thử Zalo thật**
 
 [Hướng dẫn cho AI](../../AGENTS.md) · [Nghiệp vụ](SPEC.md) · [Git và cập nhật](UPSTREAM.md) · [Docker và VPS](OPERATIONS.md) · [Ma trận kiểm thử](ACCEPTANCE.md)
 
@@ -10,9 +10,9 @@
 |---|---|
 | Nhánh tiếp tục | `develop`. Xem `git status -sb` và `git log -5 --oneline` để lấy SHA hiện hành |
 | Nguồn tác giả đã nhập | [1c674e1 ngày 15/12/2026](https://github.com/vuhai0912/zalo-agent/commit/1c674e14fda7748fef7e5662f5c1c84d406619d3) |
-| Mã đã kiểm tra | Codex · `0719430` trên `feature/w02-work-items`, tích hợp vào `develop`. W01–W10, P01–P02 ở môi trường phát triển. D1–D4 trong SPEC |
-| Bắt đầu tiếp | Codex đang làm W11–W21 trên `feature/w11-ai-and-connection`. Kiểm tra bổ sung A13–A21 trước P03 |
-| Hồ sơ thử tại máy khởi tạo | Container healthy, pilot tắt, đã lưu phiên cá nhân. Giữ tắt đến khi thay bằng tài khoản bot riêng, kiểm tra lại, danh sách người và nhóm rỗng, tắt lưu thụ động. Chưa chạy model thật |
+| Mã đã kiểm tra | Codex · `21ad155` trên `feature/w11-ai-and-connection`, tích hợp vào `develop`. W01–W21, P01–P02 trong môi trường phát triển. A01–A21 bằng dữ liệu giả |
+| Bắt đầu tiếp | P03 theo [phiếu kiểm định](PILOT.md). Đối chiếu trạng thái tài khoản, dùng Zalo riêng, kiểm tra nhóm và người đồng ý. Chạy Z01–Z03 với AI tắt trước. Ghi riêng thử nghiệm model và cảnh báo thật nếu đã được phép |
+| Hồ sơ thử tại máy khởi tạo | Container healthy, giữ hồ sơ thử tắt cho đến khi chủ tài khoản kiểm tra và quét đúng QR bằng Zalo riêng. Danh sách người và nhóm rỗng, tắt lưu thụ động. Chưa bật AI hoặc Telegram |
 | Phụ thuộc bên ngoài | Tài khoản bot chuyên dụng và chủ tài khoản quét QR. Nhóm thử, người nhận đồng ý và thời gian giám sát. Cấu hình AI đã được phép nếu muốn thử câu tự do |
 | Cảnh báo | Chưa gửi tin Zalo thật, chưa kiểm định VPS. Không mở rộng nhóm hoặc phát hành từ nhánh phát triển. Trước dữ liệu thật cần thống nhất thời hạn lưu và quyền quản trị |
 
@@ -42,22 +42,32 @@
 
 ## Mở rộng ngôn ngữ và kết nối
 
-- [ ] **W11** Hồ sơ AI công việc riêng trên dashboard, hai khóa mã hóa, chọn thứ tự KITANI và OpenAI, thử độc lập. A13.
-- [ ] **W12** Chuyển dự phòng có giới hạn, phân loại lỗi, tạm ngừng nhà cung cấp lỗi liên tục. A14.
-- [ ] **W13** Hiểu các cách nói khác nhau khi giao, nhận, cập nhật, duyệt, gia hạn và tra cứu. Hỏi xác nhận trước thay đổi diễn giải từ câu tự do. A15.
-- [ ] **W14** Tính hạn tương đối theo giờ Việt Nam và hỏi lại thời gian mơ hồ. A16.
-- [ ] **W15** Hỏi bổ sung trường còn thiếu, lưu bản nháp ngắn hạn theo người và nhóm. A17.
-- [ ] **W16** Liên kết tin trả lời, mã việc, bản nháp và kiểm tra quyền khi xác nhận. A17.
-- [ ] **W17** Theo dõi lượt, token, lỗi, chi phí ước tính và giới hạn tháng. A18.
-- [ ] **W18** Giảm dữ liệu gửi đi, bắt buộc KITANI ZDR, tách khóa và kiểm soát dự phòng. A13–A14.
-- [ ] **W19** Bộ kiểm thử 100–200 cách diễn đạt tiếng Việt và tình huống mơ hồ. A19.
-- [ ] **W20** Trạng thái kết nối Zalo theo listener, hiển thị và cập nhật dashboard. A20.
-- [ ] **W21** Cảnh báo gián đoạn và phục hồi qua Telegram tùy chọn, chống lặp. A21.
+- [x] **W11** Hồ sơ AI công việc riêng trên dashboard, hai khóa mã hóa, chọn thứ tự KITANI và OpenAI, thử độc lập. A13.
+- [x] **W12** Chuyển dự phòng có giới hạn, phân loại lỗi, tạm ngừng nhà cung cấp lỗi liên tục. A14.
+- [x] **W13** Hiểu các cách nói khác nhau khi giao, nhận, cập nhật, duyệt, gia hạn và tra cứu. Hỏi xác nhận trước thay đổi diễn giải từ câu tự do. A15.
+- [x] **W14** Tính hạn tương đối theo giờ Việt Nam và hỏi lại thời gian mơ hồ. A16.
+- [x] **W15** Hỏi bổ sung trường còn thiếu, lưu bản nháp ngắn hạn theo người và nhóm. A17.
+- [x] **W16** Liên kết tin trả lời, mã việc, bản nháp và kiểm tra quyền khi xác nhận. A17.
+- [x] **W17** Theo dõi lượt, token, lỗi, chi phí ước tính và giới hạn tháng. A18.
+- [x] **W18** Giảm dữ liệu gửi đi, bắt buộc KITANI ZDR, tách khóa và kiểm soát dự phòng. A13–A14.
+- [x] **W19** Bộ kiểm thử 100–200 cách diễn đạt tiếng Việt và tình huống mơ hồ. A19.
+- [x] **W20** Trạng thái kết nối Zalo theo listener, hiển thị và cập nhật dashboard. A20.
+- [x] **W21** Cảnh báo gián đoạn và phục hồi qua Telegram tùy chọn, chống lặp. A21.
+
+Các dấu hoàn thành W11–W21 chỉ áp dụng cho mã và kiểm thử giả lập. Không suy ra độ chính xác của AI hoặc khả năng nhận tin thật từ kết quả A19.
+
+## Việc cần xác minh trong P03
+
+- [ ] **P03a** Xác minh chủ phiên Zalo, nhóm thử, người nhận và giám sát. Đóng Zalo Web cùng tài khoản, không bật đồng thời ở hai máy.
+- [ ] **P03b** Thử Z01–Z03 trên thiết bị thật với AI tắt. Kiểm tra mention, ID tin trả lời, nháp 20 phút, mã 10 phút, đủ kết quả, lịch gửi, phục hồi sau ngắt mạng.
+- [ ] **P03c** Sau khi duyệt dữ liệu và chi phí, thử riêng KITANI, OpenAI, rồi bật dự phòng có giới hạn. Đo chất lượng câu tự do trên dữ liệu mẫu. Ghi trường hợp sai và cập nhật bộ A19.
+- [ ] **P03d** Xác nhận nơi nhận Telegram, kiểm tra cảnh báo và phục hồi. Chuẩn bị giám sát ngoài VPS cho P04. Nếu không bật kênh này, ghi quyết định và cách phát hiện sự cố.
+- [ ] **P03e** Người giám sát tổng hợp bằng chứng đã ẩn dữ liệu. Ghi trường hợp chưa đạt, kiểm lại bản sửa rồi mới đánh dấu P03.
 
 ## P — Kiểm định và phát hành
 
 - [x] **P01** Chốt D1–D4, mô hình quyền, cấu hình ít quyền và phạm vi dữ liệu cho bản thử. Xem SPEC và OPERATIONS.
-- [x] **P02** Kiểm tra A01–A12 bằng dữ liệu giả tại `0719430`. Ghi kết quả test và ngoại lệ môi trường trong ACCEPTANCE. Nếu đổi code sau kiểm thử, kiểm lại ứng viên trước phát hành.
+- [x] **P02** Kiểm tra A01–A12 bằng dữ liệu giả tại `0719430` và A01–A21 tại `21ad155`. Ghi kết quả test và ngoại lệ môi trường trong ACCEPTANCE. Nếu đổi code sau kiểm thử, kiểm lại ứng viên trước phát hành.
 - [ ] **P03** Chuẩn bị nhóm thử, chủ tài khoản quét QR, chạy Z01–Z03 có giám sát. Xác nhận không nhắn sai nhóm và không gửi lặp.
 - [ ] **P04** Diễn tập VPS thử, HTTPS, volume, backup, khôi phục DB và quay lại image trước. Ghi thời gian khôi phục và người chịu trách nhiệm.
 - [ ] **P05** Chủ dự án phê duyệt phiên bản. Ghi tag, SHA, kế hoạch triển khai và phương án quay lui.
@@ -74,6 +84,8 @@
 | 25/12/2026 | `36ca62b`, `5122cc0`, `73e1cf9`, `1f86ad5` | Giao việc và duyệt, lịch nhắc và báo cáo, dashboard, diễn giải AI. Kiểm tra lần lượt 16, 21, 22 và 24 ca công việc đạt. |
 | 25/12/2026 | `0719430` | Bảo toàn lệnh lấy bù, chặn agent đa dụng chạy theo lịch. 25/25 ca nghiệp vụ đạt. Typecheck backend và web đạt. Toàn bộ 3.755 ca gồm 3.745 đạt, 0 lỗi, 10 bỏ qua. Đã chạy bù đủ 10 ca trong image ứng dụng, 15/15 đạt gồm 5 ca trùng. |
 | 25/12/2026 | `0719430` | Build và khởi động Compose thành công. A11 kiểm tra HTTP 200/401/403, giao diện với dữ liệu giả. A12 phục hồi khác volume và kiểm tra hai image. Xem [bằng chứng](ACCEPTANCE.md). Chưa thử tài khoản thật. |
+| 25/12/2026 | `57aee10`, `bcedf77`, `599755b`, `21ad155` | W11–W21. 43/43 ca công việc đạt gồm 128 câu tiếng Việt. Typecheck backend và web đạt. 3.773 ca toàn dự án, 3.763 đạt, 0 lỗi, 10 bỏ qua. Chạy bù 15/15 đạt, gồm đủ 10 ca trước đó và 5 ca trùng. |
+| 25/12/2026 | `21ad155` | Build, khôi phục A12 trên volume tạm, Docker dev healthy, HTTP 200/401/403, UI giả 390 và 1.366 px đạt. [Bằng chứng A13–A21](ACCEPTANCE.md). Kiểm tra upstream không có commit còn thiếu. Chưa thử dịch vụ thật, chưa triển khai VPS. |
 
 ## Mẫu bàn giao cho phiên sau
 

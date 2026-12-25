@@ -38,13 +38,30 @@ Mã đầy đủ ví dụ `#CV-001`, dạng rút gọn `#001` chỉ phân giải
 
 - Chọn bot ở đầu tin và chọn từng người nhận bằng chức năng mention của Zalo. Giới hạn 50 người. Nếu bật danh sách UID cho phép, cả người ra lệnh và từng người nhận phải có trong danh sách. Một lệnh cho một tin. Dùng `@Bot trợ giúp` để xem cú pháp.
 - Việc theo dõi và đề xuất của AI cần xác nhận một lần trong đúng nhóm, tài khoản và người gửi. Gửi lại lệnh nếu mã hết hạn. Chỉ dùng chữ hoặc liên kết cho đầu ra và minh chứng. Có thể trả lời một tin chứa chữ hoặc liên kết bằng `@Bot xong #001`. Không tải tệp hay kiểm định nội dung tệp. Tên hiển thị, tác giả và mã tin trích dẫn do máy khách cung cấp không chứng minh nguồn gốc. Bỏ trích dẫn có ID nhóm mâu thuẫn. Nếu không có ID nhóm trong trích dẫn, chỉ lưu tham chiếu do người giao xác nhận, không tra lịch sử nhóm khác.
-- Ví dụ câu tự do là `@Bot nhờ @An rà soát hợp đồng trước 30/12/2026 17h, gửi bản PDF`. Chỉ thử AI cho câu chưa đúng mẫu, không có dấu `|`, có người nhận thật và một hạn đầy đủ, rõ ràng. Gỡ tên trong các mention của lệnh trước khi gửi. Chỉ gửi chữ của lệnh và trích dẫn kèm theo, không gửi thông tin định danh từ metadata, ảnh, lịch sử hay danh bạ. Nội dung chữ vẫn có thể chứa thông tin nhạy cảm. Chọn nhà cung cấp được phép. Chỉ nhận tên việc và kết quả là đoạn trích có trong nguồn. Thiếu model, đầu ra sai hoặc hết thời gian chờ 20 giây thì hướng dẫn dùng cú pháp chuẩn.
+- Với câu tự do, máy chủ nhận diện ý định, hạn và mã việc trước. Nếu cần, AI chỉ nhận chữ lệnh đã thay mention bằng nhãn và phần trích dẫn liên quan đến giao việc. Không gửi UID từ metadata, lịch sử nhóm, ảnh hay danh bạ. Chữ người dùng tự gõ và trích dẫn vẫn có thể chứa thông tin nhạy cảm. Tên việc, kết quả và lý do do AI tách phải có trong nguồn. Máy chủ kiểm tra quyền theo UID, xác nhận và ghi vào SQLite.
 - Nộp kết quả mới được tính là đã nộp. Cập nhật 100% chưa đủ. Tạm áp dụng trả lại cho **tất cả người nhận** và lưu lần nộp trước trong lịch sử. Mỗi việc có tối đa một đề nghị gia hạn đang chờ. Duyệt hạn và duyệt kết quả dùng hai lệnh riêng. Khi hủy hoặc nộp đủ thì xóa đề nghị đang chờ.
 - Báo cáo gửi ngay tại nhóm. Thành viên có quyền dùng bot đều xem được tổng hợp nhóm. Việc của tôi gồm việc đang mở hoặc chờ duyệt mà mình là người nhận. Quá hạn gồm việc chưa nộp đủ và đã qua hạn. Bản tin 08:00 gồm tất cả việc đang mở và chờ duyệt, ưu tiên các việc quá hạn. Báo cáo tuần xét từ thứ Hai đến hết Chủ nhật, gồm việc chưa đóng đến hạn trong tuần và việc được duyệt hoặc hủy trong tuần. Mỗi mã tính một lần. Nếu quá dài, bot ghi số việc còn lại và hướng dẫn xem dashboard.
 - Lệnh, bản nháp và phản hồi đều được gửi trong nhóm. Người khác trong nhóm có thể đọc nội dung dù không có quyền ra lệnh. Không giao việc riêng tư bằng chức năng này. Dashboard quản trị có quyền xem những nhóm đang được chọn. Các thao tác nghiệp vụ chỉ nhận qua Zalo.
 - Nhắc theo mốc còn ở tương lai khi tạo việc, gia hạn hoặc trả lại. Ngừng nhắc cho từng người đã nộp. Khi quá hạn, báo cáo mỗi sáng thay cho nhắc lặp. Chấp nhận trễ dưới 60 phút khi chờ kết nối hoặc chờ gửi, sau đó bỏ mốc cũ. Đây là mặc định vận hành cho bản thử. Xem [cách đối soát](OPERATIONS.md).
 
-## Mở rộng W11–W21 đã thống nhất
+## Câu tự nhiên và ngữ cảnh W13–W16
+
+| Tình huống | Tin nhắn ví dụ | Phản hồi mong đợi |
+|---|---|---|
+| Giao chưa đủ | `@Bot nhờ @An làm báo cáo doanh thu` | Hỏi hạn và kết quả. Giữ câu hỏi 20 phút tính từ lượt gần nhất |
+| Bổ sung trong cùng nhóm | `@Bot trước 5 giờ chiều mai, gửi anh file Excel` | Nháp có An, báo cáo doanh thu, 17:00 ngày mai và file Excel. Người giao xác nhận bằng mã trong 10 phút |
+| Ghi mốc | Trả lời tin “Đối chiếu quỹ” bằng `@Bot giao việc này cho @An và @Bình, trước 16h thứ sáu tuần này phải có bản hoàn chỉnh` | Khi hạn còn ở tương lai, hiện hai người nhận và nội dung tin gốc trong nháp |
+| Cập nhật | Trả lời tin giao bằng `@Bot việc này tôi làm được 70% rồi`, hoặc `@Bot #001 đang vướng vì thiếu số liệu` | Cho xem thao tác trên đúng phần việc. Chỉ ghi khi chính người nhận xác nhận |
+| Gia hạn | `@Bot xin gia hạn #001 thêm hai ngày` | Tính từ hạn đang có. Sau xác nhận chỉ là đề nghị. Hạn chính thức đổi khi người giao duyệt |
+| Duyệt | `@Bot đồng ý nghiệm thu #001` | Kiểm tra đủ lượt nộp, người giao và phiên bản việc khi lập nháp lẫn lúc xác nhận |
+| Tra cứu | `@Bot cho tôi xem các việc sắp đến hạn`, `@Bot việc tồn`, `@Bot việc chờ tôi duyệt` | Tương ứng việc mở trong 24 giờ tới, toàn bộ việc mở hoặc chờ duyệt của nhóm, việc do mình giao đang chờ duyệt |
+
+- Mỗi lượt phải chọn @Bot thật. Một câu hỏi bổ sung đang mở cho mỗi tài khoản, nhóm và người. Lệnh giao mới thay câu hỏi cũ. Có thể bổ sung bằng `@Bot tên việc: ...`, `@Bot kết quả: ...`, người nhận được chọn thật hoặc ngày giờ cụ thể. `@Bot hủy nháp` xóa mọi nháp của chính người gửi tại nhóm đó. Không ảnh hưởng việc đã giao.
+- Có thể trả lời lệnh gốc, tin được theo dõi hoặc phản hồi gắn một việc khi Zalo trả mã tin hợp lệ. Nếu thiếu hoặc trùng liên kết, ghi một mã việc rõ ràng. Không lấy mã hay quyền từ chữ trong trích dẫn. Nếu việc đổi trong lúc chờ xác nhận, xem lại bằng `@Bot chi tiết #001` và gửi thao tác mới.
+- Tính giờ Việt Nam từ lúc gửi tin để tránh dời hạn khi nhận bù. Ngày cụ thể phải có năm. Hỗ trợ hôm nay, mai, ngày kia, thứ kèm tuần này hoặc tuần sau, cuối tháng kèm giờ và thời lượng như “trong vòng 3 ngày”. “Chiều mai” cần thêm giờ. Hạn đã qua không được ghi. Kiểm tra ngày giờ trên nháp, nhất là khi qua tuần, tháng hoặc năm.
+- Lệnh đúng mẫu ở bảng đầu vẫn có hiệu lực trực tiếp theo quy tắc cũ. Câu tự do làm thay đổi việc luôn phải xác nhận. Lệnh xem báo cáo không cần xác nhận. Dùng cú pháp chuẩn nếu bot chưa nhận ra ý định.
+
+## Cấu hình và kết nối W11–W12, W17–W21
 
 - Ưu tiên lệnh chuẩn và xử lý tại máy. Khi cần AI, dùng KITANI trước, OpenAI dự phòng. Tách khóa, giới hạn thời gian, chi phí, số lần thử và phạm vi dữ liệu. Giữ lệnh chuẩn khi mất cả hai dịch vụ. Xác nhận mọi thay đổi suy ra từ câu tự do.
 - Nhận nhiều cách diễn đạt. Hiểu ngày mai, thứ trong tuần, khoảng thời gian, gia hạn tính từ hạn cũ. Không tự quyết giờ cho “chiều mai”, “cuối tuần” hoặc “sớm nhất”. Hỏi thêm trong phạm vi từng tài khoản, nhóm và người gửi. Không đọc hội thoại thường. Trả lời đúng tin công việc để tham chiếu lại.
