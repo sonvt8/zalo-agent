@@ -34,6 +34,7 @@ Mã đầy đủ ví dụ `#CV-001`, dạng rút gọn `#001` chỉ phân giải
 | D2 | Mọi thành viên được phép có thể giao. Chỉ người giao duyệt việc mình giao. Người nhận chỉ cập nhật phần mình | Đã chốt 25/12/2026 |
 | D3 | Nhắc trước 24 giờ, 2 giờ và đúng hạn. Báo cáo trong từng nhóm lúc 08:00 hằng ngày theo giờ Việt Nam, bao gồm việc quá hạn | Đã chốt 25/12/2026 |
 | D4 | Cho phép AI xử lý lệnh mơ hồ và trích dẫn liên quan. Luôn tắt lưu hội thoại thụ động trong chế độ công việc | Đã chốt 25/12/2026 |
+| D5 | Duyệt nháp giao việc bằng 👍, hủy đúng nháp bằng 👎. Giữ lệnh dùng mã cho cả hai thao tác | Đã chốt 25/12/2026 |
 
 ## Cách áp dụng trong bản thử
 
@@ -50,14 +51,14 @@ Mã đầy đủ ví dụ `#CV-001`, dạng rút gọn `#001` chỉ phân giải
 | Tình huống | Tin nhắn ví dụ | Phản hồi mong đợi |
 |---|---|---|
 | Giao chưa đủ | `@Bot nhờ @An làm báo cáo doanh thu` | Hỏi hạn và kết quả. Giữ câu hỏi 20 phút tính từ lượt gần nhất |
-| Bổ sung trong cùng nhóm | `@Bot trước 5 giờ chiều mai, gửi anh file Excel` | Nháp có An, báo cáo doanh thu, 17:00 ngày mai và file Excel. Người giao xác nhận bằng mã trong 10 phút |
+| Bổ sung trong cùng nhóm | `@Bot trước 5 giờ chiều mai, gửi anh file Excel` | Nháp có An, báo cáo doanh thu, 17:00 ngày mai và file Excel. Người giao thả 👍 trên nháp hoặc xác nhận bằng mã trong 10 phút |
 | Ghi mốc | Trả lời tin “Đối chiếu quỹ” bằng `@Bot giao việc này cho @An và @Bình, trước 16h thứ sáu tuần này phải có bản hoàn chỉnh` | Khi hạn còn ở tương lai, hiện hai người nhận và nội dung tin gốc trong nháp |
 | Cập nhật | Trả lời tin giao bằng `@Bot việc này tôi làm được 70% rồi`, hoặc `@Bot #001 đang vướng vì thiếu số liệu` | Cho xem thao tác trên đúng phần việc. Chỉ ghi khi chính người nhận xác nhận |
 | Gia hạn | `@Bot xin gia hạn #001 thêm hai ngày` | Tính từ hạn đang có. Sau xác nhận chỉ là đề nghị. Hạn chính thức đổi khi người giao duyệt |
 | Duyệt | `@Bot đồng ý nghiệm thu #001` | Kiểm tra đủ lượt nộp, người giao và phiên bản việc khi lập nháp lẫn lúc xác nhận |
 | Tra cứu | `@Bot cho tôi xem các việc sắp đến hạn`, `@Bot việc tồn`, `@Bot việc chờ tôi duyệt` | Tương ứng việc mở trong 24 giờ tới, toàn bộ việc mở hoặc chờ duyệt của nhóm, việc do mình giao đang chờ duyệt |
 
-- Mỗi lượt phải chọn @Bot thật. Một câu hỏi bổ sung đang mở cho mỗi tài khoản, nhóm và người. Lệnh giao mới thay câu hỏi cũ. Có thể bổ sung bằng `@Bot tên việc: ...`, `@Bot kết quả: ...`, người nhận được chọn thật hoặc ngày giờ cụ thể. `@Bot hủy nháp` xóa mọi nháp của chính người gửi tại nhóm đó. Không ảnh hưởng việc đã giao.
+- Mỗi lệnh bằng chữ phải chọn @Bot thật. Một câu hỏi bổ sung đang mở cho mỗi tài khoản, nhóm và người. Lệnh giao mới thay câu hỏi cũ. Có thể bổ sung bằng `@Bot tên việc: ...`, `@Bot kết quả: ...`, người nhận được chọn thật hoặc ngày giờ cụ thể. `@Bot hủy nháp` xóa mọi nháp của chính người gửi tại nhóm đó. Không ảnh hưởng việc đã giao.
 - Có thể trả lời lệnh gốc, tin được theo dõi hoặc phản hồi gắn một việc khi Zalo trả mã tin hợp lệ. Nếu thiếu hoặc trùng liên kết, ghi một mã việc rõ ràng. Không lấy mã hay quyền từ chữ trong trích dẫn. Nếu việc đổi trong lúc chờ xác nhận, xem lại bằng `@Bot chi tiết #001` và gửi thao tác mới.
 - Tính giờ Việt Nam từ lúc gửi tin để tránh dời hạn khi nhận bù. Ngày cụ thể phải có năm. Hỗ trợ hôm nay, mai, ngày kia, thứ kèm tuần này hoặc tuần sau, cuối tháng kèm giờ và thời lượng như “trong vòng 3 ngày”. “Chiều mai” cần thêm giờ. Hạn đã qua không được ghi. Kiểm tra ngày giờ trên nháp, nhất là khi qua tuần, tháng hoặc năm.
 - Lệnh đúng mẫu ở bảng đầu vẫn có hiệu lực trực tiếp theo quy tắc cũ. Câu tự do làm thay đổi việc luôn phải xác nhận. Lệnh xem báo cáo không cần xác nhận. Dùng cú pháp chuẩn nếu bot chưa nhận ra ý định.
@@ -68,6 +69,13 @@ Mã đầy đủ ví dụ `#CV-001`, dạng rút gọn `#001` chỉ phân giải
 - Nhận nhiều cách diễn đạt. Hiểu ngày mai, thứ trong tuần, khoảng thời gian, gia hạn tính từ hạn cũ. Không tự quyết giờ cho “chiều mai”, “cuối tuần” hoặc “sớm nhất”. Hỏi thêm trong phạm vi từng tài khoản, nhóm và người gửi. Không đọc hội thoại thường. Trả lời đúng tin công việc để tham chiếu lại.
 - Dashboard cần phân biệt đã lưu phiên, kết nối thật, mất kết nối, nghi phiên lỗi và tài khoản tắt. Chọn Telegram làm kênh cảnh báo ngoài Zalo trong bản đầu, mặc định tắt. Không đưa nội dung tin, QR hoặc khóa vào cảnh báo. Khi máy chủ ngừng hẳn cần hệ thống giám sát độc lập.
 - Trước khi dùng dữ liệu thật phải xác minh tài khoản riêng, quyền xử lý của từng nhà cung cấp, nơi nhận cảnh báo và ngân sách. Chi tiết nghiệm thu A13–A21 ở [ACCEPTANCE.md](ACCEPTANCE.md).
+
+## Nháp giao việc W24
+
+- Với người nhận được chọn thật, câu như `@Bot giao cho @An kiểm tra hàng đã về chưa trước 15h00 mai bằng tin nhắn văn bản` giữ câu hỏi trong tên việc. Có thể ghi riêng ba mục `Việc:`, `Hạn:`, `Kết quả:` sau phần giao và người nhận. Hai dạng này được xử lý tại máy khi đủ thông tin. Xem [mẫu thử](PILOT.md#thử-nháp-w24-trên-điện-thoại).
+- Tài khoản cá nhân qua `zca-js` 2.3.0 dùng cảm xúc có sẵn trên tin nhắn. Trong 10 phút, chính người lập nháp thả 👍 để giao hoặc 👎 để hủy riêng nháp. Thao tác có hiệu lực một lần. Gỡ hay đổi cảm xúc sau đó không đảo quyết định. Không cần gửi thêm tin hoặc chọn lại bot nếu thả cảm xúc.
+- Hai lệnh dự phòng là `@Bot xác nhận 1a2b3c4d` và `@Bot hủy nháp 1a2b3c4d`. Thay bằng mã trên nháp. Bỏ mã trong lệnh hủy sẽ xóa **mọi nháp của người gửi trong nhóm**. Chỉ coi việc đã giao khi thấy mã việc do bot trả về hoặc đã kiểm tra trên dashboard.
+- Chỉ áp dụng cảm xúc cho tin nháp giao việc có liên kết chính xác, kể cả nháp từ trích dẫn. Tin yêu cầu bổ sung, nháp cập nhật việc và tin gốc không nhận thao tác này. Nghiệm thu kết quả sau khi nộp vẫn là quy trình riêng. Tin nhắn gõ mỗi biểu tượng không phải thao tác thả cảm xúc.
 
 ## Hội thoại công việc W23
 

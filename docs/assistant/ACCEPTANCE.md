@@ -75,6 +75,7 @@ docker run --rm --network none --read-only --tmpfs /tmp -e ANH_HEIC_THU=/sample.
 | A21 | Mô phỏng cảnh báo Telegram, chờ đứt kết nối kéo dài, chống lặp, không báo khi chủ động tắt. |
 | [A22](#a22) | Giao diện AI công việc trên máy tính và di động. Kiểm tra giá model, khóa, ngân sách, thứ tự, đồng ý chuyển dự phòng và xác nhận trước khi gửi thử. |
 | [A23](#a23) | Câu hỏi tiếng Việt, giao việc tự nhiên, giờ nói, sửa nháp, kiểm quyền và thống kê riêng trên Tổng quan. |
+| [A24](#a24) | Giao việc chứa câu hỏi, thả cảm xúc hoặc gõ mã để duyệt và hủy đúng nháp giao việc. |
 
 ## Bằng chứng bổ sung ngày 25/12/2026
 
@@ -120,6 +121,17 @@ Không gửi tin Zalo hoặc gọi model thật trong lần kiểm tra W22. Chư
 - Docker dev dùng image `806c09e4b23b` trên volume cũ. HTTP 200, listener kết nối lại, SQLite `quick_check` trả `ok`. Đã đối chiếu số lệnh, việc, nháp, trạng thái khóa, dự phòng và mức dùng. Giữ image trước ở `zalo-assistant-dev:before-w23`.
 
 Kiểm tra W23 không gửi tin vào nhóm hoặc gọi API model thật. Cần [thử lại ba kịch bản đầu](PILOT.md#thử-lại-ba-kịch-bản-đầu-sau-w23) trước khi đánh dấu đạt trên Zalo.
+
+## A24
+
+Ứng viên `0de806b`, ngày 25/12/2026. Kiểm tra kiểu backend và web đạt. Bộ công việc và Overview đạt 67/67. Toàn bộ suite Compose đạt 3.785/3.795, không lỗi, 10 ca bỏ qua. Chạy bù HEIC và yt-dlp trên image W24 đạt 15/15, gồm 10 ca còn thiếu và 5 ca trùng.
+
+- [natural.test.ts](../../src/work-items/natural.test.ts) có 3 ca A24. Kiểm tra câu có “có … không”, “đã … chưa”, cách ghi theo nhãn, hình thức báo lại, hạn 15:00 giờ Việt Nam, mốc đã qua, phủ định, nhiều hạn và hủy nháp sai mã khi trích dẫn việc.
+- [draft-reactions.test.ts](../../src/work-items/draft-reactions.test.ts) có 7 ca A24. Dùng lớp `Reaction` của `zca-js` và API giả. Kiểm tra hai nháp, chủ nháp, quyền người nhận, nhóm, hồ sơ, ID dài, ID lỗi hoặc trùng, hết hạn, sự kiện cũ, lặp sự kiện, mã dự phòng, nháp cập nhật và nâng cấp bảng cũ.
+- Diễn tập A12 với hai volume tạm đạt qua các lần mở bằng W23 và W24. Đã giữ image cũ ở `zalo-assistant-dev:before-w24` và kiểm tra bản sao SQLite cục bộ trước khi nâng cấp.
+- Docker dev chạy image `2e0cec40ec0b` trên volume cũ. Dashboard HTTP 200, API tài khoản chưa đăng nhập trả 401, listener trực tuyến. SQLite `quick_check` trả `ok`, cột và chỉ mục mới đã có. Số lệnh, việc, nháp, quyền nhóm và cấu hình AI khớp trước khi cập nhật.
+
+Chưa gửi tin thử ra Zalo hay gọi model thật. Kiểm tra [cảm xúc trên điện thoại](PILOT.md#thử-nháp-w24-trên-điện-thoại) trước khi nghiệm thu P03. Cần kiểm chứng ứng dụng có 👎 và ID tin trả về khi gửi khớp sự kiện thả cảm xúc.
 
 ## Thử nghiệm Zalo thật
 

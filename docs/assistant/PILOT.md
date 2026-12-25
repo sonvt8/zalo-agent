@@ -11,12 +11,31 @@
 - [ ] Nếu đã dùng nhầm tài khoản cho hồ sơ, giữ tắt và thu hồi đúng phiên trên điện thoại. Kiểm tra tài khoản chuyên dụng trên điện thoại trước khi quét QR mới tại dashboard. Không gửi QR qua chat. Khi đã lưu phiên, bật đúng tài khoản, kiểm tra kết nối và chọn ID nhóm có đồng thuận theo [hướng dẫn](OPERATIONS.md). Nếu AI đang bật, thống nhất với người vận hành trước khi tạm tắt để thử quy tắc tại máy. Ghi nhận cấu hình để khôi phục sau khi thử.
 - [ ] Đảm bảo máy không ngủ trong thời gian hẹn, giờ máy chính xác và còn suất tin chủ động. Ghi dữ liệu đối chiếu ở nơi nội bộ.
 
+## Thử nháp W24 trên điện thoại
+
+Chọn bot và người nhận thật từ gợi ý Zalo. Mỗi mẫu bên dưới là một tin. Thử trong nhóm đã đồng ý và dùng người nhận thay cho tên ví dụ. Nếu cần thử “hôm nay”, gửi trước 15:00 giờ Việt Nam.
+
+1. Gửi `@Bot giao cho @An báo lại anh là bên kho có đủ hàng không trước 15h00 mai bằng tin nhắn văn bản`. Nháp cần có nguyên câu hỏi, người nhận, 15:00 ngày mai và “tin nhắn văn bản”. Chưa tạo việc.
+2. Gửi thêm một tin gồm bốn dòng. Kiểm tra bot giữ dấu hỏi, đúng người, đúng hạn và “Nhắn Zalo”.
+
+```text
+@Bot giao cho @An
+Việc: Kiểm tra hàng đã về chưa?
+Hạn: trước 15h00 mai
+Kết quả: Nhắn Zalo
+```
+
+- [ ] Nhờ người khác thả 👍 trên nháp đầu. Bot phải bỏ qua. Chính người giao thả 👎 trên nháp thứ hai, chờ “Đã hủy bản nháp này”. Nháp đầu vẫn còn.
+- [ ] Trong 10 phút, người giao thả 👍 trực tiếp trên **tin nháp đầu do bot gửi**. Chờ “Đã giao việc” và mã dạng `#CV-001`. Đối chiếu đúng một việc trên dashboard. Gỡ, đổi cảm xúc hoặc dùng lại mã không tạo thêm việc và không đảo thao tác đã xử lý.
+- [ ] Nếu thiếu 👎 hoặc bot không phản hồi, kiểm tra danh sách trước. Khi chưa có việc, dùng mã 8 ký tự ở cuối đúng nháp để gửi `@Bot xác nhận 1a2b3c4d` hoặc `@Bot hủy nháp 1a2b3c4d`. Không gửi lại lệnh giao khi chưa rõ kết quả. Ghi riêng kết quả thử cảm xúc và kết quả thử mã.
+- [ ] Thử trên nháp mới đã quá 10 phút. Cảm xúc không có hiệu lực. Lệnh xác nhận bằng mã báo hết hạn hoặc mã không hợp lệ.
+
 ## Thử lại ba kịch bản đầu sau W23
 
 Mỗi dòng là một tin riêng. Chọn tên bot và người nhận từ gợi ý Zalo. Dùng dữ liệu mẫu, đối chiếu với dashboard bằng nút **Làm mới**. Tên trên thiết bị có thể khác tên trong dữ liệu mention. Nếu không xác minh được người nhận, hãy hủy nháp.
 
 1. **Trợ giúp và tra cứu.** Gửi `@Bot trợ giúp`, `@Bot có việc nào của tôi không?`, `@Bot có việc nào tồn cần chờ anh duyệt không vậy?`. Đối chiếu việc mình nhận và việc mình giao đang chờ duyệt. Khi không có việc, bot trả lời rõ danh sách trống.
-2. **Hai người nhận.** Gửi `@Bot nhờ @An và @Bình kiểm kê kho, trong 10 phút gửi số lượng từng kho`. Kiểm tra hạn tính từ lúc gửi. Xác nhận ngay bằng mã trong nháp. Kiểm tra chỉ có một việc, hai người nhận. An gửi `@Bot xong #001 Kho A 12 hộp` với mã thực tế. Người giao thử duyệt sớm, phải bị từ chối. Chờ đúng hạn, chỉ Bình được tag. Bình nộp phần mình. Kiểm tra người giao duyệt được sau khi đủ 2/2 phần.
+2. **Hai người nhận.** Gửi `@Bot nhờ @An và @Bình kiểm kê kho, trong 10 phút gửi số lượng từng kho`. Kiểm tra hạn tính từ lúc gửi. Thả 👍 trên nháp hoặc dùng mã xác nhận. Kiểm tra chỉ có một việc, hai người nhận. An gửi `@Bot xong #001 Kho A 12 hộp` với mã thực tế. Người giao thử duyệt sớm, phải bị từ chối. Chờ đúng hạn, chỉ Bình được tag. Bình nộp phần mình. Kiểm tra người giao duyệt được sau khi đủ 2/2 phần.
 3. **Giờ nói và bổ sung.** Trước 15:00, gửi `@Bot giao cho @An làm báo cáo doanh thu nha, chiều nay trước 3 giờ nộp lại`. Sau 15:00, thay “chiều nay” bằng “chiều mai”. Nháp cần có người, công việc, hạn 15:00 và kết quả là báo cáo doanh thu. Gửi `@Bot hủy nháp đi`. Thử tiếp `@Bot nhờ @An soát quỹ chiều mai, gửi biên bản`. Bot phải hỏi giờ, giữ người và biên bản. Gửi `@Bot chiều mai lúc ba giờ rưỡi`, kiểm tra nháp 15:30 rồi hủy.
 
 - [ ] Lệnh được ghi nhận trên Tổng quan. Nháp chưa xác nhận không tăng số việc. Đối chiếu trạng thái AI và dự phòng với trang AI công việc.

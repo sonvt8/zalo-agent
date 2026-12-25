@@ -103,6 +103,13 @@ Hồ sơ `pilot` nằm trong volume máy đã khởi tạo. Máy clone mới ch�
 - Bot lưu việc, người nhận, kết quả, nhật ký, mã chống trùng và lịch nhắc vào SQLite. Câu hỏi bổ sung hết hạn sau 20 phút, mã xác nhận hết hiệu lực sau 10 phút và được dọn khi quét hoặc tạo nháp tiếp theo. Gỡ quyền nhóm dừng truy cập và gửi. Dữ liệu trước đó vẫn còn, có thể xem lại nếu chọn lại nhóm. Xóa tài khoản sẽ xóa luôn phần dữ liệu công việc. Trước khi dùng dữ liệu công ty, thống nhất thời hạn lưu, quyền quản trị, bảo vệ volume và quy trình xóa với công ty.
 - Khi thử thật, dùng [phiếu P03](PILOT.md). Chi tiết vận hành có thông tin nội bộ chỉ ghi trong hệ thống được phép của công ty. Không đưa ảnh màn hình thật lên fork.
 
+## Kiểm tra cảm xúc trên nháp W24
+
+- Xem trạng thái kết nối tại [Accounts](http://127.0.0.1:3900/accounts). Chỉ xử lý sự kiện `reaction` trực tiếp trên nháp mới đã gửi thành công. Bot bỏ qua `old_reactions`, sự kiện sau khi dừng listener và tin riêng. Khi mất mạng, đối chiếu danh sách việc rồi dùng mã nếu nháp còn hạn.
+- Cột SQLite `work_drafts.reply_id` lưu ID bot và ID tin phản hồi cuối để đối chiếu cùng hồ sơ, nhóm, người giao và hạn. Cột được thêm khi khởi động, cho phép giá trị trống. Nháp có từ trước khi nâng cấp vẫn dùng mã. Phiên bản W23 bỏ qua cột này.
+- Khi Zalo thiếu ID chính xác hoặc trả ID trùng, xem cảnh báo của `work-items` và dùng mã. Không ghép theo tên người, nội dung hoặc nháp gần nhất. Lỗi gửi thông báo sau khi ghi có thể khiến người dùng chưa thấy mã việc. Kiểm tra trên dashboard trước khi giao lại. Xem [phiếu kiểm tra](PILOT.md#thử-nháp-w24-trên-điện-thoại).
+- Trước khi nâng cấp, giữ image cũ và sao lưu SQLite nhất quán bằng API backup của SQLite vào nơi riêng có giới hạn truy cập. Kiểm tra `PRAGMA quick_check` trên bản sao và giữ khóa tương ứng. Bản sao trong cùng volume chỉ dùng để quay lui cục bộ, không phòng được mất volume. Không đưa dữ liệu vào Git.
+
 ## Diễn tập A12 với dữ liệu giả
 
 Giữ image trước khi build phiên bản mới dưới một tag cục bộ riêng, ví dụ `docker image tag zalo-assistant-dev:local zalo-assistant-dev:before-upgrade`. Chọn tag chưa dùng. Bản trước cần hỗ trợ trường danh sách nhóm của W01. Sau khi build bản mới, chạy lệnh sau với tên image đã giữ.
