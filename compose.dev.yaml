@@ -1,0 +1,81 @@
+name: zalo-assistant-dev
+
+services:
+  bot:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: zalo-assistant-dev:local
+    init: true
+    restart: "no"
+    env_file: .env.dev
+    environment:
+      DATA_DIR: /data
+      DASHBOARD_HOST: 0.0.0.0
+      DASHBOARD_PORT: "3900"
+      DASHBOARD_BEHIND_PROXY: "false"
+      BOT_TIMEZONE: Asia/Ho_Chi_Minh
+      TZ: Asia/Ho_Chi_Minh
+      LOG_FILE_ENABLED: "false"
+    ports:
+      - "127.0.0.1:${ASSISTANT_DEV_PORT:-3900}:3900"
+    volumes:
+      - dev-data:/data
+    read_only: true
+    tmpfs:
+      - /tmp:size=128m,mode=1777
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    pids_limit: 256
+    mem_limit: 1g
+    ulimits:
+      core: 0
+    logging:
+      options:
+        max-size: "5m"
+        max-file: "2"
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3900/api/health').then(async r=>process.exit(r.ok && (await r.json()).ok ? 0 : 1)).catch(()=>process.exit(1))"]
+      interval: 15s
+      timeout: 5s
+      start_period: 20s
+      retries: 4
+    develop:
+      watch:
+        - {action: rebuild, path: ./src}
+        - {action: rebuild, path: ./web/src}
+        - {action: rebuild, path: ./web/public}
+        - {action: rebuild, path: ./package.json}
+        - {action: rebuild, path: ./pnpm-lock.yaml}
+
+  # Tái sử dụng đúng stage phụ thuộc của Dockerfile. Không gắn dữ liệu hay bí mật của bot.
+  check:
+    profiles: [test]
+    build:
+      context: .
+      target: deps
+    image: zalo-assistant-check:local
+    network_mode: none
+    init: true
+    environment:
+      NODE_ENV: test
+      # Khóa giả cho test nạp env.ts ngay khi import, dùng cùng giá trị với setupTestEnv.
+      CREDENTIALS_ENCRYPTION_KEY: "0000000000000000000000000000000000000000000000000000000000000000"
+      LOG_FILE_ENABLED: "false"
+    volumes:
+      - ./src:/app/src:ro
+      - ./scripts:/app/scripts:ro
+      - ./web/src:/app/web/src:ro
+      - ./web/tsconfig.json:/app/web/tsconfig.json:ro
+      - ./web/vite.config.ts:/app/web/vite.config.ts:ro
+      - ./evals:/input/evals:ro
+      - ./tsconfig.json:/app/tsconfig.json:ro
+      - ./Dockerfile:/app/Dockerfile:ro
+      - ./docker-compose.prod.yml:/app/docker-compose.prod.yml:ro
+      - ./.env.production.example:/app/.env.production.example:ro
+    # Một test cần tạo tệp tạm ngay trong evals. Chỉ ghi vào bản sao trong container.
+    entrypoint: ["sh", "-ec", 'cp -R /input/evals /app/evals && exec "$$@"', "check"]
+    command: ["sh", "-ec", "pnpm typecheck && pnpm test"]
+
+volumes:
+  dev-data:
