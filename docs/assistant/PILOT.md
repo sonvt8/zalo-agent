@@ -2,13 +2,13 @@
 
 [Checklist](CHECKLIST.md) · [Cú pháp](SPEC.md) · [Vận hành](OPERATIONS.md) · [Kiểm thử](ACCEPTANCE.md)
 
-**Chưa thực hiện trên tài khoản thật.** Phiếu này dùng cho P03. Mọi tên, mã việc, thời điểm bên dưới đều là ví dụ. Không lưu UID, tên công ty, cookie hoặc QR trong tài liệu công khai.
+**Chưa nghiệm thu P03.** Kiểm tra [trạng thái bàn giao](CHECKLIST.md) trước khi thao tác. Phiên đang trực tuyến không cần quét lại QR. Mọi tên, mã việc, thời điểm bên dưới đều là ví dụ. Không lưu UID, tên công ty, cookie hoặc QR trong tài liệu công khai.
 
-## Trước khi kết nối
+## Trước khi thử
 
 - [ ] Xác định SHA ứng viên, tình trạng container, người giám sát, một nhóm thử riêng, hai người nhận, một người giao và thời gian thử. Chỉ dùng dữ liệu giả và người đồng ý nhận tin. Rà soát nguy cơ khóa tài khoản do `zca-js`.
-- [ ] Dùng tài khoản cá nhân chuyên dụng. Xác nhận chỉ có một listener. Chọn **Chỉ dùng trong nhóm công việc**, bắt buộc mention, tắt lưu thụ động, giữ nhóm trống, giới hạn UID, tắt tự kết bạn và kiểm tra không có lịch gửi cũ.
-- [ ] Nếu đã dùng nhầm tài khoản cho hồ sơ, giữ tắt và thu hồi đúng phiên trên điện thoại. Kiểm tra tài khoản chuyên dụng trên điện thoại trước khi quét QR mới tại dashboard. Không gửi QR qua chat. Khi đã lưu phiên, bật đúng tài khoản, kiểm tra kết nối và chọn ID nhóm có đồng thuận theo [hướng dẫn](OPERATIONS.md). Thử lệnh chuẩn trước khi cấu hình AI.
+- [ ] Dùng tài khoản cá nhân chuyên dụng. Xác nhận chỉ có một listener. Chọn **Chỉ dùng trong nhóm công việc**, bắt buộc mention, tắt lưu thụ động, rà soát danh sách nhóm và [quyền người gửi](OPERATIONS.md#tài-khoản-cá-nhân-thử-nghiệm), tắt tự kết bạn và kiểm tra không có lịch gửi cũ.
+- [ ] Nếu đã dùng nhầm tài khoản cho hồ sơ, giữ tắt và thu hồi đúng phiên trên điện thoại. Kiểm tra tài khoản chuyên dụng trên điện thoại trước khi quét QR mới tại dashboard. Không gửi QR qua chat. Khi đã lưu phiên, bật đúng tài khoản, kiểm tra kết nối và chọn ID nhóm có đồng thuận theo [hướng dẫn](OPERATIONS.md). Nếu AI đang bật, thống nhất với người vận hành trước khi tạm tắt để thử quy tắc tại máy. Ghi nhận cấu hình để khôi phục sau khi thử.
 - [ ] Đảm bảo máy không ngủ trong thời gian hẹn, giờ máy chính xác và còn suất tin chủ động. Ghi dữ liệu đối chiếu ở nơi nội bộ.
 
 ## Z01 · Nhận lệnh và giới hạn nhóm
@@ -36,7 +36,7 @@
 
 ## Thử nhà cung cấp AI khi đã duyệt
 
-- [ ] Thống nhất khóa riêng, chính sách xử lý và trần USD. Đối chiếu model và giá với dịch vụ. Dùng **Thử riêng** từng bên trước khi cho phép dự phòng. Ghi kết quả và chi phí, không chụp khóa.
+- [ ] Thống nhất khóa riêng, chính sách xử lý và trần USD. Đối chiếu model và giá với dịch vụ. Dùng **Thử kết nối → Gửi thử** từng bên trước khi cho phép dự phòng. Ghi kết quả và chi phí, không chụp khóa.
 - [ ] Chạy câu mẫu hư cấu, ưu tiên câu chưa nằm trong bộ quy tắc. Đối chiếu số lượt thực trên **AI công việc** để tách câu do máy xử lý. Ghi số câu đúng, hỏi lại, sai ý định, sai trường và thời gian phản hồi cho từng model. Đánh giá riêng phần trích dẫn.
 - [ ] Kiểm tra yêu cầu thiếu thông tin không kích hoạt dự phòng. Không cố làm cạn số dư hoặc gây quá tải để thử lỗi. Dùng A14 giả lập cho lỗi API. Tắt thử nghiệm và đối chiếu phí với nhà cung cấp.
 

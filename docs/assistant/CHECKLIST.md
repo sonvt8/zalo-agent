@@ -1,6 +1,6 @@
 # Tiến độ trợ lý công việc Zalo
 
-**Cập nhật 25/12/2026 · Đã kiểm thử giả lập W01–W21 · Chờ thử Zalo thật**
+**Cập nhật 25/12/2026 · Đã kiểm thử W01–W22 · Đã kết nối Zalo · Chờ nghiệm thu P03**
 
 [Hướng dẫn cho AI](../../AGENTS.md) · [Nghiệp vụ](SPEC.md) · [Git và cập nhật](UPSTREAM.md) · [Docker và VPS](OPERATIONS.md) · [Ma trận kiểm thử](ACCEPTANCE.md)
 
@@ -10,11 +10,11 @@
 |---|---|
 | Nhánh tiếp tục | `develop`. Xem `git status -sb` và `git log -5 --oneline` để lấy SHA hiện hành |
 | Nguồn tác giả đã nhập | [1c674e1 ngày 15/12/2026](https://github.com/vuhai0912/zalo-agent/commit/1c674e14fda7748fef7e5662f5c1c84d406619d3) |
-| Mã đã kiểm tra | Codex · `21ad155` trên `feature/w11-ai-and-connection`, tích hợp vào `develop`. W01–W21, P01–P02 trong môi trường phát triển. A01–A21 bằng dữ liệu giả |
-| Bắt đầu tiếp | P03 theo [phiếu kiểm định](PILOT.md). Đối chiếu trạng thái tài khoản, dùng Zalo riêng, kiểm tra nhóm và người đồng ý. Chạy Z01–Z03 với AI tắt trước. Ghi riêng thử nghiệm model và cảnh báo thật nếu đã được phép |
-| Hồ sơ thử tại máy khởi tạo | Container healthy, giữ hồ sơ thử tắt cho đến khi chủ tài khoản kiểm tra và quét đúng QR bằng Zalo riêng. Danh sách người và nhóm rỗng, tắt lưu thụ động. Chưa bật AI hoặc Telegram |
-| Phụ thuộc bên ngoài | Tài khoản bot chuyên dụng và chủ tài khoản quét QR. Nhóm thử, người nhận đồng ý và thời gian giám sát. Cấu hình AI đã được phép nếu muốn thử câu tự do |
-| Cảnh báo | Chưa gửi tin Zalo thật, chưa kiểm định VPS. Không mở rộng nhóm hoặc phát hành từ nhánh phát triển. Trước dữ liệu thật cần thống nhất thời hạn lưu và quyền quản trị |
+| Mã đã kiểm tra | Codex · `3bdd977` trên `feature/w22-work-ai-ui`, tích hợp vào `develop`. W01–W22, P01–P02 trong môi trường phát triển. A01–A22 bằng dữ liệu giả |
+| Bắt đầu tiếp | P03 theo [phiếu kiểm định](PILOT.md). Kiểm tra lại tài khoản, nhóm và người giám sát. Thống nhất thời gian tắt AI chung trước khi thử Z01–Z03. Ghi riêng thử nghiệm từng model và cảnh báo thật |
+| Hồ sơ thử tại máy khởi tạo | Docker dev đã chạy bản W22. Phiên Zalo đã kết nối lại. Chỉ nhận lệnh có mention trong nhóm công việc đã chọn, cho mọi thành viên nhóm dùng bot, tắt lưu thụ động. Đã bật dịch vụ AI ưu tiên, dự phòng tắt |
+| Phụ thuộc bên ngoài | Nhóm thử, người nhận đồng ý và thời gian giám sát. Xác nhận phạm vi dữ liệu và chi phí trước khi thử nhà cung cấp khác |
+| Cảnh báo | Trạng thái trực tuyến chưa xác nhận luồng gửi và nhận tin. Chưa kiểm định VPS. Không mở rộng nhóm hoặc phát hành từ nhánh phát triển. Trước dữ liệu thật cần thống nhất thời hạn lưu và quyền quản trị |
 
 ## F — Nền tảng
 
@@ -53,8 +53,9 @@
 - [x] **W19** Bộ kiểm thử 100–200 cách diễn đạt tiếng Việt và tình huống mơ hồ. A19.
 - [x] **W20** Trạng thái kết nối Zalo theo listener, hiển thị và cập nhật dashboard. A20.
 - [x] **W21** Cảnh báo gián đoạn và phục hồi qua Telegram tùy chọn, chống lặp. A21.
+- [x] **W22** Thiết kế lại [AI công việc](OPERATIONS.md#ai-công-việc). Tách cấu hình từng dịch vụ, chọn model và điền giá tham khảo, xác nhận dự phòng và gửi thử, thu gọn thống kê token. A22.
 
-Các dấu hoàn thành W11–W21 chỉ áp dụng cho mã và kiểm thử giả lập. Không suy ra độ chính xác của AI hoặc khả năng nhận tin thật từ kết quả A19.
+Các dấu hoàn thành W11–W22 áp dụng cho mã và kiểm thử trong môi trường phát triển. Không suy ra độ chính xác của AI hoặc khả năng nhận tin thật từ kết quả A19.
 
 ## Việc cần xác minh trong P03
 
@@ -67,8 +68,8 @@ Các dấu hoàn thành W11–W21 chỉ áp dụng cho mã và kiểm thử gi�
 ## P — Kiểm định và phát hành
 
 - [x] **P01** Chốt D1–D4, mô hình quyền, cấu hình ít quyền và phạm vi dữ liệu cho bản thử. Xem SPEC và OPERATIONS.
-- [x] **P02** Kiểm tra A01–A12 bằng dữ liệu giả tại `0719430` và A01–A21 tại `21ad155`. Ghi kết quả test và ngoại lệ môi trường trong ACCEPTANCE. Nếu đổi code sau kiểm thử, kiểm lại ứng viên trước phát hành.
-- [ ] **P03** Chuẩn bị nhóm thử, chủ tài khoản quét QR, chạy Z01–Z03 có giám sát. Xác nhận không nhắn sai nhóm và không gửi lặp.
+- [x] **P02** Kiểm tra A01–A12 bằng dữ liệu giả tại `0719430`, A01–A21 tại `21ad155` và A22 tại `3bdd977`. Ghi kết quả test và ngoại lệ môi trường trong ACCEPTANCE. Nếu đổi code sau kiểm thử, kiểm lại ứng viên trước phát hành.
+- [ ] **P03** Xác minh phiên và nhóm thử, chạy Z01–Z03 có giám sát. Xác nhận không nhắn sai nhóm và không gửi lặp.
 - [ ] **P04** Diễn tập VPS thử, HTTPS, volume, backup, khôi phục DB và quay lại image trước. Ghi thời gian khôi phục và người chịu trách nhiệm.
 - [ ] **P05** Chủ dự án phê duyệt phiên bản. Ghi tag, SHA, kế hoạch triển khai và phương án quay lui.
 - [ ] **P06** Sau phê duyệt, chuyển một listener sang VPS, xác minh trên nhóm thử rồi mở dần. Ghi sự cố và kết quả sau triển khai.
@@ -86,6 +87,7 @@ Các dấu hoàn thành W11–W21 chỉ áp dụng cho mã và kiểm thử gi�
 | 25/12/2026 | `0719430` | Build và khởi động Compose thành công. A11 kiểm tra HTTP 200/401/403, giao diện với dữ liệu giả. A12 phục hồi khác volume và kiểm tra hai image. Xem [bằng chứng](ACCEPTANCE.md). Chưa thử tài khoản thật. |
 | 25/12/2026 | `57aee10`, `bcedf77`, `599755b`, `21ad155` | W11–W21. 43/43 ca công việc đạt gồm 128 câu tiếng Việt. Typecheck backend và web đạt. 3.773 ca toàn dự án, 3.763 đạt, 0 lỗi, 10 bỏ qua. Chạy bù 15/15 đạt, gồm đủ 10 ca trước đó và 5 ca trùng. |
 | 25/12/2026 | `21ad155` | Build, khôi phục A12 trên volume tạm, Docker dev healthy, HTTP 200/401/403, UI giả 390 và 1.366 px đạt. [Bằng chứng A13–A21](ACCEPTANCE.md). Kiểm tra upstream không có commit còn thiếu. Chưa thử dịch vụ thật, chưa triển khai VPS. |
+| 25/12/2026 | `3bdd977` | W22. Kiểm tra kiểu và 170/170 ca liên quan đạt. Toàn bộ 3.777 ca đạt sau khi chạy bù 10 ca HEIC và yt-dlp. [A22](ACCEPTANCE.md#a22) kiểm tra giao diện sáng, tối và di động với API giả. Docker dev đã cập nhật, listener trực tuyến, giữ phiên và dữ liệu. |
 
 ## Mẫu bàn giao cho phiên sau
 

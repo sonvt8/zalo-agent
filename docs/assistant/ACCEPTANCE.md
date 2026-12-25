@@ -73,6 +73,7 @@ docker run --rm --network none --read-only --tmpfs /tmp -e ANH_HEIC_THU=/sample.
 | A19 | 100–200 biến thể tiếng Việt với kết quả mong đợi cụ thể. Đo riêng chất lượng model thật khi có khóa. |
 | A20 | Mô phỏng kết nối, đóng, rớt lặp, phục hồi và tắt. Không nhầm cờ chạy với trạng thái mạng. |
 | A21 | Mô phỏng cảnh báo Telegram, chờ đứt kết nối kéo dài, chống lặp, không báo khi chủ động tắt. |
+| [A22](#a22) | Giao diện AI công việc trên máy tính và di động. Kiểm tra giá model, khóa, ngân sách, thứ tự, đồng ý chuyển dự phòng và xác nhận trước khi gửi thử. |
 
 ## Bằng chứng bổ sung ngày 25/12/2026
 
@@ -88,6 +89,25 @@ docker run --rm --network none --read-only --tmpfs /tmp -e ANH_HEIC_THU=/sample.
 | Giao diện | Chrome 390 và 1.366 px với API giả. Truy cập /work-ai, nhập hai khóa mẫu được che, lưu và kiểm tra ô khóa xóa nội dung. Thử riêng KITANI đúng một lần. Mở /accounts, kiểm tra nhãn và hướng dẫn khi nghi phiên lỗi. Không lỗi JavaScript hay tràn ngang |
 
 Mở lại checklist sau khi sửa mã. Trước kiểm định P03, đối chiếu SHA, trạng thái nhóm thử và điều kiện xử lý dữ liệu. Các kết quả trên chưa xác nhận có thể gửi nhận qua Zalo, KITANI, OpenAI hoặc Telegram thực tế.
+
+## A22
+
+Ngày 25/12/2026, ứng viên `3bdd977`. Kiểm tra kiểu backend và web đạt. Nhóm công việc và web đạt 170/170, gồm 4 ca mới trong [work-ai-options.test.ts](../../web/src/pages/work-ai-options.test.ts). Chạy lại riêng các ca mới bằng lệnh sau.
+
+```sh
+docker compose -f compose.dev.yaml run --rm check node --import tsx --test web/src/pages/work-ai-options.test.ts
+```
+
+Bộ đầy đủ `docker compose -f compose.dev.yaml run --rm --build check` ghi nhận 3.767 đạt, 0 lỗi, 10 bỏ qua trong 3.777 ca. Chạy bù trên image ứng dụng theo hướng dẫn HEIC và yt-dlp ở trên đạt 15/15, gồm 5 ca trùng và đủ 10 ca còn thiếu.
+
+| Phạm vi | Cách kiểm tra và kết quả |
+|---|---|
+| Bố cục | Chrome với API giả, bản web đã biên dịch. Đạt ở 320, 390, 1.024, 1.366 px và giao diện tối 1.280 px. Không tràn ngang hoặc gặp lỗi JavaScript khi mở trang, hộp thoại và chi tiết lượt gọi |
+| Model và khóa | Chọn model có sẵn để điền giá, lưu model tự nhập, đổi và xóa khóa giả. Khóa đã lưu được ẩn. Hủy bằng Esc không gửi dữ liệu. Lỗi lưu cho phép sửa lại |
+| Quyền và chi phí | Kiểm tra thiếu khóa, đổi ưu tiên, xác nhận bật và tắt dự phòng, ngân sách 0, phí dưới 0,01 USD và trạng thái lỗi. Hủy gửi thử không gọi API thử. Xác nhận gửi đúng một yêu cầu đến dịch vụ đã chọn trên API giả |
+| Docker dev | Thay image `8ccca1e1917f` bằng `065d8bf0a1ba` trên cùng volume. Trang `/work-ai` trả bản mới. Container healthy, listener Zalo online. Đối chiếu trạng thái phiên, nhóm, khóa, ngân sách, số lượt AI, lệnh và việc. SQLite `quick_check` trả `ok` |
+
+Không gửi tin Zalo hoặc gọi model thật trong lần kiểm tra W22. Chưa nghiệm thu P03. Danh sách model và giá là dữ liệu tham khảo cài sẵn. Hạn mức miễn phí và số tiền bị trừ cần đối chiếu tại nhà cung cấp.
 
 ## Thử nghiệm Zalo thật
 

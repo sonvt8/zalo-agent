@@ -68,6 +68,12 @@ Mã đầy đủ ví dụ `#CV-001`, dạng rút gọn `#001` chỉ phân giải
 - Dashboard cần phân biệt đã lưu phiên, kết nối thật, mất kết nối, nghi phiên lỗi và tài khoản tắt. Chọn Telegram làm kênh cảnh báo ngoài Zalo trong bản đầu, mặc định tắt. Không đưa nội dung tin, QR hoặc khóa vào cảnh báo. Khi máy chủ ngừng hẳn cần hệ thống giám sát độc lập.
 - Trước khi dùng dữ liệu thật phải xác minh tài khoản riêng, quyền xử lý của từng nhà cung cấp, nơi nhận cảnh báo và ngân sách. Chi tiết nghiệm thu A13–A21 ở [ACCEPTANCE.md](ACCEPTANCE.md).
 
+## Giao diện AI công việc W22
+
+- Trang chính hiển thị nhà cung cấp ưu tiên và dự phòng, model, trạng thái, ngân sách và lượt gọi. Từng hộp thoại lưu riêng. Mở trang, xem chi tiết hoặc hủy chỉnh sửa không gửi câu hỏi tới AI.
+- Danh sách model điền giá tham khảo khi chọn. Giá tùy chỉnh và model tự nhập được giữ khi thay đổi ngân sách hoặc nhà cung cấp ưu tiên. Khóa đã lưu chỉ hiện trạng thái. Bật dự phòng và gửi thử đều có bước xác nhận riêng.
+- [Hướng dẫn sử dụng](OPERATIONS.md) giải thích ý nghĩa trần chi phí và cách kiểm tra mức dùng chính xác hơn.
+
 ## Quy tắc dữ liệu và tích hợp
 
 - Xác thực nhóm được bật, người gửi, quyền theo hành động và ID người được nhắc. Không coi tên hiển thị là định danh. Tách từng lệnh theo ID tin trước khi gộp hội thoại AI. Chống tạo trùng khi Zalo phát lại tin sau mất mạng.
