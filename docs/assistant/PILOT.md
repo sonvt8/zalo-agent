@@ -11,6 +11,16 @@
 - [ ] Nếu đã dùng nhầm tài khoản cho hồ sơ, giữ tắt và thu hồi đúng phiên trên điện thoại. Kiểm tra tài khoản chuyên dụng trên điện thoại trước khi quét QR mới tại dashboard. Không gửi QR qua chat. Khi đã lưu phiên, bật đúng tài khoản, kiểm tra kết nối và chọn ID nhóm có đồng thuận theo [hướng dẫn](OPERATIONS.md). Nếu AI đang bật, thống nhất với người vận hành trước khi tạm tắt để thử quy tắc tại máy. Ghi nhận cấu hình để khôi phục sau khi thử.
 - [ ] Đảm bảo máy không ngủ trong thời gian hẹn, giờ máy chính xác và còn suất tin chủ động. Ghi dữ liệu đối chiếu ở nơi nội bộ.
 
+## Thử người nhận W27
+
+Chọn bot từ gợi ý của Zalo ở đầu mỗi tin. Thay mã minh họa bằng mã bot trả về. Trong nhóm, mọi người đều đọc được câu trả lời.
+
+- [ ] Gửi `@Bot nhờ @An và @Bình kiểm kê kho trong 10 phút, gửi số lượng từng kho`. Kiểm tra nháp chỉ hiện chữ `@An, @Bình`. Phân biệt với thông báo do chính người giao đã chọn tên trong lệnh gốc.
+- [ ] Chính người giao thả 😭 trên bản nháp trong 10 phút. Kiểm tra chưa tạo việc, chưa có thông báo gắn thẻ từ bot. Thử lại lệnh và thả 👍 trên **nháp mới**. Xác nhận cả hai thẻ trong tin “Đã giao việc” mở đúng tài khoản. Kiểm tra trên thiết bị từng người nhận.
+- [ ] An bấm **Trả lời** tin “Đã giao việc” mỗi lần, gửi lần lượt `@Bot nhận`, `@Bot tiến độ 50%`, `@Bot chi tiết` và `@Bot xong Kho A còn 12 hộp`. Chỉ phần của An được cập nhật. Thử nộp thiếu kết quả trước khi nộp thật. Bot cần hỏi lại.
+- [ ] Bình gửi riêng `@Bot việc của tôi`, `@Bot chi tiết #001` và `@Bot vướng #001 thiếu phiếu`. Kiểm tra chỉ Bình nhận nhắc hạn. Nếu lời nhắc mới chỉ có một việc, bấm Trả lời rồi gửi `@Bot xong Kho B còn 15 hộp`. Nếu không xác định được việc, gửi tin mới `@Bot xong #001 Kho B còn 15 hộp`.
+- [ ] Kiểm tra người ngoài không thể nộp thay. Người giao xem `@Bot chi tiết #001` và gửi `@Bot duyệt #001` khi đủ 2/2 phần. Xác minh thử duyệt sớm bị từ chối.
+
 ## Thử diễn giải W26
 
 Chỉ dùng dữ liệu mẫu trong nhóm được duyệt. Chọn bot và người nhận từ gợi ý. Kiểm tra trạng thái AI, ngân sách và lượt gọi trên dashboard trước và sau mỗi tin. Có thể cần chờ trang cập nhật. Không cần thay cấu hình để thử.
@@ -43,9 +53,9 @@ Hạn: trước 15h00 mai
 Kết quả: Nhắn Zalo
 ```
 
-- [ ] Nhờ người khác thả 👍 trên nháp đầu. Bot phải bỏ qua. Chính người giao thả 👎 trên nháp thứ hai, chờ “Đã hủy bản nháp này”. Nháp đầu vẫn còn.
+- [ ] Nhờ người khác thả 👍 trên nháp đầu. Bot phải bỏ qua. Chính người giao thả 😭 trên nháp thứ hai, chờ “Đã hủy bản nháp này”. Nháp đầu vẫn còn.
 - [ ] Trong 10 phút, người giao thả 👍 trực tiếp trên **tin nháp đầu do bot gửi**. Chờ “Đã giao việc” và mã dạng `#CV-001`. Đối chiếu đúng một việc trên dashboard. Gỡ, đổi cảm xúc hoặc dùng lại mã không tạo thêm việc và không đảo thao tác đã xử lý.
-- [ ] Nếu thiếu 👎 hoặc bot không phản hồi, kiểm tra danh sách trước. Khi chưa có việc, dùng mã 8 ký tự ở cuối đúng nháp để gửi `@Bot xác nhận 1a2b3c4d` hoặc `@Bot hủy nháp 1a2b3c4d`. Không gửi lại lệnh giao khi chưa rõ kết quả. Ghi riêng kết quả thử cảm xúc và kết quả thử mã.
+- [ ] Nếu thiếu 😭 hoặc bot không phản hồi, kiểm tra danh sách trước. Khi chưa có việc, dùng mã 8 ký tự ở cuối đúng nháp để gửi `@Bot xác nhận 1a2b3c4d` hoặc `@Bot hủy nháp 1a2b3c4d`. Không gửi lại lệnh giao khi chưa rõ kết quả. Ghi riêng kết quả thử cảm xúc và kết quả thử mã.
 - [ ] Thử trên nháp mới đã quá 10 phút. Cảm xúc không có hiệu lực. Lệnh xác nhận bằng mã báo hết hạn hoặc mã không hợp lệ.
 
 ## Thử lại ba kịch bản đầu sau W23

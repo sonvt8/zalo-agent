@@ -109,6 +109,12 @@ Hồ sơ `pilot` nằm trong volume máy đã khởi tạo. Máy clone mới ch�
 - Bot lưu việc, người nhận, kết quả, nhật ký, mã chống trùng và lịch nhắc vào SQLite. Câu hỏi bổ sung hết hạn sau 20 phút, mã xác nhận hết hiệu lực sau 10 phút và được dọn khi quét hoặc tạo nháp tiếp theo. Gỡ quyền nhóm dừng truy cập và gửi. Dữ liệu trước đó vẫn còn, có thể xem lại nếu chọn lại nhóm. Xóa tài khoản sẽ xóa luôn phần dữ liệu công việc. Trước khi dùng dữ liệu công ty, thống nhất thời hạn lưu, quyền quản trị, bảo vệ volume và quy trình xóa với công ty.
 - Khi thử thật, dùng [phiếu P03](PILOT.md). Chi tiết vận hành có thông tin nội bộ chỉ ghi trong hệ thống được phép của công ty. Không đưa ảnh màn hình thật lên fork.
 
+## Kiểm tra gắn thẻ và trả lời W27
+
+- Không đổi cấu trúc DB. W27 lưu thêm tên bot trong nháp giao việc mới để dùng trong hướng dẫn khi người giao thả 👍. Hủy nháp bằng 😭. Nếu không nhận được sự kiện, dùng mã trên nháp sau khi kiểm tra danh sách.
+- Thông báo tạo việc được gửi qua hàng đợi sau giao dịch ghi việc. Tên người nhận trên nháp chỉ là chữ. Tin giao thành công có thêm dữ liệu gắn thẻ theo UID. Danh sách dài có thể chia thành nhiều tin kèm mã xem chi tiết. Kiểm tra danh sách việc trước khi gửi lại nếu mất kết nối giữa chừng.
+- `work_links` liên kết mã tin phản hồi và tin nhắc mới sau khi gửi thành công. Không gửi lại thông báo cũ. Khi thiếu liên kết, tin nhắc gộp nhiều việc hoặc Zalo thiếu ID chính xác, dùng lệnh kèm mã trong tin mới. Đối chiếu [W27](PILOT.md#thử-người-nhận-w27) trên thiết bị thực. Trạng thái gửi thành công chưa xác nhận người nhận đã thấy thông báo.
+
 ## Kiểm tra cảm xúc trên nháp W24
 
 - Xem trạng thái kết nối tại [Accounts](http://127.0.0.1:3900/accounts). Chỉ xử lý sự kiện `reaction` trực tiếp trên nháp mới đã gửi thành công. Bot bỏ qua `old_reactions`, sự kiện sau khi dừng listener và tin riêng. Khi mất mạng, đối chiếu danh sách việc rồi dùng mã nếu nháp còn hạn.

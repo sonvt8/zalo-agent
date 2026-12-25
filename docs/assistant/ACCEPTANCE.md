@@ -133,7 +133,7 @@ Kiểm tra W23 không gửi tin vào nhóm hoặc gọi API model thật. Cần 
 - Diễn tập A12 với hai volume tạm đạt qua các lần mở bằng W23 và W24. Đã giữ image cũ ở `zalo-assistant-dev:before-w24` và kiểm tra bản sao SQLite cục bộ trước khi nâng cấp.
 - Docker dev chạy image `2e0cec40ec0b` trên volume cũ. Dashboard HTTP 200, API tài khoản chưa đăng nhập trả 401, listener trực tuyến. SQLite `quick_check` trả `ok`, cột và chỉ mục mới đã có. Số lệnh, việc, nháp, quyền nhóm và cấu hình AI khớp trước khi cập nhật.
 
-Chưa gửi tin thử ra Zalo hay gọi model thật. Kiểm tra [cảm xúc trên điện thoại](PILOT.md#thử-nháp-w24-trên-điện-thoại) trước khi nghiệm thu P03. Cần kiểm chứng ứng dụng có 👎 và ID tin trả về khi gửi khớp sự kiện thả cảm xúc.
+Chưa gửi tin thử ra Zalo hay gọi model thật. Kiểm tra [cảm xúc trên điện thoại](PILOT.md#thử-nháp-w24-trên-điện-thoại) trước khi nghiệm thu P03. Trong đợt thử tiếp theo, ứng dụng có cảm xúc khóc. W27 cập nhật thao tác hủy theo lựa chọn trên điện thoại.
 
 ## A25
 
@@ -156,6 +156,17 @@ Chưa gửi tin Zalo hay gọi model thật khi kiểm thử. [Thử W25 trên n
 - Docker dev dùng lại volume và cấu hình cũ. Giữ image trước ở `zalo-assistant-dev:before-w26`. Dashboard HTTP 200, API tài khoản với khách trả 401, listener kết nối lại, SQLite `quick_check` trả `ok`. Kiểm tra số việc, nháp và lượt AI trước và sau khi đổi container.
 
 Cần [thử W26 trong nhóm](PILOT.md#thử-diễn-giải-w26) trước khi nghiệm thu P03.
+
+## A27
+
+Ứng viên `46d43db`, ngày 25/12/2026. Kiểm tra kiểu backend và web đạt. Bộ công việc và Overview đạt 85/85. Suite Compose đạt 3.803/3.813 ca, 0 lỗi. Chạy bù HEIC và yt-dlp trên image mới đạt 15/15, gồm đủ 10 ca thiếu và 5 ca trùng.
+
+- [draft-reactions.test.ts](../../src/work-items/draft-reactions.test.ts) kiểm tra hủy bằng 😭, bỏ cảm xúc cũ và loại sai, phân quyền, chống lặp, tên bot trên hướng dẫn, gắn thẻ khi giao trực tiếp hoặc xác nhận bằng cảm xúc hay mã. Kiểm tra vị trí UTF-16 khi trùng tên, nhiều người, giới hạn gửi, mã xung đột, quyền trả lời, liên kết chứa ký tự đặc biệt và nộp từng phần.
+- [scheduler.test.ts](../../src/work-items/scheduler.test.ts) kiểm tra liên kết cho lời nhắc một việc hoặc nhiều việc, bỏ báo cáo ngày và tin chưa rõ trạng thái. [natural.test.ts](../../src/work-items/natural.test.ts) kiểm tra tách cụm “trả lời bằng tin nhắn” và nội dung hướng dẫn.
+- Dùng image `e70d494d0a51` cách ly mạng với API giả. Qua bộ định tuyến tin đến, hủy một nháp, duyệt nháp mới hai lần, tạo đúng một việc với hai thẻ. Tin không gọi bot bị bỏ qua. Nhận và báo tiến độ bằng Trả lời, nộp một phần bằng Trả lời và một phần bằng mã. Duyệt sớm bị từ chối. Đóng được việc sau khi nộp đủ. Không lưu hội thoại thụ động.
+- Sao lưu và kiểm tra SQLite trước khi cập nhật. Giữ image trước ở `zalo-assistant-dev:before-w27`. Docker dev dùng volume cũ, dashboard HTTP 200, API tài khoản khi chưa đăng nhập trả 401. Listener trực tuyến, SQLite `quick_check` trả `ok`. Số việc, lệnh, nháp, trạng thái, quyền và cấu hình AI khớp trước và sau cập nhật.
+
+Trước W27 đã đối chiếu một sự kiện 👍 tạo việc thật. Chưa kiểm chứng 😭, thông báo gắn thẻ hoặc trả lời trên điện thoại. Không phát tin thử hoặc gọi dịch vụ AI thật trong các bài kiểm thử W27. Tiếp tục [phiếu nhóm thử](PILOT.md#thử-người-nhận-w27).
 
 ## Thử nghiệm Zalo thật
 
