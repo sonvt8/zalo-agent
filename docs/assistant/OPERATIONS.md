@@ -35,6 +35,12 @@ docker compose -f compose.dev.yaml run --rm check node --import tsx --test src/m
 
 Nếu thay đổi tệp phụ thuộc, luôn thêm `--build`. Nếu tác giả thêm test đọc tệp ở gốc, chỉ gắn đúng tệp vô hại mà test cần. Không gắn toàn bộ kho vì chứa `.env.dev`. Sau thay đổi nghiệp vụ, chạy thêm các ca trong [ACCEPTANCE.md](ACCEPTANCE.md).
 
+## Tổng quan và AI công việc
+
+Tổng quan phân biệt trợ lý đa dụng với hồ sơ chỉ dùng trong nhóm công việc. Khi chỉ chạy hồ sơ công việc, trang hiển thị dịch vụ ưu tiên, dự phòng, lệnh hôm nay, việc đang mở, việc chờ duyệt và lượt AI. Cảnh báo thiếu LLM đa dụng chỉ liên quan tới trợ lý đa dụng. Không cần chép khóa công việc vào cấu hình chung.
+
+Số lệnh gồm cả trợ giúp, tra cứu và thao tác nháp trong các nhóm đã chọn. Việc chỉ xuất hiện khi đã tạo thành công. Lượt AI gồm cả thao tác thử kết nối, tính chung các hồ sơ. Câu hiểu được tại máy có thể không phát sinh lượt AI. Trang tự cập nhật khoảng 30 giây một lần.
+
 ## AI công việc
 
 1. Đăng nhập quản trị và mở [AI công việc](http://127.0.0.1:3900/work-ai). Mặc định cả hai dịch vụ và dự phòng đều tắt, ngân sách bằng 0. Cấu hình này dùng chung các hồ sơ công việc trên máy chủ. Chỉ bật khi chính sách của tất cả nhóm cho phép.

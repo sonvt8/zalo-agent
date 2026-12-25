@@ -10,6 +10,7 @@ Các tên và mã dưới đây là dữ liệu giả. Chọn người từ danh
 
 | Thao tác | Ví dụ tin nhắn | Kết quả mong đợi |
 |---|---|---|
+| Giao bằng câu tự nhiên | `@Bot nhờ @An và @Bình kiểm kê kho, trong 10 phút gửi số lượng từng kho` | Hiển thị nháp có hai người nhận. Người giao xác nhận trước khi tạo việc |
 | Giao trực tiếp | `@Bot giao @An @Bình \| Tổng hợp doanh thu \| 30/12/2026 17:00 \| Excel và phân tích` | Tạo một mã, hai người nhận, hạn và đầu ra. Phản hồi tóm tắt kèm lịch nhắc |
 | Ghi mốc từ hội thoại | Trả lời tin “Hoàn thiện phụ lục” bằng `@Bot theo dõi @Hương \| 29/12/2026 15h \| Bản đã ký` | Trả bản nháp. Chính người gửi lệnh dùng `@Bot xác nhận 1a2b3c4d` với mã bot vừa cấp trong 10 phút |
 | Tiếp nhận | `@Bot nhận #001` | Xác nhận phần việc của chính người gửi |
@@ -67,6 +68,13 @@ Mã đầy đủ ví dụ `#CV-001`, dạng rút gọn `#001` chỉ phân giải
 - Nhận nhiều cách diễn đạt. Hiểu ngày mai, thứ trong tuần, khoảng thời gian, gia hạn tính từ hạn cũ. Không tự quyết giờ cho “chiều mai”, “cuối tuần” hoặc “sớm nhất”. Hỏi thêm trong phạm vi từng tài khoản, nhóm và người gửi. Không đọc hội thoại thường. Trả lời đúng tin công việc để tham chiếu lại.
 - Dashboard cần phân biệt đã lưu phiên, kết nối thật, mất kết nối, nghi phiên lỗi và tài khoản tắt. Chọn Telegram làm kênh cảnh báo ngoài Zalo trong bản đầu, mặc định tắt. Không đưa nội dung tin, QR hoặc khóa vào cảnh báo. Khi máy chủ ngừng hẳn cần hệ thống giám sát độc lập.
 - Trước khi dùng dữ liệu thật phải xác minh tài khoản riêng, quyền xử lý của từng nhà cung cấp, nơi nhận cảnh báo và ngân sách. Chi tiết nghiệm thu A13–A21 ở [ACCEPTANCE.md](ACCEPTANCE.md).
+
+## Hội thoại công việc W23
+
+- Mặc định hướng dẫn bằng câu tự nhiên. Có thể xuống dòng theo các nhãn “Việc”, “Hạn”, “Kết quả”. Giữ cú pháp giao trực tiếp cũ để tương thích. Nháp phân dòng công việc, người nhận, hạn theo giờ Việt Nam và kết quả.
+- Câu hỏi “Có việc nào của tôi không?” tra danh sách mình nhận. “Có việc nào tồn cần chờ anh duyệt không vậy?” tra những việc chính người gọi cần duyệt. Giữ kiểm tra phủ định khi có yêu cầu thay đổi.
+- “Chiều nay trước 3 giờ” là 15:00 hôm nay. “Ba giờ rưỡi chiều mai” là 15:30 ngày mai. Không tự dời mốc đã qua. Nếu cần bổ sung, chọn lại @Bot ở đầu tin. “Hủy nháp đi” hủy các nháp của chính người gọi trong nhóm, giữ nguyên việc đã tạo.
+- “Nộp lại” không xác định định dạng kết quả. Với “làm báo cáo tuần … nộp lại”, có thể lấy sản phẩm được nêu rõ là “báo cáo tuần”. Khi chưa rõ sản phẩm, bot hỏi lại. Xem [phiếu kiểm tra](PILOT.md#thử-lại-ba-kịch-bản-đầu-sau-w23).
 
 ## Giao diện AI công việc W22
 

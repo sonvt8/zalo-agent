@@ -74,6 +74,7 @@ docker run --rm --network none --read-only --tmpfs /tmp -e ANH_HEIC_THU=/sample.
 | A20 | Mô phỏng kết nối, đóng, rớt lặp, phục hồi và tắt. Không nhầm cờ chạy với trạng thái mạng. |
 | A21 | Mô phỏng cảnh báo Telegram, chờ đứt kết nối kéo dài, chống lặp, không báo khi chủ động tắt. |
 | [A22](#a22) | Giao diện AI công việc trên máy tính và di động. Kiểm tra giá model, khóa, ngân sách, thứ tự, đồng ý chuyển dự phòng và xác nhận trước khi gửi thử. |
+| [A23](#a23) | Câu hỏi tiếng Việt, giao việc tự nhiên, giờ nói, sửa nháp, kiểm quyền và thống kê riêng trên Tổng quan. |
 
 ## Bằng chứng bổ sung ngày 25/12/2026
 
@@ -108,6 +109,17 @@ Bộ đầy đủ `docker compose -f compose.dev.yaml run --rm --build check` gh
 | Docker dev | Thay image `8ccca1e1917f` bằng `065d8bf0a1ba` trên cùng volume. Trang `/work-ai` trả bản mới. Container healthy, listener Zalo online. Đối chiếu trạng thái phiên, nhóm, khóa, ngân sách, số lượt AI, lệnh và việc. SQLite `quick_check` trả `ok` |
 
 Không gửi tin Zalo hoặc gọi model thật trong lần kiểm tra W22. Chưa nghiệm thu P03. Danh sách model và giá là dữ liệu tham khảo cài sẵn. Hạn mức miễn phí và số tiền bị trừ cần đối chiếu tại nhà cung cấp.
+
+## A23
+
+Ứng viên `4d34f42`, ngày 25/12/2026. Kiểm tra kiểu backend và web đạt. Lệnh `docker compose -f compose.dev.yaml run --rm --build -T check` đạt 3.775/3.785, 0 lỗi, 10 bỏ qua. Kiểm tra bù HEIC và yt-dlp trên image ứng dụng theo hướng dẫn ở trên đạt 15/15, gồm 10 ca còn thiếu và 5 ca trùng.
+
+- [natural.test.ts](../../src/work-items/natural.test.ts) có 7 ca A23. Trợ giúp và tra cứu đúng người, hai cách nói hạn 15:00, nháp một và nhiều dòng, hủy nháp, bổ sung thông tin, từ chối kết quả vô nghĩa và chặn AI biến câu hỏi thành lệnh ghi.
+- [ai.test.ts](../../src/work-items/ai.test.ts) có 1 ca A23 cho Overview. Kiểm tra nhóm chưa chọn, mã nhóm dài, tài khoản hỗn hợp, trần chi phí, trạng thái tắt, khóa và nội dung không lộ qua thống kê.
+- Chạy mô phỏng 25 lệnh trên DB tạm với đồng hồ cố định, hai người nhận và dịch vụ giả. Xác nhận trước khi giao, nhắc một lần đúng người chưa nộp, không cho duyệt sớm hoặc sai người. Chrome với API giả đạt ở 320, 390, 1.024, 1.280 và 1.366 px, gồm chế độ tối, trợ lý đa dụng, công việc và hỗn hợp.
+- Docker dev dùng image `806c09e4b23b` trên volume cũ. HTTP 200, listener kết nối lại, SQLite `quick_check` trả `ok`. Đã đối chiếu số lệnh, việc, nháp, trạng thái khóa, dự phòng và mức dùng. Giữ image trước ở `zalo-assistant-dev:before-w23`.
+
+Kiểm tra W23 không gửi tin vào nhóm hoặc gọi API model thật. Cần [thử lại ba kịch bản đầu](PILOT.md#thử-lại-ba-kịch-bản-đầu-sau-w23) trước khi đánh dấu đạt trên Zalo.
 
 ## Thử nghiệm Zalo thật
 

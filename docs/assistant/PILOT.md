@@ -11,6 +11,17 @@
 - [ ] Nếu đã dùng nhầm tài khoản cho hồ sơ, giữ tắt và thu hồi đúng phiên trên điện thoại. Kiểm tra tài khoản chuyên dụng trên điện thoại trước khi quét QR mới tại dashboard. Không gửi QR qua chat. Khi đã lưu phiên, bật đúng tài khoản, kiểm tra kết nối và chọn ID nhóm có đồng thuận theo [hướng dẫn](OPERATIONS.md). Nếu AI đang bật, thống nhất với người vận hành trước khi tạm tắt để thử quy tắc tại máy. Ghi nhận cấu hình để khôi phục sau khi thử.
 - [ ] Đảm bảo máy không ngủ trong thời gian hẹn, giờ máy chính xác và còn suất tin chủ động. Ghi dữ liệu đối chiếu ở nơi nội bộ.
 
+## Thử lại ba kịch bản đầu sau W23
+
+Mỗi dòng là một tin riêng. Chọn tên bot và người nhận từ gợi ý Zalo. Dùng dữ liệu mẫu, đối chiếu với dashboard bằng nút **Làm mới**. Tên trên thiết bị có thể khác tên trong dữ liệu mention. Nếu không xác minh được người nhận, hãy hủy nháp.
+
+1. **Trợ giúp và tra cứu.** Gửi `@Bot trợ giúp`, `@Bot có việc nào của tôi không?`, `@Bot có việc nào tồn cần chờ anh duyệt không vậy?`. Đối chiếu việc mình nhận và việc mình giao đang chờ duyệt. Khi không có việc, bot trả lời rõ danh sách trống.
+2. **Hai người nhận.** Gửi `@Bot nhờ @An và @Bình kiểm kê kho, trong 10 phút gửi số lượng từng kho`. Kiểm tra hạn tính từ lúc gửi. Xác nhận ngay bằng mã trong nháp. Kiểm tra chỉ có một việc, hai người nhận. An gửi `@Bot xong #001 Kho A 12 hộp` với mã thực tế. Người giao thử duyệt sớm, phải bị từ chối. Chờ đúng hạn, chỉ Bình được tag. Bình nộp phần mình. Kiểm tra người giao duyệt được sau khi đủ 2/2 phần.
+3. **Giờ nói và bổ sung.** Trước 15:00, gửi `@Bot giao cho @An làm báo cáo doanh thu nha, chiều nay trước 3 giờ nộp lại`. Sau 15:00, thay “chiều nay” bằng “chiều mai”. Nháp cần có người, công việc, hạn 15:00 và kết quả là báo cáo doanh thu. Gửi `@Bot hủy nháp đi`. Thử tiếp `@Bot nhờ @An soát quỹ chiều mai, gửi biên bản`. Bot phải hỏi giờ, giữ người và biên bản. Gửi `@Bot chiều mai lúc ba giờ rưỡi`, kiểm tra nháp 15:30 rồi hủy.
+
+- [ ] Lệnh được ghi nhận trên Tổng quan. Nháp chưa xác nhận không tăng số việc. Đối chiếu trạng thái AI và dự phòng với trang AI công việc.
+- [ ] Ghi lại từng trường hợp đạt hoặc sai trên thiết bị thật. Không đưa tên, UID hay ảnh nhóm thật vào Git.
+
 ## Z01 · Nhận lệnh và giới hạn nhóm
 
 - [ ] Gửi chữ bình thường, chữ tự gõ giống @Bot và tin riêng. Bot phải im lặng. Thử nhóm thứ hai chỉ khi nhóm đó cũng đồng ý thử, giữ nhóm này ngoài danh sách. Kiểm tra không có lịch sử thụ động.
