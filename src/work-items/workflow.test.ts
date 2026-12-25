@@ -142,6 +142,54 @@ it("A07: duyệt gia hạn là thao tác riêng, nhân viên không tự đổi 
   assert.equal(findTask(scope, 1)!.revision, 2);
 });
 
+it("A04/05: AI chỉ thấy câu giao và trích dẫn. Bắt buộc xác nhận, chống chạy lặp", async () => {
+  const { routeWorkMessage } = await import("./router.js");
+  const event = raw("nhờ @An hoàn thiện hồ sơ trước 30/12/2099 17h, gửi bản PDF", "20", ["21"],
+    { ownerId: "secret", globalMsgId: "323", msg: "phụ lục" });
+  const msg = { ...parseIncomingMessage("first", "99", event), workCommand: true };
+  const replies: string[] = [];
+  const api = { sendMessage: async (data: { msg: string }) => { replies.push(data.msg); } } as unknown as API;
+  const { recordThreadActivity } = await import("../conversation/thread-store.js");
+  recordThreadActivity({ accountId: "first", threadId: "101", threadType: ThreadType.Group, displayName: "", lastSenderName: "" });
+  const calls: unknown[] = [];
+  const simulate = (data: unknown) => {
+    calls.push(data);
+    return Promise.resolve(JSON.stringify({ title: "hoàn thiện hồ sơ", expected: "bản PDF" }));
+  };
+  const deliver = () => routeWorkMessage(api, "99", msg, simulate);
+  await Promise.all([deliver(), deliver()]);
+  await deliver();
+  assert.deepEqual(calls, [{ command: "nhờ  [người nhận]  hoàn thiện hồ sơ trước 30/12/2099 17h, gửi bản PDF", quote: "phụ lục" }]);
+  assert.equal(replies.length, 1);
+  assert.equal(findTask(scope, 1), undefined);
+  const token = replies[0].match(/xác nhận ([a-f0-9]{8})/)![1];
+  assert.match(send("xác nhận " + token), /Đã giao việc/);
+  assert.equal(assignees(findTask(scope, 1)!.id)[0].uid, "21");
+  const direct = { ...parseIncomingMessage("first", "99", raw(sample.replace("2026", "2099"), "20")), workCommand: true };
+  await routeWorkMessage(api, "99", direct, simulate);
+  assert.equal(calls.length, 1);
+  assert.ok(findTask(scope, 2));
+});
+
+it("A05: bỏ đề xuất bịa, UID, thiếu năm, sai schema, model lỗi hoặc quyền bị thu hồi khi chờ", async () => {
+  const { suggestAssignment } = await import("./interpret.js");
+  const { routeWorkMessage } = await import("./router.js");
+  const sentence = "nhờ @An rà soát hợp đồng trước 30/12/2099 17h, gửi PDF";
+  const incoming = (text: string) => ({ ...parseIncomingMessage("first", "99", raw(text, "20", ["21"])), workCommand: true });
+  const msg = incoming(sentence);
+  const correct = { title: "rà soát hợp đồng", expected: "PDF" };
+  for (const wrong of [{ ...correct, uid: "30" }, { ...correct, expected: "Excel" }, {}]) {
+    assert.equal(await suggestAssignment(msg, "99", now, async () => JSON.stringify(wrong)), undefined);
+  }
+  assert.equal(await suggestAssignment(msg, "99", now, async () => { throw new Error("offline"); }), undefined);
+  assert.equal(suggestAssignment(incoming(sentence.replace("/2099", "")), "99", now), undefined);
+  await routeWorkMessage({} as API, "99", msg, async () => {
+    updateAccount("first", { workGroupIds: [] });
+    return JSON.stringify(correct);
+  });
+  assert.equal(db.prepare("SELECT 1 FROM work_drafts").get(), undefined);
+});
+
 it("A11: API dashboard cần session, chỉ đọc trong đúng nhóm và thu hồi quyền ngay", async () => {
   const { buildDashboardApp } = await import("../server/dashboard-server.js");
   const { createSessionToken } = await import("../server/dashboard-auth.js");

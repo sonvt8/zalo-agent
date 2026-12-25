@@ -6,23 +6,37 @@ import { duongGuiZcaJs, sendReplyInParts } from "../zalo/send-reply-in-parts.js"
 import type { ParsedMessage } from "../zalo/zalo-message-parser.js";
 import { allowsIncoming } from "./group-scope.js";
 import { parseCommand } from "./commands.js";
-import { execute } from "./store.js";
+import { suggestAssignment, type Interpreter } from "./interpret.js";
+import { alreadyProcessed, execute } from "./store.js";
 
 const log = createLogger("work-items");
 
-/** Một lệnh một giao dịch trước mọi await. Bỏ qua bộ gộp tin và lịch sử của agent đa dụng. */
-export async function routeWorkMessage(api: API, selfId: string, msg: ParsedMessage) {
+const pending = new Set<string>();
+
+/** Lệnh chuẩn ghi đồng bộ. Chỉ lệnh mơ hồ mới chờ diễn giải rồi kiểm tra lại quyền. */
+export async function routeWorkMessage(api: API, selfId: string, msg: ParsedMessage, interpret?: Interpreter) {
   const { accountId, threadId, threadType, senderId, msgId } = msg;
   function allowed() {
     const account = getAccount(accountId);
     return msg.workCommand && account?.workGroupIds != null && allowsIncoming(account, msg, isBotEnabled(accountId, threadId));
   }
   if (!allowed()) return;
-  const now = new Date();
+  const req = { accountId, groupId: threadId, actor: senderId, messageId: msgId };
+  const key = JSON.stringify([accountId, threadId, msgId]);
+  if (pending.has(key)) return;
   let text: string | null;
   try {
-    const command = parseCommand(msg, selfId, now);
-    text = execute({ accountId, groupId: threadId, actor: senderId, messageId: msgId }, command, now);
+    const now = new Date();
+    let command = parseCommand(msg, selfId, now);
+    if (command.type === "error" && !msg.text.includes("|") && !alreadyProcessed(req)) {
+      pending.add(key);
+      try {
+        const suggestion = suggestAssignment(msg, selfId, now, interpret);
+        if (suggestion) command = (await suggestion) ?? command;
+      } finally { pending.delete(key); }
+      if (!allowed()) return;
+    }
+    text = execute(req, command, new Date());
   } catch {
     log.error("Không thể ghi lệnh công việc.");
     text = "Không xử lý được lệnh. Hãy kiểm tra danh sách việc trước khi gửi lại.";

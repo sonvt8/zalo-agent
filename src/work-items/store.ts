@@ -140,6 +140,11 @@ function change(req: Request, cmd: Extract<Command, { type: "change" }>, time: s
   return code(no) + " · " + reply;
 }
 
+export function alreadyProcessed(req: Request) {
+  return !!db.prepare("SELECT 1 FROM work_commands WHERE account_id=? AND group_id=? AND message_id=?")
+    .get(req.accountId, req.groupId, req.messageId);
+}
+
 export function execute(req: Request, cmd: Command, now: Date): string | null {
   const { accountId, groupId, actor, messageId } = req;
   const time = now.toISOString();
@@ -150,13 +155,13 @@ export function execute(req: Request, cmd: Command, now: Date): string | null {
     if (cmd.type === "error") return cmd.message;
     if (cmd.type === "change") return change(req, cmd, time);
     if (cmd.type === "assign") {
-      if (!cmd.quoteId) return create(req, cmd, time);
+      if (!cmd.quoteId && !cmd.suggested) return create(req, cmd, time);
       // Trích dẫn do client cung cấp. Người giao phải xác nhận trước khi lưu việc chính thức.
       const token = randomBytes(4).toString("hex");
       db.prepare("DELETE FROM work_drafts WHERE expires_at<=?").run(time);
       db.prepare("INSERT INTO work_drafts(account_id,group_id,actor,token,message_id,assignment,expires_at) VALUES(?,?,?,?,?,?,?)")
         .run(accountId, groupId, actor, token, messageId, JSON.stringify(cmd), new Date(now.getTime() + 600000).toISOString());
-      return ["Xác nhận nội dung trích dẫn trước khi giao:", cmd.title, "Người nhận: " + cmd.people.map(p => p.name).join(", "),
+      return [cmd.suggested ? "Bản nháp do AI đề xuất. Kiểm tra trước khi giao." : "Xác nhận nội dung trích dẫn trước khi giao:", cmd.title, "Người nhận: " + cmd.people.map(p => p.name).join(", "),
         "Hạn " + localTime(cmd.due), "Kết quả: " + cmd.expected, "Trong 10 phút, gửi @Bot xác nhận " + token].join("\n");
     }
     if (cmd.type === "confirm") {

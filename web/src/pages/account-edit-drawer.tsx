@@ -243,7 +243,7 @@ export function AccountEditDrawer({
                 value={workOnly}
                 onChange={(v) => setForm({ ...form, workOnly: v })}
                 label="Chỉ dùng trong nhóm công việc"
-                hint={workOnly ? "Chỉ nhận @mention thật trong nhóm đã chọn. Bỏ qua tin riêng và không nghe thụ động."
+                hint={workOnly ? "Chỉ nhận @mention thật trong nhóm đã chọn. Không lưu tin thụ động. Câu giao việc tự do và trích dẫn có thể được gửi đến AI đã cấu hình để lập nháp."
                   : "Đang dùng chế độ thông thường. Có thể nhận tin riêng và tin từ mọi nhóm."}
               />
             )}

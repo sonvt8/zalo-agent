@@ -7,7 +7,7 @@ export const code = (n: number) => "#CV-" + String(n).padStart(3, "0");
 export const localTime = (iso: string) => DateTime.fromISO(iso, { zone: ZONE }).toFormat("dd/MM/yyyy HH:mm");
 export type Person = { uid: string; name: string };
 export type Assignment = {
-  type: "assign"; people: Person[]; title: string; due: string; expected: string; quoteId?: string;
+  type: "assign"; people: Person[]; title: string; due: string; expected: string; quoteId?: string; suggested?: boolean;
 };
 export type Command =
   | Assignment
@@ -60,32 +60,35 @@ export function calledFirst(msg: ParsedMessage, selfId: string) {
       !msg.text.slice(0, m.pos).trim() && msg.text[m.pos] === "@");
 }
 
-function readHeader(msg: ParsedMessage, selfId: string) {
+export function readHeader(msg: ParsedMessage, selfId: string, natural = false) {
   const mentions = msg.rawData.mentions;
   if (!Array.isArray(mentions) || !selfId) return;
   const sorted = [...mentions].sort((a, b) => Number(a?.pos) - Number(b?.pos));
   const people = new Map<string, Person>();
-  const head = msg.text.split("|", 1)[0];
+  const head = natural ? msg.text : msg.text.split("|", 1)[0];
+  let masked = "";
   let position = 0;
   let command = "";
   for (const m of sorted) {
     if (typeof m?.uid !== "string" || !Number.isInteger(m.pos) || !Number.isInteger(m.len) ||
         m.pos < position || m.len < 2 || m.pos + m.len > head.length || head[m.pos] !== "@") return;
     const gap = head.slice(position, m.pos);
+    if (position) masked += gap + " [người nhận] ";
     if (!position && (gap.trim() || m.uid !== selfId)) return;
     if (position && (m.uid === selfId || !groupId.safeParse(m.uid).success)) return;
     const name = head.slice(m.pos + 1, m.pos + m.len).trim();
     if (!name || name.length > 100 || /[\r\n|]/.test(name)) return;
     if (position) {
       if (!people.size) command = gap.trim().toLowerCase();
-      else if (gap.replace(/[,\s]/g, "")) return;
+      else if (!natural && gap.replace(/[,\s]/g, "")) return;
       people.set(m.uid, { uid: m.uid, name });
     }
     position = m.pos + m.len;
   }
   if (!position) return;
-  if (people.size && head.slice(position).trim()) return;
-  return { people: [...people.values()], command, tail: msg.text.slice(position).trim() };
+  if (!natural && people.size && head.slice(position).trim()) return;
+  return { people: [...people.values()], command, tail: msg.text.slice(position).trim(),
+    masked: (masked + msg.text.slice(position)).trim() };
 }
 
 export function parseCommand(msg: ParsedMessage, selfId: string, now: Date): Command {
