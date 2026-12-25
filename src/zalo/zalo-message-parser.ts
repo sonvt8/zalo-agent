@@ -81,6 +81,8 @@ export type ParsedMessage = {
   cliMsgId: string;
   isSelf: boolean;
   mentionsMe: boolean;
+  /** Đã được tiếp nhận ở chế độ công việc, không chuyển sang AI đa dụng nếu đổi cấu hình giữa lượt. */
+  workCommand?: boolean;
   /**
    * ISO UTC - giờ NGƯỜI TA GỬI, đọc từ `data.ts` (xem `zalo-message-timestamp.ts`).
    *

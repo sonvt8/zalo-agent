@@ -28,6 +28,6 @@ export function allowsIncoming(account: AccountConfig, msg: ParsedMessage, threa
   if (account.workGroupIds == null) return true;
   return allowsDestination(account, msg.threadId, msg.threadType) && threadEnabled &&
     msg.accountId === account.id && msg.isGroup && !msg.isSelf && !msg.thongBaoHeThong &&
-    msg.mentionsMe && !!msg.senderId && !!msg.msgId &&
+    msg.mentionsMe && groupId.safeParse(msg.senderId).success && !!msg.msgId && msg.msgId !== "0" &&
     (account.allowlist.mode === "all" || account.allowlist.userIds.includes(msg.senderId));
 }

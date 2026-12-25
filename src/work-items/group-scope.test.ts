@@ -24,6 +24,7 @@ const api = {
   getOwnId: () => selfId,
   listener: { on() {}, onConnected() {}, onError() {}, onClosed() {}, start() {}, stop() {} },
   sendDeliveredEvent: async () => { sent++; },
+  sendMessage: async () => ({}),
   getAllGroups: async () => ({ gridVerMap: { [group]: "1" } }),
   getGroupInfo: async () => { sent++; return { gridInfoMap: { [group]: { name: "Nhóm A", memVerList: ["hidden"] } } }; },
 } as unknown as API;
@@ -60,7 +61,7 @@ before(() => {
 });
 beforeEach(() => {
   clearPendingBatches();
-  db.exec("DELETE FROM messages; DELETE FROM threads; DELETE FROM contacts");
+  db.exec("DELETE FROM work_commands; DELETE FROM messages; DELETE FROM threads; DELETE FROM contacts");
   updateAccount("first", { workGroupIds: [group], allowlist: { mode: "list", userIds: ["10"] } });
   updateAccount("second", { workGroupIds: [] });
   sent = 0;
@@ -69,6 +70,8 @@ after(() => { clearPendingBatches(); stopAllAccounts(); closeDatabase(); cleanup
 
 it("A01: chặn trước biên nhận, tra tên, ghi liên hệ, tin nhắn và hàng đợi", () => {
   direct("222");
+  routeIncomingMessage("first", api, selfId, { type: ThreadType.Group, threadId: group,
+    data: raw(group, selfId, "10", "Chào @Bot") });
   direct(group, "");
   direct(group, "11");
   direct(group, selfId, "11");
@@ -81,14 +84,14 @@ it("A01: chặn trước biên nhận, tra tên, ghi liên hệ, tin nhắn và 
 
 it("A01: đúng nhóm, người và mention thật mới được chuyển tiếp. Gỡ nhóm có hiệu lực ngay", () => {
   direct(group);
-  assert.deepEqual(counts(), [1, 1, 1, 0]);
-  assert.equal(activeThreadCount(), 1);
-  clearPendingBatches();
+  assert.deepEqual(counts(), [0, 1, 1, 0]);
+  assert.equal(activeThreadCount(), 0);
+  assert.ok(db.prepare("SELECT 1 FROM work_commands WHERE account_id='first'").get());
   updateAccount("first", { workGroupIds: [] });
   routeIncomingMessage("first", api, selfId, { type: ThreadType.Group, threadId: group,
     data: { ...raw(group), msgId: "another" } });
   assert.equal(activeThreadCount(), 0);
-  assert.deepEqual(counts(), [1, 1, 1, 0]);
+  assert.deepEqual(counts(), [0, 1, 1, 0]);
 });
 
 it("A01: tin lấy bù áp dụng cùng phạm vi, không lưu nội dung bị chặn", () => {
@@ -98,7 +101,7 @@ it("A01: tin lấy bù áp dụng cùng phạm vi, không lưu nội dung bị c
   assert.deepEqual(replay("0", selfId, true), ["bo", 0]);
   assert.deepEqual(counts(), [0, 0, 0, 0]);
   assert.deepEqual(replay(group), ["cho-tra-loi", 1]);
-  assert.deepEqual(counts(), [1, 1, 1, 0]);
+  assert.deepEqual(counts(), [0, 1, 1, 0]);
 });
 
 it("A01: chặn lịch sau khi gỡ nhóm, chặn mọi tin khi tắt thread", () => {

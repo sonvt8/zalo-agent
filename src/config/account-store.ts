@@ -1,3 +1,4 @@
+import { removeWorkData } from "../work-items/schema.js";
 import { readWorkGroups } from "../work-items/group-scope.js";
 import { db } from "../conversation/database.js";
 import { createLogger } from "../shared/logger.js";
@@ -172,6 +173,7 @@ export function updateAccount(
 
 export function deleteAccount(id: string): boolean {
   return trongGiaoDich(db, () => {
+    removeWorkData(db, id);
     // Dọn luôn lịch hẹn của account. Không có khóa ngoại cascade, nên thiếu
     // bước này thì job trở thành MỒ CÔI và sống dậy nếu ai đó tạo lại một
     // account CÙNG ID - kể cả với loại kênh khác. Đó cũng là kẽ hở duy nhất

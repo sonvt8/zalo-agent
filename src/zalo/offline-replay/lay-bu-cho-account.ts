@@ -6,6 +6,7 @@ import { persistBatchImages } from "../../conversation/media-store.js";
 import { enqueueMessage, TRAN_TIN_DON } from "../../middleware/message-batcher.js";
 import { createLogger } from "../../shared/logger.js";
 import { kenhCaNhan } from "../kenh-ca-nhan.js";
+import { routeWorkMessage } from "../../work-items/router.js";
 import { processBatch } from "../message-turn-processor.js";
 import { ganAnhVaoHistory } from "../record-incoming-message.js";
 import type { ParsedMessage } from "../zalo-message-parser.js";
@@ -39,14 +40,20 @@ export function batDauLayBuChoAccount(
     accountId: config.id,
     enqueue:
       tiem.enqueue ??
-      ((threadKey, msg) =>
-        enqueueMessage(threadKey, msg, (batch) => {
+      ((threadKey, msg) => {
+        if (msg.workCommand) {
+          void routeWorkMessage(api, selfId, msg);
+          return true;
+        }
+        return enqueueMessage(threadKey, msg, (batch) => {
           // Account đã bị xóa trong lúc batch trễ còn đọng: bỏ lượt, không chạy bằng config cũ
           const c = getAccount(config.id);
           return c ? processBatch(c, kenhCaNhan(api), batch) : Promise.resolve();
-        })),
+        });
+      }),
     gianCachMs: () => [getTuning("LAY_BU_GIAN_CACH_MIN_GIAY") * 1000, getTuning("LAY_BU_GIAN_CACH_MAX_GIAY") * 1000],
     luuAnhTinBoQua: (msgs) => {
+      msgs = msgs.filter(m => !m.workCommand);
       if (!msgs.some((m) => m.images.length > 0)) return;
       void persistBatchImages(config.id, msgs, undefined, undefined, { nen: true })
         .then(() => ganAnhVaoHistory(msgs))

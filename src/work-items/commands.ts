@@ -1,0 +1,134 @@
+import { DateTime } from "luxon";
+import type { ParsedMessage } from "../zalo/zalo-message-parser.js";
+import { groupId } from "./group-scope.js";
+
+export const ZONE = "Asia/Ho_Chi_Minh";
+export const code = (n: number) => "#CV-" + String(n).padStart(3, "0");
+export const localTime = (iso: string) => DateTime.fromISO(iso, { zone: ZONE }).toFormat("dd/MM/yyyy HH:mm");
+export type Person = { uid: string; name: string };
+export type Assignment = {
+  type: "assign"; people: Person[]; title: string; due: string; expected: string; quoteId?: string;
+};
+export type Command =
+  | Assignment
+  | { type: "help" | "mine" | "late" | "weekly" }
+  | { type: "error"; message: string }
+  | { type: "confirm"; token: string }
+  | { type: "change"; action: Action; no: number; value: string };
+export type Action = "nhận" | "tiến độ" | "vướng" | "xong" | "duyệt" | "trả lại" | "hủy" | "gia hạn" |
+  "duyệt hạn" | "từ chối hạn" | "chi tiết";
+const error = (message: string): Command => ({ type: "error", message });
+const usage = "Chọn @người nhận thật rồi nhập: @Bot giao @An | Công việc | 30/12/2027 17:00 | Kết quả.";
+const tracking = "Trả lời tin gốc bằng @Bot theo dõi @An | ngày/tháng/năm giờ:phút | Kết quả.";
+export const HELP = [
+  "Giao việc: @Bot giao @An @Bình | Công việc | ngày/tháng/năm giờ:phút | Kết quả",
+  tracking,
+  "Dùng @Bot trước từng lệnh: nhận #001, tiến độ #001 70%, vướng #001 lý do, xong #001 kết quả, gia hạn #001 ngày/tháng/năm giờ:phút.",
+  "Người giao: duyệt #001, trả lại #001 lý do, hủy #001, duyệt hạn #001, từ chối hạn #001.",
+  "Tra cứu: chi tiết #001, việc của tôi, quá hạn, báo cáo tuần.",
+].join("\n");
+
+export function parseDue(text: string, now: Date): { due: string } | { message: string } {
+  const parts = /^(\d{1,2})\/(\d{1,2})(?:\/(\d{4}))?\s+(\d{1,2})(?::(\d{2})|h(\d{2})?)$/i.exec(text.trim());
+  if (!parts) return { message: "Cần ghi hạn dạng ngày/tháng/năm giờ:phút, giờ Việt Nam." };
+  const [, day, month, year, hour, minute, minH] = parts;
+  const date = DateTime.fromObject({
+    day: +day, month: +month, year: year ? +year : DateTime.fromJSDate(now, { zone: ZONE }).year,
+    hour: +hour, minute: Number(minute ?? minH ?? 0),
+  }, { zone: ZONE });
+  if (!date.isValid || +hour > 23) return { message: "Ngày hoặc giờ không hợp lệ. Vui lòng kiểm tra lại hạn." };
+  if (date.toMillis() <= now.getTime()) return { message: "Hạn đã qua. Gửi lại lệnh với ngày, tháng, năm và giờ trong tương lai." };
+  if (!year) return { message: "Vui lòng xác nhận bằng cách gửi lại lệnh với đủ năm, ví dụ " + date.toFormat("dd/MM/yyyy HH:mm") + "." };
+  return { due: date.toUTC().toISO()! };
+}
+
+// Trích dẫn là dữ liệu do máy khách khai, không dùng để chứng minh tác giả hay cấp quyền.
+export function quotedText(msg: ParsedMessage) {
+  const q = msg.rawData.quote as Record<string, unknown> | undefined;
+  if (!msg.trichDan?.msgIdGoc || !q ||
+      [q.threadId, q.groupId, q.idTo].some(id => id != null && String(id) !== msg.threadId)) return;
+  const text = msg.trichDan.chu.trim();
+  if (text && !/^\[(ảnh|video|tệp|sticker|tin nhắn thoại)(?: ".*")?\]$/u.test(text)) return text;
+}
+
+// Các vị trí của Zalo tính theo UTF-16. UID chỉ đến từ metadata của lệnh.
+export function calledFirst(msg: ParsedMessage, selfId: string) {
+  const mentions = msg.rawData.mentions;
+  return !!selfId && msg.senderId !== selfId && Array.isArray(mentions) &&
+    mentions.some(m => m?.uid === selfId && Number.isInteger(m.pos) && m.pos >= 0 &&
+      Number.isInteger(m.len) && m.len >= 2 && m.pos + m.len <= msg.text.length &&
+      !msg.text.slice(0, m.pos).trim() && msg.text[m.pos] === "@");
+}
+
+function readHeader(msg: ParsedMessage, selfId: string) {
+  const mentions = msg.rawData.mentions;
+  if (!Array.isArray(mentions) || !selfId) return;
+  const sorted = [...mentions].sort((a, b) => Number(a?.pos) - Number(b?.pos));
+  const people = new Map<string, Person>();
+  const head = msg.text.split("|", 1)[0];
+  let position = 0;
+  let command = "";
+  for (const m of sorted) {
+    if (typeof m?.uid !== "string" || !Number.isInteger(m.pos) || !Number.isInteger(m.len) ||
+        m.pos < position || m.len < 2 || m.pos + m.len > head.length || head[m.pos] !== "@") return;
+    const gap = head.slice(position, m.pos);
+    if (!position && (gap.trim() || m.uid !== selfId)) return;
+    if (position && (m.uid === selfId || !groupId.safeParse(m.uid).success)) return;
+    const name = head.slice(m.pos + 1, m.pos + m.len).trim();
+    if (!name || name.length > 100 || /[\r\n|]/.test(name)) return;
+    if (position) {
+      if (!people.size) command = gap.trim().toLowerCase();
+      else if (gap.replace(/[,\s]/g, "")) return;
+      people.set(m.uid, { uid: m.uid, name });
+    }
+    position = m.pos + m.len;
+  }
+  if (!position) return;
+  if (people.size && head.slice(position).trim()) return;
+  return { people: [...people.values()], command, tail: msg.text.slice(position).trim() };
+}
+
+export function parseCommand(msg: ParsedMessage, selfId: string, now: Date): Command {
+  const header = readHeader(msg, selfId);
+  if (!header) return error(usage);
+  const { people, command, tail } = header;
+  if (people.length) {
+    const follow = command === "theo dõi";
+    if (!follow && command !== "giao") return error(usage);
+    if (people.length > 50) return error("Tối đa 50 người trong một lệnh giao việc.");
+    const fields = tail.split("|").map(s => s.trim());
+    if (fields.shift() || fields.length !== (follow ? 2 : 3)) return error(follow ? tracking : usage);
+    const title = follow ? quotedText(msg) : fields.shift();
+    if (follow && (!msg.trichDan?.msgIdGoc || !title)) return error("Không đọc được tin cần theo dõi. " + usage);
+    if (!title || !fields[1]) return error("Cần ghi rõ công việc và kết quả yêu cầu. " + usage);
+    if (title.length > 500 || fields[1].length > 500) return error("Mỗi phần công việc và kết quả tối đa 500 ký tự.");
+    const deadline = parseDue(fields[0], now);
+    if ("message" in deadline) return error(deadline.message);
+    return { type: "assign", title, people, due: deadline.due, expected: fields[1],
+      ...(follow ? { quoteId: msg.trichDan!.msgIdGoc } : {}) };
+  }
+  const lower = tail.toLowerCase();
+  if (lower === "việc của tôi") return { type: "mine" };
+  if (lower === "quá hạn") return { type: "late" };
+  if (lower === "báo cáo tuần") return { type: "weekly" };
+  const confirm = /^xác nhận\s+([a-f0-9]{8})$/.exec(lower);
+  if (confirm) return { type: "confirm", token: confirm[1] };
+  if (/^(giao|theo dõi)\b/iu.test(lower)) return error(usage);
+  const m = /^(nhận|tiến độ|vướng|xong|duyệt|trả lại|hủy|gia hạn|duyệt hạn|từ chối hạn|chi tiết)\s+#(?:CV-)?(\d{1,9})(?:\s+([\s\S]+))?$/iu.exec(tail);
+  if (!m || !Number(m[2])) return { type: "help" };
+  const action = m[1].toLowerCase() as Action;
+  let value = m[3]?.trim() ?? "";
+  if (action === "gia hạn") {
+    const time = parseDue(value, now);
+    if ("message" in time) return error(time.message);
+    value = time.due;
+  } else if (action === "tiến độ") {
+    if (!/^(?:\d{1,2}|100)%$/.test(value)) return error("Ghi tiến độ từ 0% đến 100%.");
+    value = value.slice(0, -1);
+  } else if (["xong", "vướng", "trả lại"].includes(action)) {
+    if (action === "xong" && !value) value = quotedText(msg) ?? "";
+    if (!value) return error(action === "xong" ? "Gửi kết quả hoặc liên kết sau mã việc." : "Vui lòng ghi rõ lý do.");
+  } else if (value) return error("Mỗi tin chỉ chứa một lệnh. Kiểm tra phần sau mã việc.");
+  if (value.length > 1000) return error("Nội dung cập nhật tối đa 1.000 ký tự.");
+  return { type: "change", no: Number(m[2]), action, value };
+}

@@ -11,6 +11,8 @@ import {
   recordThreadActivity,
   setThreadDisplayName,
 } from "../conversation/thread-store.js";
+import { calledFirst } from "../work-items/commands.js";
+import { routeWorkMessage } from "../work-items/router.js";
 import { allowsIncoming } from "../work-items/group-scope.js";
 import { shouldRespond } from "../middleware/allowlist-filter.js";
 import { enqueueMessage, ghiNhanTamChum } from "../middleware/message-batcher.js";
@@ -44,11 +46,15 @@ export function routeIncomingMessage(
 
   const msg = parseIncomingMessage(config.id, selfId, raw, getTuning("ZALO_IMAGE_QUALITY"));
 
-  const ketQua = nhanVaGhiTinDen(config, api, msg);
+  const ketQua = nhanVaGhiTinDen(config, api, msg, selfId);
   const layBu = layBuCuaAccount(config.id);
   // Tin trực tiếp mới (không trùng, không self) đẩy mốc lấy bù khi hàng chờ Zalo đã bắt kịp
   if (layBu && ketQua !== "trung" && !msg.isSelf && msg.threadId) layBu.khiTinTrucTiep(msg);
   if (ketQua !== "tra-loi") return;
+  if (msg.workCommand) {
+    void routeWorkMessage(api, selfId, msg);
+    return;
+  }
   // Người này nhắn lại và sắp được trả lời: họ biết bot chạy lại rồi, nên tin lấy
   // bù cũ hơn CỦA HỌ bỏ hẳn - không trả lời riêng, không xin lỗi (vẫn trong lịch sử).
   // Theo người gửi: trong nhóm, B nhắn không có nghĩa A biết bot chạy lại.
@@ -69,10 +75,11 @@ export function nhanVaGhiTinDen(
   config: AccountConfig,
   api: API,
   msg: ParsedMessage,
+  selfId: string,
 ): "trung" | "bo" | "ghi-thu-dong" | "tra-loi" {
   // Chặn cả tin lấy bù trước biên nhận, danh bạ, tra tên nhóm, lưu nội dung và tải tệp.
   const enabled = isBotEnabled(config.id, msg.threadId);
-  if (!allowsIncoming(config, msg, enabled)) return "bo";
+  if (!allowsIncoming(config, msg, enabled) || (config.workGroupIds != null && !calledFirst(msg, selfId))) return "bo";
 
   // Cùng một tin tới hai lần (cmd 501 và 551; trực tiếp và trong trang lấy bù):
   // bỏ lần sau, kể cả biên nhận - ghi hai dòng là model đọc hai lần, trả lời hai lần
@@ -105,6 +112,12 @@ export function nhanVaGhiTinDen(
   }
 
   const decision = shouldRespond(config, msg, enabled);
+  if (config.workGroupIds != null) {
+    // Không đưa tin công việc vào lịch sử AI hay tải tệp đính kèm.
+    if (!decision.respond) return "bo";
+    msg.workCommand = true;
+    return "tra-loi";
+  }
   // Mọi tấm của chùm ảnh vào sổ bộ gộp, kể cả tấm chỉ ghi thụ động - không thì chùm có @mention trên
   // một tấm bị coi là "chưa đủ" mãi và lượt chờ oan `ALBUM_WAIT_MS`
   ghiNhanTamChum(`${config.id}:${msg.threadId}`, msg);

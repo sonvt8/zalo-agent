@@ -1,4 +1,5 @@
 import path from "node:path";
+import { createWorkSchema } from "../work-items/schema.js";
 // Dùng SQLite built-in của Node (>= 22.13) - không cần native build (better-sqlite3
 // yêu cầu Visual Studio Build Tools trên Windows). 1 connection dùng chung cho
 // mọi store (history/thread/contact/usage) - node:sqlite là sync nên không cần pool.
@@ -250,6 +251,7 @@ function runMigrations(): void {
   // Kho tri thức (nguồn -> đoạn -> FTS5 -> gán agent) - lược đồ riêng vì có
   // bảng ẢO fts5, khai chung trong template string trên sẽ lẫn với các bảng
   // thường và khó soát khi sửa sau này.
+  createWorkSchema(db);
   taoBangKnowledgeBase(db);
 
   // Yêu cầu kết bạn ĐẾN đang chờ (tab Bạn bè). Bảng riêng vì zca-js không có API

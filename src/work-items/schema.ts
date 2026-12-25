@@ -1,0 +1,47 @@
+import type { DatabaseSync } from "node:sqlite";
+
+export function createWorkSchema(db: DatabaseSync) {
+  db.exec(`
+    CREATE TABLE IF NOT EXISTS work_items (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      account_id TEXT NOT NULL, group_id TEXT NOT NULL, number INTEGER NOT NULL,
+      source_id TEXT NOT NULL, quote_id TEXT, owner TEXT NOT NULL,
+      title TEXT NOT NULL, expected TEXT NOT NULL, due TEXT NOT NULL,
+      revision INTEGER NOT NULL DEFAULT 1, proposed_due TEXT, proposed_by TEXT,
+      state TEXT NOT NULL DEFAULT 'open' CHECK (state IN ('open','review','done','cancelled')),
+      created_at TEXT NOT NULL, updated_at TEXT NOT NULL,
+      UNIQUE(account_id, group_id, number), UNIQUE(account_id, group_id, source_id)
+    );
+    CREATE INDEX IF NOT EXISTS work_due ON work_items(state, due);
+    CREATE TABLE IF NOT EXISTS work_assignees (
+      item_id INTEGER NOT NULL, uid TEXT NOT NULL, name TEXT NOT NULL,
+      state TEXT NOT NULL DEFAULT 'pending' CHECK (state IN ('pending','active','blocked','submitted')),
+      progress INTEGER NOT NULL DEFAULT 0 CHECK(progress BETWEEN 0 AND 100),
+      blocker TEXT, result TEXT, submitted_at TEXT, PRIMARY KEY(item_id, uid)
+    );
+    CREATE TABLE IF NOT EXISTS work_events (
+      id INTEGER PRIMARY KEY AUTOINCREMENT, item_id INTEGER NOT NULL, actor TEXT NOT NULL,
+      action TEXT NOT NULL, value TEXT NOT NULL, created_at TEXT NOT NULL
+    );
+    CREATE INDEX IF NOT EXISTS work_history ON work_events(item_id, id);
+    CREATE TABLE IF NOT EXISTS work_commands (
+      account_id TEXT NOT NULL, group_id TEXT NOT NULL, message_id TEXT NOT NULL,
+      created_at TEXT NOT NULL, PRIMARY KEY(account_id, group_id, message_id)
+    );
+    CREATE TABLE IF NOT EXISTS work_drafts (
+      account_id TEXT NOT NULL, group_id TEXT NOT NULL, actor TEXT NOT NULL,
+      token TEXT NOT NULL, message_id TEXT NOT NULL, assignment TEXT NOT NULL, expires_at TEXT NOT NULL,
+      PRIMARY KEY(account_id, group_id, actor, token)
+    );
+  `);
+}
+
+// SQLite trong dự án không bật khóa ngoại. Xóa cùng giao dịch với tài khoản.
+export function removeWorkData(db: DatabaseSync, id: string) {
+  for (const table of ["work_events", "work_assignees"]) {
+    db.prepare(`DELETE FROM ${table} WHERE item_id IN (SELECT id FROM work_items WHERE account_id=?)`).run(id);
+  }
+  for (const table of ["work_items", "work_commands", "work_drafts"]) {
+    db.prepare(`DELETE FROM ${table} WHERE account_id=?`).run(id);
+  }
+}
