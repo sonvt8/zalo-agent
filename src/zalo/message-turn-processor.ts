@@ -2,7 +2,9 @@ import { runAgentTurn, type AgentTurnParams } from "../agent/agent-loop.js";
 import type { KenhLuot } from "./kenh-luot.js";
 import { phanLoaiLoiProvider } from "../agent/provider-error-classifier.js";
 import type { StepTrace } from "../agent/agent-step-trace.js";
-import type { AccountConfig } from "../config/account-store.js";
+import { allowsIncoming } from "../work-items/group-scope.js";
+import { isBotEnabled } from "../conversation/thread-store.js";
+import { getAccount, type AccountConfig } from "../config/account-store.js";
 import { getTuning } from "../config/runtime-tuning-settings.js";
 import { appendMessage } from "../conversation/history-store.js";
 import { persistBatchImages } from "../conversation/media-store.js";
@@ -64,6 +66,13 @@ export async function processBatch(
   options: XuLyLuotOptions = {},
 ): Promise<void> {
   const latest = batch[batch.length - 1]!;
+  // Một lượt có thể đợi rất lâu sau khi được nhận, nhất là tin lấy bù.
+  const fresh = getAccount(config.id);
+  if (config.workGroupIds != null || fresh?.workGroupIds != null) {
+    if (!fresh || fresh.workGroupIds == null ||
+        !batch.every(msg => allowsIncoming(fresh, msg, isBotEnabled(config.id, msg.threadId)))) return;
+    config = fresh;
+  }
   const turnId = openAgentTurn(config.id, latest.threadId);
   return runInTurnLogContext({ accountId: config.id, threadId: latest.threadId, turnId }, () =>
     xuLyLuot(config, kenh, batch, turnId, options),

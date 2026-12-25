@@ -327,6 +327,8 @@ function runMigrations(): void {
   db.exec("DELETE FROM runtime_settings WHERE key IN ('vision_sidecar_base_url', 'vision_sidecar_model', 'vision_sidecar_api_key')");
 
   // Phản hồi tức thì: thả reaction + báo "đang nhập" khi bot bắt đầu xử lý
+  // NULL giữ hành vi của tài khoản cũ, [] chặn tất cả nhóm và tin riêng.
+  addColumnIfMissing("accounts", "work_group_ids", "TEXT");
   addColumnIfMissing("accounts", "auto_react_enabled", "INTEGER NOT NULL DEFAULT 1");
   addColumnIfMissing("accounts", "auto_react_icon", "TEXT NOT NULL DEFAULT 'heart'");
   addColumnIfMissing("accounts", "typing_indicator_enabled", "INTEGER NOT NULL DEFAULT 1");

@@ -294,6 +294,9 @@ export const api = {
 
   accountsAdmin: {
     list: () => request<{ items: ManagedAccount[] }>("/api/accounts"),
+    workGroups: (id: string) => request<{ items: { id: string; name: string }[] }>(
+      `/api/accounts/${encodeURIComponent(id)}/work-groups`,
+    ),
     reactionIcons: () => request<{ items: ReactionIcon[] }>("/api/accounts/reaction-icons"),
     create: (input: { id: string; label: string; agentId?: string; loai?: "ca_nhan" | "bot" }) =>
       request<{ account: ManagedAccount }>("/api/accounts", {
@@ -626,6 +629,7 @@ export type ManagedAccount = {
   enabled: boolean;
   agentId: string;
   allowlist: { mode: "all" | "list"; userIds: string[] };
+  workGroupIds?: string[] | null;
   groupRequireMention: boolean;
   respondToGroups: boolean;
   groupPassiveListen: boolean;

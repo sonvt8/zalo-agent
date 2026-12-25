@@ -41,7 +41,7 @@ export async function blockedByGuard(
   now: Date,
   turnId?: number,
 ): Promise<boolean> {
-  const fresh = checkAccountAndThreadReady(job.accountId, job.threadId);
+  const fresh = checkAccountAndThreadReady(job.accountId, job.threadId, job.threadType);
   if (!fresh.ok) {
     concludeBlockedNotRun(job, runId, fresh.reason, scheduledFor, turnId);
     return true;

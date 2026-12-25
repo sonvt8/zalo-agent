@@ -1,5 +1,6 @@
 import fs from "node:fs";
 import path from "node:path";
+import { groupId, groupIds } from "../../work-items/group-scope.js";
 import { Hono } from "hono";
 import { z } from "zod";
 import { taoZaloBotClient } from "../../zalo-bot/zalo-bot-api-client.js";
@@ -16,7 +17,7 @@ import {
 import { getAgent } from "../../config/agent-store.js";
 import { dataDir } from "../../config/env.js";
 import { createLogger } from "../../shared/logger.js";
-import { isAccountRunning, startAccount, stopAccount } from "../../zalo/account-manager.js";
+import { getRunningAccountKenh, isAccountRunning, startAccount, stopAccount } from "../../zalo/account-manager.js";
 import { getQrLoginStatus, startQrLogin } from "../../zalo/qr-login-manager.js";
 import { REACTION_ICON_KEYS, REACTION_ICONS } from "../../zalo/reaction-icons.js";
 import { hasCredentials } from "../../zalo/zalo-credential-store.js";
@@ -56,6 +57,7 @@ const patchSchema = z.object({
   allowlist: z
     .object({ mode: z.enum(["all", "list"]), userIds: z.array(z.string()) })
     .optional(),
+  workGroupIds: groupIds.nullable().optional(),
   groupRequireMention: z.boolean().optional(),
   respondToGroups: z.boolean().optional(),
   groupPassiveListen: z.boolean().optional(),
@@ -100,6 +102,28 @@ export const accountRoutes = new Hono()
 
   .get("/", (c) => c.json({ items: listAccounts().map(withStatus) }))
 
+  // Chỉ gọi theo yêu cầu quản trị viên. Không ghi tên nhóm hay danh sách thành viên vào DB.
+  .get("/:id/work-groups", async (c) => {
+    const id = c.req.param("id");
+    const account = getAccount(id);
+    if (!account) return c.json({ error: "Tài khoản không tồn tại." }, 404);
+    const api = getRunningAccountKenh(id)?.api;
+    if (account.loai !== "ca_nhan" || !api) return c.json({ error: "Cần đăng nhập và bật tài khoản cá nhân trước." }, 409);
+    c.header("Cache-Control", "no-store");
+    try {
+      const ids = Object.keys((await api.getAllGroups()).gridVerMap).filter(key => groupId.safeParse(key).success);
+      const items: { id: string; name: string }[] = [];
+      for (let i = 0; i < ids.length; i += 40) {
+        const page = ids.slice(i, i + 40);
+        const { gridInfoMap } = await api.getGroupInfo(page);
+        for (const key of page) items.push({ id: key, name: gridInfoMap[key]?.name ?? "" });
+      }
+      return c.json({ items });
+    } catch {
+      return c.json({ error: "Không tải được nhóm từ Zalo. Thử lại hoặc nhập ID nhóm." }, 502);
+    }
+  })
+
   // Danh sách reaction cho UI chọn - giữ 1 nguồn duy nhất ở server, tránh
   // frontend chép lại rồi lệch. Đặt trước route /:id để không bị nuốt.
   .get("/reaction-icons", (c) =>
@@ -128,6 +152,9 @@ export const accountRoutes = new Hono()
       // thì ai có link cũng nhắn được - mở sẵn là mời người lạ đốt token và thử
       // prompt injection. Chủ bot tự thêm mình vào danh sách.
       updateAccount(account.id, { allowlist: { mode: "list", userIds: [] } });
+    } else {
+      // Đóng sẵn tài khoản cá nhân mới, kể cả khi trình duyệt đóng trước PATCH.
+      updateAccount(account.id, { workGroupIds: [] });
     }
     log.info({ accountId: account.id, loai: parsed.data.loai }, "Tạo account từ dashboard");
     return c.json({ account: withStatus(getAccount(account.id)!) }, 201);
@@ -141,6 +168,9 @@ export const accountRoutes = new Hono()
       return c.json({ error: "Agent không tồn tại" }, 400);
     }
 
+    if (parsed.data.workGroupIds != null && getAccount(id)?.loai === "bot") {
+      return c.json({ error: "Chỉ tài khoản cá nhân hỗ trợ chọn nhóm công việc." }, 400);
+    }
     const account = updateAccount(id, parsed.data);
     if (!account) return c.json({ error: "Account không tồn tại" }, 404);
 

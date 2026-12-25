@@ -16,6 +16,8 @@
  * hàng TRONG một thread.
  */
 
+import { getAccount } from "../config/account-store.js";
+import { allowsDestination } from "../work-items/group-scope.js";
 import { getTuning } from "../config/runtime-tuning-settings.js";
 import { findThreadStatus } from "../conversation/thread-store.js";
 import { todayKey } from "../shared/zone-time.js";
@@ -47,13 +49,18 @@ export type PreflightResult = { ok: true } | { ok: false; reason: string };
  * `next_run_at`/`run_count`, tick sau tự thử lại - job không "chết" chỉ vì
  * account rớt phiên đúng lúc đến hạn (ca bình thường của zca-js).
  */
-export function checkAccountAndThreadReady(accountId: string, threadId: string): PreflightResult {
+export function checkAccountAndThreadReady(accountId: string, threadId: string, jobType?: number): PreflightResult {
   if (!isAccountRunning(accountId)) {
     return { ok: false, reason: ACCOUNT_NOT_RUNNING_REASON };
   }
   const thread = findThreadStatus(accountId, threadId);
   if (!thread) {
     return { ok: false, reason: "Cuộc trò chuyện chưa từng ghi nhận trong hệ thống - không nhắn chủ động được." };
+  }
+  const account = getAccount(accountId);
+  if (account?.workGroupIds != null && (!allowsDestination(account, threadId, thread.threadType) ||
+      (jobType !== undefined && jobType !== thread.threadType))) {
+    return { ok: false, reason: "Nhóm nằm ngoài phạm vi trợ lý công việc." };
   }
   if (!thread.botEnabled) {
     return { ok: false, reason: "Bot đang tắt cho cuộc trò chuyện này." };

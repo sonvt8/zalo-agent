@@ -1,3 +1,6 @@
+import { getAccount } from "../config/account-store.js";
+import { findThreadStatus } from "../conversation/thread-store.js";
+import { allowsDestination } from "../work-items/group-scope.js";
 import { getTuning } from "../config/runtime-tuning-settings.js";
 
 // Gửi tuần tự theo từng thread + delay ngẫu nhiên trước mỗi lần gửi.
@@ -16,6 +19,18 @@ export function enqueueSend<T>(threadKey: string, task: () => Promise<T>): Promi
   const previous = queues.get(threadKey) ?? Promise.resolve();
   const run = previous.then(async () => {
     await sleep(randomSendDelay());
+    // Kiểm tra ngay trước khi gửi, sau cả thời gian xếp hàng. Bao gồm tag, tệp và lịch.
+    const sep = threadKey.indexOf(":");
+    if (sep > 0) {
+      const account = getAccount(threadKey.slice(0, sep));
+      if (account?.workGroupIds != null) {
+        const id = threadKey.slice(sep + 1);
+        const thread = findThreadStatus(account.id, id);
+        if (!thread?.botEnabled || !allowsDestination(account, id, thread.threadType)) {
+          throw new Error("Nhóm đã tắt trợ lý công việc.");
+        }
+      }
+    }
     return task();
   });
 

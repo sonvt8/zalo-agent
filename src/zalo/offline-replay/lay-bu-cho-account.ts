@@ -34,7 +34,6 @@ export function batDauLayBuChoAccount(
 ): LayBuCuaAccount | null {
   if (config.loai === "bot") return null;
   const log = createLogger(`lay-bu:${config.id}`);
-  const cauHinh = (): AccountConfig => getAccount(config.id) ?? config;
 
   const hangCho = new HangChoTraLoiTre({
     accountId: config.id,
@@ -61,7 +60,9 @@ export function batDauLayBuChoAccount(
     accountId: config.id,
     guiLenh: (cmd, data) => api.listener.sendWs({ version: 1, cmd, subCmd: 1, data }),
     onTin: (hangChoZalo, tinTho) => {
-      const ctx = { config: cauHinh(), api, selfId, hangCho, now: new Date(), tranTuoiGio: getTuning("LAY_BU_TRAN_TUOI_GIO") };
+      const fresh = getAccount(config.id);
+      if (!fresh?.enabled) return;
+      const ctx = { config: fresh, api, selfId, hangCho, now: new Date(), tranTuoiGio: getTuning("LAY_BU_TRAN_TUOI_GIO") };
       const kq = tiepNhanTinLayBu(ctx, hangChoZalo, tinTho);
       dem[kq] = (dem[kq] ?? 0) + 1;
     },

@@ -42,7 +42,7 @@ export function recordThreadActivity(params: {
 }
 
 const getStmt = db.prepare(
-  "SELECT bot_enabled, display_name FROM threads WHERE account_id = ? AND thread_id = ?",
+  "SELECT bot_enabled, display_name, thread_type FROM threads WHERE account_id = ? AND thread_id = ?",
 );
 
 /** Bot có được phép trả lời thread này không. Thread chưa từng thấy = có. */
@@ -58,9 +58,9 @@ export function isBotEnabled(accountId: string, threadId: string): boolean {
  * không được nhắm vào một thread chưa từng ghi nhận trong hệ thống - trả
  * `undefined` để caller coi đó là điều kiện chặn, không phải mặc định cho qua.
  */
-export function findThreadStatus(accountId: string, threadId: string): { botEnabled: boolean } | undefined {
-  const row = getStmt.get(accountId, threadId) as { bot_enabled: number } | undefined;
-  return row ? { botEnabled: row.bot_enabled === 1 } : undefined;
+export function findThreadStatus(accountId: string, threadId: string): { botEnabled: boolean; threadType: number } | undefined {
+  const row = getStmt.get(accountId, threadId) as { bot_enabled: number; thread_type: number } | undefined;
+  return row ? { botEnabled: row.bot_enabled === 1, threadType: row.thread_type } : undefined;
 }
 
 /** Thread group đã có tên hiển thị chưa - dùng để quyết định có gọi getGroupInfo không */

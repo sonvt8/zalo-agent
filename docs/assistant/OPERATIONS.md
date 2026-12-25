@@ -41,10 +41,11 @@ Hồ sơ `pilot` nằm trong volume máy đã khởi tạo. Máy clone mới ch�
 
 1. Tại Accounts, chọn hồ sơ có sẵn hoặc thêm tài khoản **cá nhân** mã `pilot`. Để tắt. Kiểm tra đúng loại trước khi đăng nhập vì loại kênh không đổi được sau khi tạo.
 2. Bật trả lời nhóm, bắt buộc @mention. Tắt nghe thụ động, tự kết bạn, tự thả cảm xúc và chỉ báo gõ. Chọn danh sách người được phép, ban đầu để trống. Hạn chế công cụ ngoài phạm vi thử nghiệm.
-3. Tại Providers, chỉ cấu hình model và khóa đã được duyệt nếu cần kiểm thử AI. Không dùng hội thoại thật làm mẫu thử. Tắt nghe thụ động vẫn có thể lưu thông tin liên hệ hay hoạt động nhóm trong bản gốc.
-4. Chỉ khi có người vận hành và nhóm thử được phép, dùng tài khoản Zalo dành riêng cho bot, vào Login QR rồi quét bằng ứng dụng Zalo trên điện thoại. Không chia sẻ ảnh QR hoặc cookie. Chỉ chạy một listener cho một tài khoản.
-5. Giới hạn người thử bằng UID. Danh sách này áp dụng cho người gửi, chưa giới hạn nhóm. Khi W01 chưa hoàn tất, giữ tài khoản riêng trong nhóm thử và tránh dùng nhóm công ty thật. Xác nhận phạm vi, bật khi sẵn sàng, thử tin không gọi và tin có @mention. Theo dõi kết nối và tắt ngay nếu có phản hồi ngoài dự kiến.
-6. Khi mất phiên, dừng listener trùng, kiểm tra cảnh báo tài khoản rồi đăng nhập lại có người giám sát. Không lặp đăng nhập hoặc gửi dồn. `zca-js` không chính thức, có rủi ro khóa tài khoản.
+3. Bật **Chỉ dùng trong nhóm công việc** trong phần Sửa của tài khoản cá nhân. Để trống danh sách thì mọi nhóm và tin riêng bị chặn. Tài khoản cá nhân tạo mới trên dashboard mặc định áp dụng chế độ này. Tài khoản cũ dùng chế độ thông thường đến khi bật. Tắt chế độ sẽ quay lại bot đa dụng có thể nhận tin riêng và các nhóm khác.
+4. Tại Providers, chỉ cấu hình model và khóa đã được duyệt nếu cần kiểm thử AI. Không dùng hội thoại thật làm mẫu thử. Tắt nghe thụ động vẫn có thể lưu thông tin liên hệ hay hoạt động nhóm trong bản gốc.
+5. Chỉ khi có người vận hành và nhóm thử được phép, dùng tài khoản Zalo dành riêng cho bot, vào Login QR rồi quét bằng ứng dụng Zalo trên điện thoại. Không chia sẻ ảnh QR hoặc cookie. Chỉ chạy một listener cho một tài khoản.
+6. Giới hạn người thử bằng UID trong Allowlist. Bật tài khoản với danh sách nhóm còn trống, mở Sửa → Chọn nhóm từ Zalo, chọn đúng ID rồi lưu. Có thể nhập ID nhóm thủ công và bấm Thêm khi chưa kết nối. Tên nhóm có thể trùng. Thử tin không gọi, tin riêng, tin ở nhóm khác và tin có @mention thật trong nhóm thử. Theo dõi kết nối và tắt ngay nếu có phản hồi ngoài dự kiến.
+7. Khi mất phiên, dừng listener trùng, kiểm tra cảnh báo tài khoản rồi đăng nhập lại có người giám sát. Không lặp đăng nhập hoặc gửi dồn. `zca-js` không chính thức, có rủi ro khóa tài khoản.
 
 ## VPS sau nghiệm thu
 

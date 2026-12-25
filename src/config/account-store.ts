@@ -1,3 +1,4 @@
+import { readWorkGroups } from "../work-items/group-scope.js";
 import { db } from "../conversation/database.js";
 import { createLogger } from "../shared/logger.js";
 import { trongGiaoDich } from "../shared/db-transaction.js";
@@ -32,6 +33,7 @@ export type AccountConfig = {
   enabled: boolean;
   agentId: string;
   allowlist: { mode: "all" | "list"; userIds: string[] };
+  workGroupIds?: string[] | null;
   groupRequireMention: boolean;
   respondToGroups: boolean;
   groupPassiveListen: boolean;
@@ -60,6 +62,7 @@ type Row = {
   agent_id: string;
   allowlist_mode: "all" | "list";
   allowlist_user_ids: string;
+  work_group_ids: string | null;
   group_require_mention: number;
   respond_to_groups: number;
   group_passive_listen: number;
@@ -83,6 +86,7 @@ const toConfig = (r: Row): AccountConfig => ({
   enabled: r.enabled === 1,
   agentId: r.agent_id,
   allowlist: { mode: r.allowlist_mode, userIds: JSON.parse(r.allowlist_user_ids) as string[] },
+  workGroupIds: readWorkGroups(r.work_group_ids),
   groupRequireMention: r.group_require_mention === 1,
   respondToGroups: r.respond_to_groups === 1,
   groupPassiveListen: r.group_passive_listen === 1,
@@ -95,7 +99,7 @@ const toConfig = (r: Row): AccountConfig => ({
 });
 
 const SELECT = `SELECT id, label, enabled, agent_id, allowlist_mode, allowlist_user_ids,
-                       group_require_mention, respond_to_groups, group_passive_listen,
+                       work_group_ids, group_require_mention, respond_to_groups, group_passive_listen,
                        auto_react_enabled, auto_react_icon, typing_indicator_enabled,
                        disabled_tools, loai, bot_token_enc,
                        auto_accept_friends, auto_accept_friend_delay_minutes
@@ -140,7 +144,7 @@ export function updateAccount(
   const next = { ...current, ...patch, allowlist: patch.allowlist ?? current.allowlist };
   db.prepare(
     `UPDATE accounts SET label = ?, enabled = ?, agent_id = ?, allowlist_mode = ?,
-       allowlist_user_ids = ?, group_require_mention = ?, respond_to_groups = ?,
+       allowlist_user_ids = ?, work_group_ids = ?, group_require_mention = ?, respond_to_groups = ?,
        group_passive_listen = ?, auto_react_enabled = ?, auto_react_icon = ?,
        typing_indicator_enabled = ?, disabled_tools = ?,
        auto_accept_friends = ?, auto_accept_friend_delay_minutes = ?
@@ -151,9 +155,10 @@ export function updateAccount(
     next.agentId,
     next.allowlist.mode,
     JSON.stringify(next.allowlist.userIds),
-    next.groupRequireMention ? 1 : 0,
+    next.workGroupIds == null ? null : JSON.stringify(next.workGroupIds),
+    next.workGroupIds != null || next.groupRequireMention ? 1 : 0,
     next.respondToGroups ? 1 : 0,
-    next.groupPassiveListen ? 1 : 0,
+    next.workGroupIds == null && next.groupPassiveListen ? 1 : 0,
     next.autoReactEnabled ? 1 : 0,
     next.autoReactIcon,
     next.typingIndicatorEnabled ? 1 : 0,

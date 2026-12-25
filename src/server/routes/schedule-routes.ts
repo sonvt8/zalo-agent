@@ -1,6 +1,7 @@
 import { Hono } from "hono";
 import { z } from "zod";
 import { MAX_NAME_CHARS, MAX_PAYLOAD_CHARS, scheduleInputSchema } from "../../agent/tools/schedule-task-tool-schema.js";
+import { allowsDestination } from "../../work-items/group-scope.js";
 import { getAccount } from "../../config/account-store.js";
 import { botTimeZone, getTuning } from "../../config/runtime-tuning-settings.js";
 import { findThreadStatus } from "../../conversation/thread-store.js";
@@ -75,8 +76,13 @@ export const scheduleRoutes = new Hono()
     // dispatch lại mỗi tick mãi mãi. Scheduler giờ dựng đường gửi theo KÊNH
     // (`scheduled-job-reply-target.ts`) nên cả hai loại tài khoản đi chung một
     // đường - xem V3.19 trong roadmap.
-    if (!findThreadStatus(input.accountId, input.threadId)) {
+    const thread = findThreadStatus(input.accountId, input.threadId);
+    if (!thread) {
       return c.json({ error: "Cuộc trò chuyện chưa từng ghi nhận trong hệ thống - không tạo lịch được." }, 400);
+    }
+
+    if (acc.workGroupIds != null && (thread.threadType !== input.threadType || !allowsDestination(acc, input.threadId, input.threadType))) {
+      return c.json({ error: "Nhóm nằm ngoài phạm vi trợ lý công việc." }, 403);
     }
 
     const cap = checkThreadJobCap(input.accountId, input.threadId);

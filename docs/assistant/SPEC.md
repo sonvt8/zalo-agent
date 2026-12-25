@@ -23,12 +23,12 @@ Các tên và mã dưới đây là dữ liệu giả. Chọn người từ danh
 
 Mã đầy đủ ví dụ `#CV-001`, dạng rút gọn `#001` chỉ phân giải trong đúng tài khoản và nhóm. Tin nhắn thường hoặc chữ “@Bot” tự gõ thiếu metadata không kích hoạt lệnh. Loại UID bot ra khỏi người nhận, khử trùng UID, không đoán theo tên. Tin gốc dùng làm dữ liệu tham khảo, không thực thi câu lệnh nằm trong trích dẫn. Thiếu năm hoặc thời gian mơ hồ thì hiển thị ngày giờ đầy đủ để xác nhận. Không tự dời một mốc đã qua sang năm sau.
 
-## Các quyết định còn chờ chốt trước khi lập trình quy tắc
+## Quyết định nghiệp vụ và các điểm cần chốt
 
-| Mã | Mặc định đề xuất để viết ca thử | Cần xác nhận |
+| Mã | Quy tắc | Trạng thái |
 |---|---|---|
-| D1 | Mỗi người có tiến độ và kết quả riêng. Đủ kết quả mới chờ duyệt chung | Có cần chế độ một người chính và nhiều người phối hợp không? |
-| D2 | Người giao hoặc quản lý nhóm duyệt, trả lại, hủy và đổi hạn. Nhân viên chỉ cập nhật phần của mình | Nguồn xác minh quản lý và quyền ủy nhiệm |
+| D1 | Mỗi người có tiến độ và kết quả riêng. Đủ kết quả mới chờ duyệt chung | Đã chốt 25/12/2026 |
+| D2 | Mọi thành viên được phép có thể giao. Chỉ người giao duyệt việc mình giao. Người nhận chỉ cập nhật phần mình | Đã chốt 25/12/2026 |
 | D3 | Nhắc trước 24h, trước 2h và khi đến hạn. Báo cáo lúc 08:00 giờ Việt Nam | Giờ làm việc, ngày nghỉ, tần suất quá hạn, nơi nhận và mức ưu tiên |
 | D4 | Chỉ ghi nhận lệnh được gọi cùng phần tin gốc cần thiết. Nghe thụ động tắt | Thời gian giữ dữ liệu, loại bằng chứng, quyền gửi dữ liệu tới nhà cung cấp AI |
 

@@ -10,11 +10,11 @@
 |---|---|
 | Nhánh tiếp tục | `develop`. Xem `git status -sb` và `git log -5 --oneline` để lấy SHA hiện hành |
 | Nguồn tác giả đã nhập | [1c674e1 ngày 15/12/2026](https://github.com/vuhai0912/zalo-agent/commit/1c674e14fda7748fef7e5662f5c1c84d406619d3) |
-| Đang làm | Chưa có nhánh chức năng dở. Đã có nền tảng của tác giả và môi trường phát triển riêng |
-| Bắt đầu tiếp | **W01** trên `feature/w01-group-scope`. Viết test A01 cho tin trực tiếp và tin lấy bù trước khi sửa router |
-| Có thể làm bằng dữ liệu giả | W01, phần parser của W03 và mô hình dữ liệu sơ bộ. Chưa cần đăng nhập Zalo |
-| Phụ thuộc bên ngoài | Chốt D1–D4 cho các quy tắc liên quan. Đăng nhập QR và cấu hình nhà cung cấp AI khi thử thật. VPS chờ kiểm định |
-| Cảnh báo | `schedule_task` hiện là lịch gửi, chưa quản lý việc. Các lệnh mới chưa hoạt động. Chưa có cơ chế giới hạn nhóm riêng, chưa tự động tag theo lịch |
+| Đang làm | Đã có phạm vi nhóm W01. D1 và D2 đã chốt trong SPEC |
+| Bắt đầu tiếp | **W02** quyền theo người giao và người nhận trong từng nhóm. Kiểm tra A02 |
+| Có thể làm bằng dữ liệu giả | W02, phần parser của W03 và mô hình dữ liệu sơ bộ. Chưa cần đăng nhập Zalo |
+| Phụ thuộc bên ngoài | Chốt D3–D4 cho các quy tắc liên quan. Đăng nhập QR và cấu hình nhà cung cấp AI khi thử thật. VPS chờ kiểm định |
+| Cảnh báo | `schedule_task` hiện là lịch gửi, chưa quản lý việc. Các lệnh mới chưa hoạt động. Đã giới hạn nhóm trên hồ sơ thử, chưa tự động tag theo lịch |
 
 ## F — Nền tảng
 
@@ -29,8 +29,8 @@
 
 Đánh dấu sau khi có test và bằng chứng trên nhánh tích hợp. Đặt nhánh đang làm, tên người hoặc AI thực hiện, phần còn vướng và bước tiếp theo ở mục bàn giao trên cùng.
 
-- [ ] **W01** Giới hạn theo tài khoản và nhóm được bật. Kiểm tra mention thật, bỏ lệnh ngoài nhóm, xử lý trước khi lưu nội dung, cả đường phát lại. A01.
-- [ ] **W02** Lưu vai trò theo nhóm, quyền giao, sửa, hủy, duyệt, tra cứu theo UID. Cần D2. A02, A11.
+- [x] **W01** Giới hạn theo tài khoản và nhóm được bật. Kiểm tra mention thật, bỏ lệnh ngoài nhóm, xử lý trước khi lưu nội dung, cả đường phát lại. A01.
+- [ ] **W02** Phân quyền theo UID người giao và người nhận của từng việc trong nhóm. A02, A11.
 - [ ] **W03** Phân tích cú pháp giao, nhiều người nhận, hạn giờ Việt Nam, đầu ra, hỏi lại khi mơ hồ. A03, A05.
 - [ ] **W04** Tạo bảng và migration SQLite, mã việc theo nhóm, chống trùng, giao dịch và nhật ký. Cần W01, D1. A02, A03, A12.
 - [ ] **W05** Nối lệnh giao và theo dõi vào router. Trích dẫn an toàn khi tắt nghe thụ động, xác nhận và hỏi lại. Cần W01–W04, D4. A03–A05.
@@ -56,6 +56,7 @@
 | 25/12/2026 | `0238e82` | Cố định giờ nhận trong test lịch sử trích dẫn theo dữ liệu mẫu. Không đổi quy tắc xử lý thời gian trong sản phẩm |
 | 25/12/2026 | `47f7897` | Node 24, Docker Compose v2.40.3. Typecheck backend và web đạt. 3.730 ca, 3.720 đạt, 0 lỗi, 10 bỏ qua do thiếu mẫu HEIC và yt-dlp trong stage test. Kiểm thử mạng giả lập, chưa đo Zalo thật |
 | 25/12/2026 | `47f7897` | Build, tạo lại container và kiểm tra đăng nhập trên loopback thành công. `node ops/assistant/upstream.mjs` báo 0 commit chưa nhập |
+| 25/12/2026 | W01 | 8 ca A01 giả lập đạt, tổng 3.728 đạt, 0 lỗi, 10 bỏ qua. Dashboard kiểm tra quyền và hồ sơ thử sau khi nâng cấp. Chưa kết nối Zalo. |
 
 ## Mẫu bàn giao cho phiên sau
 

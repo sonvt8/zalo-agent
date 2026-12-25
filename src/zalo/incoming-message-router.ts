@@ -11,6 +11,7 @@ import {
   recordThreadActivity,
   setThreadDisplayName,
 } from "../conversation/thread-store.js";
+import { allowsIncoming } from "../work-items/group-scope.js";
 import { shouldRespond } from "../middleware/allowlist-filter.js";
 import { enqueueMessage, ghiNhanTamChum } from "../middleware/message-batcher.js";
 import { createLogger } from "../shared/logger.js";
@@ -29,7 +30,7 @@ import { getAgentForAccount } from "../config/agent-store.js";
 const log = createLogger("message-router");
 
 /**
- * Mọi tin đến (kể cả tin sẽ bị lọc): ghi contact + thread ("auto-collected").
+ * Với tài khoản thông thường (kể cả tin sẽ bị lọc): ghi contact + thread ("auto-collected").
  * Đọc config mới nhất từ DB mỗi tin để sửa policies từ dashboard ăn ngay.
  */
 export function routeIncomingMessage(
@@ -69,6 +70,10 @@ export function nhanVaGhiTinDen(
   api: API,
   msg: ParsedMessage,
 ): "trung" | "bo" | "ghi-thu-dong" | "tra-loi" {
+  // Chặn cả tin lấy bù trước biên nhận, danh bạ, tra tên nhóm, lưu nội dung và tải tệp.
+  const enabled = isBotEnabled(config.id, msg.threadId);
+  if (!allowsIncoming(config, msg, enabled)) return "bo";
+
   // Cùng một tin tới hai lần (cmd 501 và 551; trực tiếp và trong trang lấy bù):
   // bỏ lần sau, kể cả biên nhận - ghi hai dòng là model đọc hai lần, trả lời hai lần
   if (msg.msgId && msg.threadId && daCoTinDen(config.id, msg.threadId, msg)) {
@@ -99,7 +104,7 @@ export function nhanVaGhiTinDen(
     }
   }
 
-  const decision = shouldRespond(config, msg, isBotEnabled(config.id, msg.threadId));
+  const decision = shouldRespond(config, msg, enabled);
   // Mọi tấm của chùm ảnh vào sổ bộ gộp, kể cả tấm chỉ ghi thụ động - không thì chùm có @mention trên
   // một tấm bị coi là "chưa đủ" mãi và lượt chờ oan `ALBUM_WAIT_MS`
   ghiNhanTamChum(`${config.id}:${msg.threadId}`, msg);

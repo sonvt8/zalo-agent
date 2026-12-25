@@ -4,6 +4,7 @@ import { api, ApiError } from "../dashboard-api-client";
 import { useChotNen } from "../shared/backdrop-close-guard";
 import { MO_TA_KENH_BOT, MO_TA_KENH_CA_NHAN } from "./mo-ta-loai-kenh";
 import { SelectMenu } from "../shared/select-menu";
+import { WorkGroupPicker } from "./work-group-picker";
 import { ToggleKnob } from "../shared/ui-bits";
 
 function Toggle({ value, onChange, label, hint }: {
@@ -39,6 +40,8 @@ export function AccountEditDrawer({
     id: account?.id ?? "",
     label: account?.label ?? "",
     agentId: account?.agentId ?? agents.find((a) => a.isDefault)?.id ?? agents[0]?.id ?? "",
+    workOnly: !account || account.workGroupIds != null,
+    workGroupIds: account?.workGroupIds ?? [],
     groupRequireMention: account?.groupRequireMention ?? true,
     respondToGroups: account?.respondToGroups ?? true,
     groupPassiveListen: account?.groupPassiveListen ?? true,
@@ -88,6 +91,7 @@ export function AccountEditDrawer({
     setForm((truoc) => ({ ...truoc, loai, allowlistMode: loai === "bot" ? "list" : "all" }));
   }
 
+  const workOnly = form.loai === "ca_nhan" && form.workOnly;
   const agentOptions = agents.map((a) => ({
     value: a.id,
     label: `${a.icon} ${a.name}`,
@@ -100,9 +104,10 @@ export function AccountEditDrawer({
     const patch = {
       label: form.label,
       agentId: form.agentId,
-      groupRequireMention: form.groupRequireMention,
+      workGroupIds: workOnly ? form.workGroupIds : null,
+      groupRequireMention: workOnly || form.groupRequireMention,
       respondToGroups: form.respondToGroups,
-      groupPassiveListen: form.groupPassiveListen,
+      groupPassiveListen: !workOnly && form.groupPassiveListen,
       autoReactEnabled: form.autoReactEnabled,
       autoReactIcon: form.autoReactIcon,
       typingIndicatorEnabled: form.typingIndicatorEnabled,
@@ -233,6 +238,22 @@ export function AccountEditDrawer({
               onChange={(v) => setForm({ ...form, respondToGroups: v })}
               label="Trả lời trong nhóm"
             />
+            {form.loai === "ca_nhan" && (
+              <Toggle
+                value={workOnly}
+                onChange={(v) => setForm({ ...form, workOnly: v })}
+                label="Chỉ dùng trong nhóm công việc"
+                hint={workOnly ? "Chỉ nhận @mention thật trong nhóm đã chọn. Bỏ qua tin riêng và không nghe thụ động."
+                  : "Đang dùng chế độ thông thường. Có thể nhận tin riêng và tin từ mọi nhóm."}
+              />
+            )}
+            {workOnly ? (
+              <WorkGroupPicker
+                account={account}
+                selected={form.workGroupIds}
+                onChange={ids => setForm({ ...form, workGroupIds: ids })}
+              />
+            ) : <>
             <Toggle
               value={form.groupRequireMention}
               onChange={(v) => setForm({ ...form, groupRequireMention: v })}
@@ -244,6 +265,7 @@ export function AccountEditDrawer({
               label="Nghe passive trong nhóm"
               hint="Tin không @mention vẫn ghi vào ngữ cảnh, không tốn LLM"
             />
+            </>}
           </div>
 
           <div className="space-y-2 rounded-xl border border-line p-4">

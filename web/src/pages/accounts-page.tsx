@@ -91,6 +91,11 @@ export function AccountsPage() {
                   {acc.loai === "bot" && <Badge tone="blue">Bot chính thức</Badge>}
                   {/* Tài khoản bot không login QR mà nhập token, nên nhãn "chưa
                       login QR" là chỉ sai đường ngay ở chỗ người ta nhìn đầu tiên */}
+                  {acc.workGroupIds != null && (
+                    <Badge tone={acc.workGroupIds.length ? "blue" : "amber"}>
+                      {acc.workGroupIds.length ? `${acc.workGroupIds.length} nhóm công việc` : "Chưa chọn nhóm"}
+                    </Badge>
+                  )}
                   {acc.running ? (
                     <Badge tone="green">Đang chạy</Badge>
                   ) : acc.loai === "bot" ? (

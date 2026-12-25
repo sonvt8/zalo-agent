@@ -167,7 +167,7 @@ function processDueJob(job: ScheduledJob, now: Date): void {
     // sau tự thử lại. Bất biến bắt buộc: "một lời nhắc chưa từng chạy thì
     // không bao giờ được coi là đã chạy" - account rớt phiên (ca hoàn toàn
     // bình thường của zca-js) đúng lúc job đến hạn không được phép giết job.
-    const preflight = checkAccountAndThreadReady(job.accountId, job.threadId);
+    const preflight = checkAccountAndThreadReady(job.accountId, job.threadId, job.threadType);
     if (!preflight.ok) {
       if (lastPreflightReason.get(job.id) !== preflight.reason) {
         lastPreflightReason.set(job.id, preflight.reason);
