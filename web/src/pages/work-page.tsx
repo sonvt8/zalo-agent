@@ -89,7 +89,7 @@ function GroupTasks({ group }: { group: WorkGroup }) {
       {data.daily && <span>Báo cáo {time(data.daily.planned_at)} · {delivery[data.daily.status]}</span>}
     </div>
     {!items.length && <div className="gc-card p-8 text-center text-ink-soft">
-      {data.items.length ? "Không có việc phù hợp." : "Nhóm chưa có việc. Dùng @Bot giao trong Zalo để bắt đầu."}
+      {data.items.length ? "Không có việc phù hợp." : "Chưa có việc được tạo. Trong Zalo, chọn @Bot và người nhận, gửi yêu cầu rồi xác nhận mã trên bản nháp."}
     </div>}
     {items.map(row => <div key={row.number} className="gc-card">
       <button className="flex w-full flex-wrap items-center justify-between gap-3 p-4 text-left"

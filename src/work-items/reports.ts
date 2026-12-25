@@ -52,8 +52,19 @@ export function report(s: Scope, kind: Report, now: Date, actor = ""): string {
   const late = rows.filter(r => r.state === "open" && r.due < time).length;
   const review = rows.filter(r => r.state === "review").length;
   const done = rows.filter(r => r.state === "done").length;
-  let text = label + " · " + rows.length + " việc";
-  if (!rows.length) return text;
+  const icons = { soon: "⏰", review: "📥", backlog: "📋", mine: "👤", late: "⚠️", weekly: "📊", daily: "📅" };
+  let text = icons[kind] + " " + label + " · " + rows.length + " việc";
+  if (!rows.length) {
+    const empty = {
+      mine: "Bạn không có việc đang mở hoặc chờ duyệt trong nhóm này.",
+      review: "Chưa có kết quả nào chờ bạn duyệt.",
+      late: "Nhóm không có việc quá hạn.", soon: "Không có việc nào đến hạn trong 24 giờ tới.",
+      backlog: "Nhóm không còn việc đang mở hoặc chờ duyệt.",
+      weekly: "Tuần này chưa có việc đến hạn, đã duyệt hoặc đã hủy.",
+      daily: "Nhóm không còn việc đang mở hoặc chờ duyệt.",
+    };
+    return text + "\n" + empty[kind];
+  }
   text += "\nQuá hạn " + late + " · Chờ duyệt " + review + " · Có vướng mắc " + rows.filter(r => r.blocked && r.state === "open").length;
   if (kind === "weekly") text += " · Đã duyệt " + done + " · Hủy " + rows.filter(r => r.state === "cancelled").length;
   const max = getTuning("ZALO_MAX_MESSAGE_CHARS") * (kind === "daily" ? 1 : getTuning("ZALO_MAX_MESSAGE_PARTS"));
@@ -61,7 +72,7 @@ export function report(s: Scope, kind: Report, now: Date, actor = ""): string {
     const status = row.state === "open" ? (row.due < time ? "Quá hạn" : "Đang mở") +
       (row.blocked ? " · Vướng" : "") + " · Đã nộp " + row.submitted + "/" + row.total :
       { review: "Chờ duyệt", done: "Đã duyệt", cancelled: "Đã hủy" }[row.state];
-    const line = "\n" + code(row.number) + " " + shortText(row.title) + " · " + localTime(row.due) + " · " + status;
+    const line = "\n\n" + code(row.number) + " · " + shortText(row.title) + "\n" + localTime(row.due) + " · " + status;
     if (text.length + line.length + 54 > max || (kind === "daily" &&
         Buffer.byteLength(text + line) + 100 > getTuning("ZALO_RICH_TEXT_MAX_PAYLOAD_BYTES"))) {
       return text + "\nCòn " + (rows.length - index) + " việc. Xem đầy đủ trên dashboard.";

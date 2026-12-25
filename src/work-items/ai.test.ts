@@ -149,3 +149,46 @@ it("A13/14: từ diễn giải tới HTTP, không chuyển khi thiếu trường
   assert.equal(await suggestFields(input, undefined, () => false), undefined);
   assert.equal(sent.length, 3);
 });
+
+it("A23: Overview tách trợ lý đa dụng, chỉ đếm lệnh và việc của nhóm đã chọn, không lộ khóa", async () => {
+  const { createAccount, updateAccount } = await import("../config/account-store.js");
+  const { execute } = await import("./store.js");
+  const app = buildDashboardApp();
+  const headers = { cookie: "dashboard_session=" + createSessionToken() };
+  const overview = async () => {
+    const response = await app.request("/api/overview", { headers });
+    assert.equal(response.status, 200);
+    const text = await response.text();
+    assert.doesNotMatch(text, /sampleA|sampleB|tên nội bộ/);
+    return JSON.parse(text).work;
+  };
+  assert.equal(await overview(), undefined);
+  createAccount({ id: "demo", label: "Demo" });
+  const groupId = "9900000000000001234";
+  updateAccount("demo", { workGroupIds: [groupId] });
+  const now = new Date();
+  for (const group of [groupId,"101"]) {
+    execute({accountId:"demo",groupId:group,actor:"20",messageId:"1"}, {
+      type:"assign", title:"tên nội bộ", people:[{uid:"21", name:"An"}],
+      due:new Date(+now+600000).toISOString(),expected:"File",
+    },now);
+  }
+  await complete(job,async () => success());
+  assert.deepEqual(await overview(), {
+    only:true, groups:1, commands:1, open:1, review:0, primary:"kitani", backup:"openai", status:"enabled",
+    calls:1, tokens:120,
+  });
+  execute({accountId:"demo",groupId,actor:"21",messageId:"2"},
+    { type:"change", action:"xong", no:1,value:"Excel" },now);
+  saveSettings({ ...config, monthlyUSD:0, fallback:false });
+  const limited = await overview();
+  assert.equal(limited.status, "budget");
+  assert.equal(limited.backup, null);
+  assert.equal(limited.review, 1);
+  assert.equal(limited.open, 0);
+  createAccount({ id:"other", label:"General" });
+  updateAccount("other", { workGroupIds: null, enabled: true });
+  assert.equal((await overview()).only, false);
+  saveSettings(defaults);
+  assert.equal((await overview()).status,"off");
+});

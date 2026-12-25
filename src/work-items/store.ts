@@ -5,10 +5,11 @@ import { trongGiaoDich } from "../shared/db-transaction.js";
 import { code, HELP, localTime, type Assignment, type Change, type Command } from "./commands.js";
 import { refreshReminders } from "./reminders.js";
 import { report } from "./reports.js";
+import { assignmentSummary, askForMissing } from "./messages.js";
 import { mayChange } from "./permissions.js";
 
 export type Scope = { accountId: string; groupId: string };
-export type Request = Scope & { actor: string; messageId: string };
+export type Request = Scope & { actor: string; messageId: string; tag?: string };
 export type Task = {
   id: number; number: number; owner: string; title: string; expected: string;
   due: string; revision: number; proposed_due: string | null; proposed_by: string | null;
@@ -34,8 +35,9 @@ export function describeTask(task: Task) {
   const rows = members.map(a => a.name + " · " + (a.result ? "Đã nộp: " + a.result :
     a.blocker ? "Vướng: " + a.blocker : a.state === "pending" ? "Chờ nhận" : a.progress + "%"));
   return [
-    code(task.number) + " · " + task.title, labels[task.state] + " · Hạn " + localTime(task.due),
-    "Yêu cầu: " + task.expected, ...rows,
+    "📋 " + code(task.number) + " · " + task.title, "📌 " + labels[task.state],
+    "⏰ Hạn · " + localTime(task.due), "📦 Kết quả cần nộp · " + task.expected,
+    "\n👥 Tiến độ từng người", ...rows.map(row => "• " + row),
     task.proposed_due && "Chờ duyệt gia hạn đến " + localTime(task.proposed_due),
   ].filter(Boolean).join("\n");
 }
@@ -61,8 +63,8 @@ function create(req: Request, cmd: Assignment, time: string, source = req.messag
   link(req, row.id);
   refreshReminders(row.id, time, true);
   log(row.id, actor, "giao", cmd.due, time);
-  return "Đã giao việc " + describeTask(findTask(req, row.number)!) +
-    "\nNhắc trước 24 giờ, 2 giờ và đúng hạn với các mốc còn lại.";
+  return "✅ Đã giao việc " + code(row.number) + "\n\n" + assignmentSummary(cmd) +
+    "\n\n🔔 Bot sẽ nhắc người chưa nộp ở các mốc còn lại (trước 24 giờ, 2 giờ và đúng hạn).";
 }
 
 function change(req: Request, cmd: Change, time: string) {
@@ -83,8 +85,8 @@ function change(req: Request, cmd: Change, time: string) {
     const details = action === "gia hạn" ? localTime(value) :
       action === "duyệt hạn" || action === "từ chối hạn" ? localTime(task.proposed_due!) :
       action === "tiến độ" ? value + "%" : value;
-    return ["Bản nháp · " + code(no) + " · " + task.title,
-      "Thao tác: " + action + (details ? " · " + details : ""),
+    return ["📝 Bản nháp · " + code(no) + "\n📋 " + task.title,
+      "🔄 Thao tác · " + action + (details ? " · " + details : ""), "",
       saveDraft(req, { ...cmd, version: current }, new Date(time))].join("\n");
   };
   if (task.state === "done" || task.state === "cancelled") return code(no) + " đã đóng.";
@@ -157,7 +159,8 @@ function change(req: Request, cmd: Change, time: string) {
   link(req, task.id);
   refreshReminders(task.id, time, action === "duyệt hạn" || action === "trả lại");
   log(task.id, actor, action, action === "duyệt hạn" ? task.due : value, time);
-  return code(no) + " · " + reply;
+  const icon = action === "vướng" ? "⚠️" : action === "tiến độ" ? "📊" : action === "gia hạn" ? "⏳" : "✅";
+  return icon + " " + code(no) + " · " + reply;
 }
 
 export function alreadyProcessed(req: Request) {
@@ -172,9 +175,9 @@ export function execute(req: Request, cmd: Command, now: Date): string | null {
     const first = db.prepare("INSERT OR IGNORE INTO work_commands(account_id,group_id,message_id,created_at) VALUES(?,?,?,?)")
       .run(accountId, groupId, messageId, time);
     if (!first.changes) return null;
-    if (cmd.type === "error") return cmd.message;
+    if (cmd.type === "error") return cmd.message.replaceAll("@Bot", () => req.tag ?? "@Bot");
     if (cmd.type === "change") return change(req, cmd, time);
-    if (cmd.type === "discard") return discard(req) ? "Đã hủy các bản nháp của bạn trong nhóm." : "Không có bản nháp.";
+    if (cmd.type === "discard") return discard(req) ? "🗑️ Đã hủy các bản nháp của bạn trong nhóm." : "Bạn không có bản nháp nào trong nhóm này.";
     if (cmd.type === "confirm") {
       const draft = takeDraft(req, cmd.token, time);
       if (!draft) return "Mã xác nhận không hợp lệ hoặc đã hết hạn.";
@@ -197,18 +200,15 @@ export function execute(req: Request, cmd: Command, now: Date): string | null {
       if ((title?.length ?? 0) > 500 || (expected?.length ?? 0) > 500) return "Mỗi phần tối đa 500 ký tự.";
       clearQuestion(req);
       if (!title || !people?.length || !due || !expected) {
-        const missing = [!people?.length && "@người nhận", !title && "tên việc", !due && "hạn (ngày và giờ)",
-          !expected && "kết quả cần nộp"].filter(Boolean);
         saveDraft(req, { title, expected, people, due, quoteId, source }, now);
-        return "Cần bổ sung " + missing.join(", ") + ". Trong 20 phút, gọi @Bot kèm thông tin còn thiếu hoặc @Bot hủy nháp.";
+        return askForMissing(data, req.tag, cmd.type === "collect" ? cmd.hint : undefined);
       }
       if (cmd.type === "assign" && !quoteId && !cmd.suggested) return create(req, cmd, time);
       const draft: Assignment = { type: "assign", title, people, due, expected, quoteId, suggested: true };
-      return [cmd.type === "assign" && !cmd.suggested ? "Xác nhận nội dung trích dẫn trước khi giao:" :
-        "Bản nháp. Kiểm tra trước khi giao.", title, "Người nhận: " + people.map(p => p.name).join(", "),
-        "Hạn " + localTime(due), "Kết quả: " + expected, saveDraft({ ...req, messageId: source }, draft, now)].join("\n");
+      const heading = quoteId ? "📝 Bản nháp từ tin trích dẫn" : "📝 Bản nháp giao việc";
+      return [heading, "", assignmentSummary(draft), "", saveDraft({ ...req, messageId: source }, draft, now)].join("\n");
     }
     if (cmd.type !== "help") return report(req, cmd.type, now, actor);
-    return HELP;
+    return HELP.replaceAll("@Bot", () => req.tag ?? "@Bot");
   });
 }

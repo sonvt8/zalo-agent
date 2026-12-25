@@ -73,6 +73,11 @@ export type AccountStats = {
   messagesToday: number;
 };
 export type OverviewData = {
+  work?: {
+    only: boolean; groups: number; commands: number; open: number; review: number;
+    primary: WorkVendor; backup: WorkVendor | null; calls: number; tokens: number;
+    status: "off" | "key" | "budget" | "paused" | "enabled";
+  };
   accounts: AccountInfo[];
   usageByAccount: { accountId: string; daily: DailyUsage[] }[];
   statsByAccount: { accountId: string; stats: AccountStats }[];

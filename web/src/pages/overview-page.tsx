@@ -24,8 +24,43 @@ import {
   SectionCard,
   StatCard,
 } from "../shared/ui-bits";
+import { names } from "./work-ai-options";
 import { SelectMenu } from "../shared/select-menu";
 import { UsageBarChart, type UsageDay } from "./usage-bar-chart";
+
+function WorkSummary({ work }: { work: NonNullable<OverviewData["work"]> }) {
+  const state = {
+    off: "Đang tắt", key: "Thiếu khóa API", budget: "Đã chạm giới hạn ngân sách",
+    paused: "Đang tạm dừng", enabled: "Đã bật",
+  }[work.status];
+  return <>
+    <div className="gc-card mb-5 flex flex-wrap items-center justify-between gap-4 bg-surface px-5 py-4">
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-2 text-sm font-semibold">
+        <IconCpu size={18} className="text-zalo-500" />
+        AI công việc
+        <Badge tone={work.status === "enabled" ? "green" : work.status === "off" ? "gray" : "amber"}>
+          {names[work.primary]} · {state}
+        </Badge>
+        <span className="text-[13px] font-normal text-ink-soft">
+          {work.backup ? "Dự phòng bằng " + names[work.backup] : "Đã tắt dự phòng"}
+        </span>
+      </div>
+      <Link to="/work-ai" className="text-[13px] font-semibold text-zalo-600 hover:underline">Cấu hình AI</Link>
+      {work.status !== "enabled" && <p className="w-full text-[13px] text-ink-soft">
+        Các lệnh chuẩn, lịch nhắc và báo cáo vẫn chạy độc lập với AI.
+      </p>}
+    </div>
+    <div className="mb-5 grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <StatCard icon={IconMessage} label="Lệnh công việc hôm nay" value={formatNumber(work.commands)}
+        sub={<span className="text-xs text-ink-soft">{work.groups} nhóm đã chọn</span>} />
+      <StatCard icon={IconChat} label="Việc đang mở" value={formatNumber(work.open)}
+        sub={<Link className="text-xs text-zalo-600 hover:underline" to="/work">Xem công việc</Link>} />
+      <StatCard icon={IconClock} label="Chờ duyệt" value={formatNumber(work.review)} />
+      <StatCard icon={IconBolt} label="Lượt AI công việc hôm nay" value={formatNumber(work.calls)}
+        sub={<span className="text-xs text-ink-soft">{formatNumber(work.tokens)} token</span>} />
+    </div>
+  </>;
+}
 
 export function OverviewPage() {
   const [data, setData] = useState<OverviewData | null>(null);
@@ -78,20 +113,17 @@ export function OverviewPage() {
 
   return (
     <div>
-      <PageHeader icon={IconGrid} title="Tổng quan" subtitle="Trạng thái bot và mức dùng LLM" />
+      <PageHeader icon={IconGrid} title="Tổng quan" subtitle={data.work ? "Tình trạng bot và hoạt động trong nhóm" : "Trạng thái bot và mức dùng LLM"} />
 
-      {/* Bot khởi động BÌNH THƯỜNG khi chưa cấu hình LLM (cố ý - phải vào được
-          dashboard mới nhập được). Không có dải này thì bức tranh người dùng
-          thấy là: dashboard xanh, account online, mà mọi tin nhắn đều nhận câu
-          "chưa cài đặt xong". Cảnh báo duy nhất trước đây là một dòng log lúc
-          boot, thứ không ai mở dashboard để đọc. */}
-      {!data.system.llm.daCauHinh && (
+      {data.work && <WorkSummary work={data.work} />}
+      {data.work && !data.work.only && <h2 className="mb-3 font-semibold">Trợ lý đa dụng</h2>}
+      {!data.work?.only && !data.system.llm.daCauHinh && (
         <div className="mb-5 rounded-xl border border-amber-300 bg-amber-50 px-4 py-3 dark:border-amber-800 dark:bg-amber-950/40">
           <div className="text-[13px] font-semibold text-amber-900 dark:text-amber-200">
-            Chưa cấu hình LLM - bot chưa trả lời được tin nhắn nào
+            Chưa cấu hình LLM cho trợ lý đa dụng
           </div>
           <div className="mt-1 text-[12px] leading-relaxed text-amber-800 dark:text-amber-300">
-            Thiếu API key, tên model hoặc base URL.{" "}
+            {data.work ? "Cấu hình này tách riêng với AI công việc." : "Thiếu API key, tên model hoặc base URL."}{" "}
             <Link to="/tuning/providers" className="font-medium underline underline-offset-2">
               Nhập ở trang Cấu hình
             </Link>
@@ -99,7 +131,7 @@ export function OverviewPage() {
         </div>
       )}
 
-      <div className="mb-5 grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      {!data.work?.only && <div className="mb-5 grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <StatCard
           icon={IconMessage}
           label="Tin nhắn hôm nay"
@@ -133,7 +165,7 @@ export function OverviewPage() {
           value={formatNumber(stats?.contacts ?? 0)}
           sub={<span className="text-[12px] text-ink-soft">{formatNumber(stats?.threads ?? 0)} sessions</span>}
         />
-      </div>
+      </div>}
 
       <SectionCard
         icon={IconHeart}
@@ -189,11 +221,11 @@ export function OverviewPage() {
         </div>
       </SectionCard>
 
-      {series.length > 0 && (
+      {!data.work?.only && series.length > 0 && (
         <div className="mt-5">
           <SectionCard
             icon={IconBolt}
-            title="Mức sử dụng"
+            title={data.work ? "Mức sử dụng của trợ lý đa dụng" : "Mức sử dụng"}
             subtitle={`Theo dõi hoạt động ${data.days} ngày gần nhất`}
             aside={
               <div className="flex flex-wrap items-center gap-2">

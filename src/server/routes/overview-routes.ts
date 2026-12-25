@@ -4,6 +4,7 @@ import { botTimeZone } from "../../config/runtime-tuning-settings.js";
 import { getDailyUsage } from "../../conversation/usage-store.js";
 import { startOfDayUtc, todayKey } from "../../shared/zone-time.js";
 import { getRunningAccounts } from "../../zalo/account-manager.js";
+import { workOverview } from "../../work-items/overview.js";
 import { connections } from "../../work-items/connection.js";
 import { getAccountStats, getSystemInfo } from "../overview-stats.js";
 
@@ -31,7 +32,8 @@ function soNgayTu(raw: string | undefined): number {
 export const overviewRoutes = new Hono().get("/", (c) => {
   const runningById = new Map(getRunningAccounts().map((a) => [a.id, a]));
 
-  const accounts = listAccounts().map((a) => ({
+  const configs = listAccounts();
+  const accounts = configs.map((a) => ({
     id: a.id,
     label: a.label,
     enabled: a.enabled,
@@ -58,6 +60,7 @@ export const overviewRoutes = new Hono().get("/", (c) => {
     usageByAccount,
     statsByAccount,
     system: getSystemInfo(),
+    work: workOverview(configs, startOfToday),
     todayKey: todayKey(botTimeZone()),
     timezone: botTimeZone(),
     // Trả lại số ngày ĐANG hiệu lực (đã kẹp về giá trị hợp lệ), không phải số

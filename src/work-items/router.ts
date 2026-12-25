@@ -5,7 +5,7 @@ import { createLogger } from "../shared/logger.js";
 import { duongGuiZcaJs, sendReplyInParts } from "../zalo/send-reply-in-parts.js";
 import type { ParsedMessage } from "../zalo/zalo-message-parser.js";
 import { allowsIncoming } from "./group-scope.js";
-import { parseCommand } from "./commands.js";
+import { botTag, parseCommand } from "./commands.js";
 import type { Interpreter } from "./interpret.js";
 import { naturalCommand } from "./natural.js";
 import { linkResponse } from "./drafts.js";
@@ -23,7 +23,7 @@ export async function routeWorkMessage(api: API, selfId: string, msg: ParsedMess
     return !!msg.workCommand && account?.workGroupIds != null && allowsIncoming(account, msg, isBotEnabled(accountId, threadId));
   }
   if (!allowed()) return;
-  const req = { accountId, groupId: threadId, actor: senderId, messageId: msgId };
+  const req = { accountId, groupId: threadId, actor: senderId, messageId: msgId, tag: botTag(msg, selfId) };
   const key = JSON.stringify([accountId, threadId, msgId]);
   if (pending.has(key)) return;
   let text: string | null;

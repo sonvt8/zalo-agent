@@ -16,7 +16,7 @@ export type Change = { type: "change"; action: Action; no: number; value: string
 export type Command =
   | Assignment
   | { type: "help" | "mine" | "late" | "weekly" | "soon" | "review" | "backlog" }
-  | { type: "collect"; fields: Fields; prior?: string }
+  | { type: "collect"; fields: Fields; prior?: string; hint?: string }
   | { type: "discard" }
   | { type: "error"; message: string }
   | { type: "confirm"; token: string }
@@ -24,16 +24,40 @@ export type Command =
 export type Action = "nhận" | "tiến độ" | "vướng" | "xong" | "duyệt" | "trả lại" | "hủy" | "gia hạn" |
   "duyệt hạn" | "từ chối hạn" | "chi tiết";
 const error = (message: string): Command => ({ type: "error", message });
-const usage = "Chọn @người nhận thật rồi nhập: @Bot giao @An | Công việc | 30/12/2027 17:00 | Kết quả.";
-const tracking = "Trả lời tin gốc bằng @Bot theo dõi @An | ngày/tháng/năm giờ:phút | Kết quả.";
+const usage = "📋 Hãy chọn người nhận bằng @ trong Zalo, ghi việc, hạn và kết quả.\nVí dụ “@Bot nhờ @An kiểm kê kho trước 3 giờ chiều mai, gửi bảng kê”.";
+const tracking = "💬 Trả lời tin gốc, ví dụ “@Bot giao việc này cho @An trước 3 giờ chiều mai, gửi biên bản”.";
 export const HELP = [
-  "Giao việc: @Bot giao @An @Bình | Công việc | ngày/tháng/năm giờ:phút | Kết quả",
-  tracking,
-  "Dùng @Bot trước từng lệnh: nhận #001, tiến độ #001 70%, vướng #001 lý do, xong #001 kết quả, gia hạn #001 ngày/tháng/năm giờ:phút.",
-  "Người giao: duyệt #001, trả lại #001 lý do, hủy #001, duyệt hạn #001, từ chối hạn #001.",
-  "Tra cứu: chi tiết #001, việc của tôi, quá hạn, sắp đến hạn, chờ duyệt, việc tồn, báo cáo tuần.",
-  "Có thể nói tự nhiên: @Bot nhờ @An làm báo cáo trước 17h mai, gửi file Excel. Kiểm tra nháp rồi xác nhận theo mã hoặc gửi @Bot hủy nháp.",
+  "👋 Trợ lý công việc",
+  "Chọn tên bot ở đầu mỗi tin và chọn người nhận từ gợi ý của Zalo.",
+  "",
+  "📋 Giao việc",
+  "@Bot nhờ @An và @Bình kiểm kê kho trước 3 giờ chiều mai, gửi bảng kê.",
+  "Kiểm tra nháp rồi xác nhận theo mã.",
+  "",
+  "🔎 Tra cứu",
+  "@Bot có việc nào của tôi không?",
+  "@Bot chi tiết #001",
+  "@Bot việc chờ tôi duyệt",
+  "",
+  "🛠 Cập nhật",
+  "@Bot nhận #001",
+  "@Bot tiến độ #001 70%",
+  "@Bot vướng #001 thiếu số liệu",
+  "@Bot xong #001 đã kiểm 12 hộp",
+  "",
+  "✅ Người giao",
+  "@Bot duyệt #001",
+  "@Bot trả lại #001 thiếu số liệu kho B",
+  "",
+  "Dùng mã việc bot đã gửi thay cho #001.",
 ].join("\n");
+
+export function botTag(msg: ParsedMessage, selfId: string) {
+  const mentions = msg.rawData.mentions;
+  const tag = Array.isArray(mentions) && mentions.find(m => m?.uid === selfId);
+  const name = tag && msg.text.slice(tag.pos, tag.pos + tag.len).trim();
+  return name && /^@[^@\r\n|]{1,100}$/u.test(name) ? name : "@Bot";
+}
 
 export function parseDue(text: string, now: Date): { due: string } | { message: string } {
   const parts = /^(\d{1,2})\/(\d{1,2})(?:\/(\d{4}))?\s+(\d{1,2})(?::(\d{2})|h(\d{2})?)$/i.exec(text.trim());

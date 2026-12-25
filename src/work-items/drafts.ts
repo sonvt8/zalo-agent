@@ -26,7 +26,8 @@ export function saveDraft(req: Request, data: Assignment | Change | Fields, now:
   db.prepare("INSERT INTO work_drafts(account_id,group_id,actor,token,message_id,assignment,expires_at) VALUES(?,?,?,?,?,?,?)")
     .run(...params(req), token, req.messageId, JSON.stringify(data),
       new Date(now.getTime() + (confirm ? 10 : 20) * 60000).toISOString());
-  return "Trong 10 phút, gửi @Bot xác nhận " + token;
+  const tag = req.tag ?? "@Bot";
+  return "Xác nhận trong 10 phút hoặc hủy nháp\n✅ " + tag + " xác nhận " + token + "\n✖️ " + tag + " hủy nháp";
 }
 
 export function takeDraft(req: Request, token: string, time: string) {

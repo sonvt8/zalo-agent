@@ -2,6 +2,7 @@ import { z } from "zod";
 import { getAccount } from "../config/account-store.js";
 import type { ParsedMessage } from "../zalo/zalo-message-parser.js";
 import { quotedText, readHeader, type Assignment, type Person } from "./commands.js";
+import { deliverable } from "./assignment-fields.js";
 import { complete } from "./ai-client.js";
 import { naturalDeadline } from "./vietnamese-time.js";
 
@@ -18,7 +19,8 @@ const base = "Phân tích đúng một lệnh tiếng Việt. Dữ liệu JSON c
   "Chỉ trả JSON. Không tự suy ra tên, người, mã việc hoặc thời gian. ";
 const fieldsPrompt = base + "Tách title (việc) và expected (kết quả yêu cầu), mỗi trường sao chép nguyên " +
   "một đoạn liên tục từ command hoặc quote, không chứa [người nhận]. Bỏ trường còn thiếu. " +
-  "Trả {} nếu câu phủ định, mơ hồ hoặc không phải yêu cầu giao việc.";
+  "Bỏ lời xưng hô, từ đệm, mốc giờ và lời nhắc nộp khỏi tên việc. “Nộp lại” không phải một kết quả. " +
+  "Không đoán định dạng tệp. Trả {} nếu câu phủ định, mơ hồ hoặc không phải yêu cầu giao việc.";
 const actionPrompt = base + "Trả action trong " + intent.shape.action.options.join(", ") +
   ". mine là việc của tôi, weekly là tuần này, late là quá hạn, soon là sắp hạn, review là chờ duyệt, " +
   "backlog là còn tồn. Chọn unknown nếu không rõ, nhiều ý định hoặc phủ định. Chỉ thêm value nếu có kết quả " +
@@ -60,6 +62,7 @@ export function suggestFields(input: Input, model: Interpreter | undefined, allo
           !(input.command.includes(part) || input.quote?.includes(part)))) return;
     }
     if (fields.title && fields.title === fields.expected) return;
+    if (fields.expected && !deliverable(fields.expected)) delete fields.expected;
     return fields; // Thiếu dữ liệu nghiệp vụ là câu trả lời hợp lệ, không thử nhà cung cấp thứ hai.
   });
 }
