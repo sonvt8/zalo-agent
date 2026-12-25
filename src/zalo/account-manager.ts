@@ -127,7 +127,9 @@ export function attachAccount(config: AccountConfig, api: API): void {
   if (config.loai === "bot") {
     throw new Error(`Account "${config.id}" là tài khoản bot - không gắn được API zca-js`);
   }
-  stopAccount(config.id);
+  // Giữ sự cố đang theo dõi khi đăng nhập lại tự động sau lỗi mạng lúc khởi động.
+  if (running.has(config.id)) stopAccount(config.id);
+  else henKhoiDongLai.huy(config.id);
   const selfId = String(api.getOwnId());
   const layBu = batDauLayBuChoAccount(config, api, selfId);
   let dungListener: () => void;

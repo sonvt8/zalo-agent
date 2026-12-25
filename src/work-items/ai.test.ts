@@ -122,3 +122,30 @@ it("A18: tháng Việt Nam, giữ suất chống vượt trần đồng thời, 
   assert.equal(reserve("kitani", 1e9, 1e8, Date.now(), config), undefined);
   assert.doesNotMatch(JSON.stringify(db.prepare("SELECT * FROM work_ai_usage").all()), /demo|sampleA/);
 });
+
+it("A13/14: từ diễn giải tới HTTP, không chuyển khi thiếu trường, loại kết quả bịa và thử OpenAI đúng một lần", async t => {
+  const { suggestFields } = await import("./interpret.js");
+  const sent: string[] = [];
+  const input = { command: "nhờ [người nhận] soát quỹ, gửi bản ký" };
+  let answer = { title: "soát quỹ", expected: undefined as string | undefined };
+  t.mock.method(globalThis, "fetch", async (url: string, init: RequestInit) => {
+    sent.push(url);
+    const body = JSON.parse(String(init.body));
+    if (url.includes("kitani")) {
+      if (body.messages[1].content !== JSON.stringify(input)) throw Error("Dữ liệu thừa");
+      return Response.json({ choices: [{ finish_reason: "stop", message: { content: JSON.stringify(answer) } }] });
+    }
+    if (body.input !== JSON.stringify(input)) throw Error("Dữ liệu thừa");
+    return Response.json({ status: "completed", output: [{ type: "message",
+      content: [{ type: "output_text", text: JSON.stringify({ title: "soát quỹ", expected: "bản ký" }) }] }] });
+  });
+  assert.deepEqual(await suggestFields(input, undefined, () => true), { title: "soát quỹ" });
+  assert.equal(sent.length, 1);
+  answer = { title: "soát quỹ", expected: "dữ liệu bịa" };
+  assert.equal((await suggestFields(input, undefined, () => true))?.expected, "bản ký");
+  assert.equal(sent.length, 3);
+  assert.equal(snapshot().kitani.errors, 1);
+  assert.equal(snapshot().openai.calls, 1);
+  assert.equal(await suggestFields(input, undefined, () => false), undefined);
+  assert.equal(sent.length, 3);
+});

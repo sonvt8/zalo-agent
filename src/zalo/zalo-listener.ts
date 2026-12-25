@@ -44,6 +44,7 @@ export function startListener(
   let reconnectTimer: ReturnType<typeof setTimeout> | null = null;
 
   const lenLichKetNoiLai = (delayMs: number): void => {
+    if (reconnectTimer) clearTimeout(reconnectTimer);
     reconnectTimer = setTimeout(() => {
       reconnectTimer = null;
       if (stopped) return;
@@ -87,6 +88,7 @@ export function startListener(
   };
 
   api.listener.on("message", (message) => {
+    if (stopped) return;
     Promise.resolve(onMessage(message)).catch((err) =>
       log.error({ err }, "Lỗi xử lý tin nhắn"),
     );
@@ -94,6 +96,7 @@ export function startListener(
 
   if (onFriendEvent) {
     api.listener.on("friend_event", (event) => {
+      if (stopped) return;
       Promise.resolve(onFriendEvent(event)).catch((err) =>
         log.error({ err }, "Lỗi xử lý friend_event"),
       );
@@ -102,6 +105,8 @@ export function startListener(
 
   api.listener.onConnected(() => {
     if (stopped) return;
+    if (reconnectTimer) clearTimeout(reconnectTimer);
+    reconnectTimer = null;
     connections.set(accountId, "online");
     keHoach.danhDauKetNoi(Date.now());
     log.info("Listener đã kết nối");
@@ -146,6 +151,7 @@ export function startListener(
   api.listener.start();
 
   return () => {
+    if (stopped) return;
     connections.clear(accountId);
     stopped = true;
     if (reconnectTimer) {

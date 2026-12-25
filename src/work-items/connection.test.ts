@@ -22,6 +22,11 @@ it("A20: chỉ báo online sau onConnected, cảnh báo rớt lặp và bỏ cal
     assert.equal(status(), "online");
     close(3000, "retry");
     assert.equal(status(), "retrying");
+    for (let i = 1; i < 5; i++) {
+      online();
+      close(3000, "retry");
+    }
+    assert.equal(status(), "attention");
     stop();
     online();
     assert.equal(status(), "off");
