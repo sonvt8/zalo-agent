@@ -20,6 +20,7 @@ export function ProvidersSection() {
 
   return (
     <div className="max-w-2xl">
+      <p className="text-sm text-ink-soft">Trợ lý nhóm dùng thiết lập riêng tại <a href="/work-ai" className="text-zalo-500 underline">AI công việc</a>.</p>
       {/* Không còn khối viền bọc ngoài: từ khi nằm trong panel của trang Cấu
           hình thì card lồng trong card là "khối lồng khối", cùng lý do các ô
           tham số bên cạnh cũng phẳng. Nhãn nhóm và mô tả đã do panel in ra.

@@ -1,3 +1,5 @@
+import { complete, pauseUntil, resetPauses } from "./ai-client.js";
+import { editSchema, saveSettings, snapshot } from "./ai-settings.js";
 import { Hono } from "hono";
 import { getAccount, listAccounts } from "../config/account-store.js";
 import { db } from "../conversation/database.js";
@@ -8,6 +10,26 @@ export const workRoutes = new Hono()
   .use("*", async (c, next) => {
     c.header("Cache-Control", "private, no-store");
     await next();
+  })
+  .get("/ai/settings", c => c.json({ ...snapshot(), pauses: {
+    kitani: pauseUntil("kitani"), openai: pauseUntil("openai"),
+  } }))
+  .put("/ai/settings", async c => {
+    if (!c.req.header("Content-Type")?.startsWith("application/json")) return c.json({ error: "Cần JSON." }, 400);
+    const input = editSchema.safeParse(await c.req.json().catch(() => null));
+    if (!input.success) return c.json({ error: "Kiểm tra tên model, giá, khóa và ngân sách." }, 400);
+    try { saveSettings(input.data); }
+    catch { return c.json({ error: "Không lưu được. Kiểm tra khóa riêng của từng dịch vụ đang bật." }, 400); }
+    resetPauses();
+    return c.json({ ok: true });
+  })
+  .post("/ai/test/:vendor", async c => {
+    const v = c.req.param("vendor");
+    if (v !== "kitani" && v !== "openai") return c.json({ error: "Dịch vụ không hợp lệ." }, 400);
+    if (!c.req.header("Content-Type")?.startsWith("application/json")) return c.json({ error: "Cần JSON." }, 400);
+    const result = await complete({ system: "Chỉ trả về OK", prompt: "Thử kết nối",
+      accept: s => s.trim().toLowerCase() === "ok", allowed: () => true, only: v });
+    return c.json({ status: result.status });
   })
   .get("/groups", c => {
     const thread = db.prepare("SELECT display_name FROM threads WHERE account_id=? AND thread_id=?");

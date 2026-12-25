@@ -53,6 +53,7 @@ const SECTIONS: { title: string; items: { to: string; label: string; icon: IconF
       { to: "/contacts", label: "Contacts", icon: IconUsers },
       { to: "/friends", label: "Bạn bè", icon: IconHeart },
       { to: "/work", label: "Công việc", icon: IconList },
+      { to: "/work-ai", label: "AI công việc", icon: IconCpu },
       { to: "/schedule", label: "Lịch hẹn", icon: IconClock },
     ],
   },

@@ -2,6 +2,12 @@ import type { DatabaseSync } from "node:sqlite";
 
 export function createWorkSchema(db: DatabaseSync) {
   db.exec(`
+    CREATE TABLE IF NOT EXISTS work_ai_usage (
+      id INTEGER PRIMARY KEY AUTOINCREMENT, month TEXT NOT NULL, provider TEXT NOT NULL,
+      started INTEGER NOT NULL, result TEXT NOT NULL, cost_micro INTEGER NOT NULL,
+      input_tokens INTEGER NOT NULL DEFAULT 0, output_tokens INTEGER NOT NULL DEFAULT 0
+    );
+    CREATE INDEX IF NOT EXISTS work_ai_month ON work_ai_usage(month,provider,id);
     CREATE TABLE IF NOT EXISTS work_items (
       id INTEGER PRIMARY KEY AUTOINCREMENT,
       account_id TEXT NOT NULL, group_id TEXT NOT NULL, number INTEGER NOT NULL,

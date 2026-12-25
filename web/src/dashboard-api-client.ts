@@ -211,6 +211,12 @@ export type FriendItem = {
 
 // ===== API calls =====
 
+export type WorkVendor = "kitani" | "openai";
+export type WorkProvider = { enabled: boolean; model: string; input: number; output: number };
+export type WorkConfig = { primary: WorkVendor; fallback: boolean; monthlyUSD: number } & Record<WorkVendor, WorkProvider>;
+export type WorkAI = { config: WorkConfig; month: string; pauses: Record<WorkVendor, number> } &
+  Record<WorkVendor, { configured: boolean; calls: number; inputTokens: number; outputTokens: number;
+    cost: number; errors: number; last: { result: string; started: number } | null }>;
 export type WorkGroup = { accountId: string; label: string; groupId: string; name: string };
 export type WorkSummary = {
   number: number; title: string; due: string; state: "open" | "review" | "done" | "cancelled";
@@ -227,6 +233,10 @@ const workPath = (g: WorkGroup) => "/api/work/" + encodeURIComponent(g.accountId
 
 export const api = {
   work: {
+    settings: () => request<WorkAI>("/api/work/ai/settings"),
+    save: (config: WorkConfig & { kitaniKey?: string | null; openaiKey?: string | null }) =>
+      request<{ ok: boolean }>("/api/work/ai/settings", { method: "PUT", body: JSON.stringify(config) }),
+    test: (v: WorkVendor) => request<{ status: string }>("/api/work/ai/test/" + v, { method: "POST", body: "{}" }),
     groups: () => request<{ items: WorkGroup[] }>("/api/work/groups"),
     list: (g: WorkGroup) => request<WorkList>(workPath(g)),
     detail: (g: WorkGroup, no: number) => request<WorkDetail>(workPath(g) + "/" + no),
