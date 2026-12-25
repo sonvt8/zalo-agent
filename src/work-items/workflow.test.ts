@@ -225,9 +225,39 @@ it("A12: lỗi SQLite rollback cả chống trùng. Tạo lại schema không m�
   createWorkSchema(db);
   assert.equal(assignees(findTask(scope, 1)!.id).length, 2);
   deleteAccount("first");
-  for (const t of ["work_commands","work_events","work_assignees","work_items"]) {
+  for (const t of ["work_commands","work_events","work_assignees","work_items","work_deliveries","work_drafts"]) {
     assert.equal(db.prepare("SELECT 1 FROM " + t).get(), undefined);
   }
+});
+
+it("A03: lệnh lấy bù xen tin của bot, vượt trần gộp và trùng tin trực tiếp", async () => {
+  const { getAccount } = await import("../config/account-store.js");
+  const { tiepNhanTinLayBu } = await import("../zalo/offline-replay/tiep-nhan-tin-lay-bu.js");
+  const { HangChoTraLoiTre } = await import("../zalo/offline-replay/hang-cho-tra-loi-tre.js");
+  const { routeWorkMessage } = await import("./router.js");
+  const replies: unknown[] = [];
+  const api = { getGroupInfo: async () => ({}), sendDeliveredEvent: async () => ({}),
+    sendMessage: async (data: unknown) => { replies.push(data); } } as unknown as API;
+  const queue: Promise<void>[] = [];
+  const hangCho = new HangChoTraLoiTre({ accountId: "first", tranTinMoiNguoi: 1,
+    enqueue: (_, m) => { queue.push(routeWorkMessage(api, "99", m)); return true; },
+    gianCachMs: () => [0, 0], luuAnhTinBoQua() {} });
+  const future = sample.replace("2026", "2099");
+  const duplicate = raw(future, "20");
+  routeIncomingMessage("first", api, "99", duplicate);
+  for (const ev of [duplicate, raw(future, "20"), raw(future, "20")]) {
+    const result = tiepNhanTinLayBu({ config: getAccount("first")!, api, selfId: "99", now, hangCho, tranTuoiGio: 48 },
+      "tin_nhom", ev.data);
+    assert.equal(result, "cho-tra-loi");
+  }
+  hangCho.ghiNhanTinSelf("first:101", +now + 1000);
+  hangCho.nha();
+  await Promise.all(queue);
+  hangCho.dungVaBaoBoDo();
+  assert.equal(replies.length, 3);
+  assert.ok(findTask(scope, 3));
+  assert.equal(findTask(scope, 4), undefined);
+  assert.equal(db.prepare("SELECT 1 FROM messages").get(), undefined);
 });
 
 it("A03: hai lệnh sát nhau, phát lại cùng tin. Không gộp, không gọi model", async () => {

@@ -4,7 +4,7 @@ import { getAccount, listEnabledAccounts } from "../config/account-store.js";
 import { getTuning } from "../config/runtime-tuning-settings.js";
 import { db } from "../conversation/database.js";
 import { enqueueSend } from "../middleware/rate-limiter.js";
-import { checkAccountAndThreadReady, deliverProactively, refundProactiveSlot, reserveProactiveSlot } from "../scheduler/proactive-send-guard.js";
+import { checkAccountAndThreadReady, checkProactiveDailyCap, deliverProactively, refundProactiveSlot, reserveProactiveSlot } from "../scheduler/proactive-send-guard.js";
 import { trongGiaoDich } from "../shared/db-transaction.js";
 import { createLogger } from "../shared/logger.js";
 import { getRunningAccountKenh } from "../zalo/account-manager.js";
@@ -141,7 +141,12 @@ export async function workTick(clock = () => new Date()) {
   const now = clock();
   const batches = trongGiaoDich(db, () => plan(now));
   for (const b of batches) {
-    if (!usable(b, now).length) continue;
+    const ready = usable(b, now);
+    if (!ready.length) continue;
+    if (!checkProactiveDailyCap(b.accountId, b.groupId, ZONE, now).ok) {
+      mark(ready, "cap", now);
+      continue;
+    }
     const key = b.accountId + ":" + b.groupId;
     try {
       await deliverProactively(key, () => enqueueSend(key, () => dispatch(b, clock())));

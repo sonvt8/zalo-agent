@@ -49,7 +49,7 @@ export type PreflightResult = { ok: true } | { ok: false; reason: string };
  * `next_run_at`/`run_count`, tick sau tự thử lại - job không "chết" chỉ vì
  * account rớt phiên đúng lúc đến hạn (ca bình thường của zca-js).
  */
-export function checkAccountAndThreadReady(accountId: string, threadId: string, jobType?: number): PreflightResult {
+export function checkAccountAndThreadReady(accountId: string, threadId: string, jobType?: number, kind?: "agent" | "message"): PreflightResult {
   if (!isAccountRunning(accountId)) {
     return { ok: false, reason: ACCOUNT_NOT_RUNNING_REASON };
   }
@@ -58,6 +58,9 @@ export function checkAccountAndThreadReady(accountId: string, threadId: string, 
     return { ok: false, reason: "Cuộc trò chuyện chưa từng ghi nhận trong hệ thống - không nhắn chủ động được." };
   }
   const account = getAccount(accountId);
+  if (account?.workGroupIds != null && kind === "agent") {
+    return { ok: false, reason: "Hồ sơ công việc không chạy agent đa dụng theo lịch." };
+  }
   if (account?.workGroupIds != null && (!allowsDestination(account, threadId, thread.threadType) ||
       (jobType !== undefined && jobType !== thread.threadType))) {
     return { ok: false, reason: "Nhóm nằm ngoài phạm vi trợ lý công việc." };

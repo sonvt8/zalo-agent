@@ -41,7 +41,7 @@ export class HangChoTraLoiTre {
 
   them(threadKey: string, msg: ParsedMessage): void {
     if (this.daDung) return;
-    if (this.trucTiep.cuHonMoc(khoaNguoi(threadKey, msg.senderId), msg.sentAt)) {
+    if (!msg.workCommand && this.trucTiep.cuHonMoc(khoaNguoi(threadKey, msg.senderId), msg.sentAt)) {
       this.an("lưu ảnh tin bỏ lượt", () => this.deps.luuAnhTinBoQua([msg]));
       return;
     }
@@ -87,9 +87,9 @@ export class HangChoTraLoiTre {
 
     const ds = this.cho.get(threadKey);
     if (!ds) return false;
-    const cuaHo = ds.filter((m) => m.senderId === senderId);
+    const cuaHo = ds.filter((m) => !m.workCommand && m.senderId === senderId);
     if (cuaHo.length === 0) return false;
-    const conLai = ds.filter((m) => m.senderId !== senderId);
+    const conLai = ds.filter((m) => m.workCommand || m.senderId !== senderId);
     if (conLai.length > 0) this.cho.set(threadKey, conLai);
     else {
       this.cho.delete(threadKey);
@@ -138,7 +138,8 @@ export class HangChoTraLoiTre {
       const self = this.selfLuc.get(tk);
       this.selfLuc.delete(tk);
       const cuoi = Date.parse(ds.at(-1)?.sentAt ?? "");
-      if (self !== undefined && self > cuoi) {
+      // Tin tự gửi (ví dụ báo cáo sáng) không thay cho xử lý từng lệnh còn thiếu.
+      if (self !== undefined && self > cuoi && !ds.some(m => m.workCommand)) {
         // Tài khoản đã nhắn SAU tin chờ cuối (thường là chủ trả lời tay trên điện thoại):
         // không trả lời chồng, không tốn nhịp giãn
         this.log.info({ threadKey: tk }, "Đã có tin của tài khoản sau tin lỡ - không trả lời trễ");
@@ -165,7 +166,7 @@ export class HangChoTraLoiTre {
       const m = ds[i]!;
       // Tấm của chùm ảnh không tính vào trần (cùng luật bộ gộp `TRAN_TIN_DON`): chùm 50 ảnh gửi lúc bot
       // offline không được mất 18 tấm cũ nhất; trần tuyệt đối của bộ gộp vẫn chặn bộ nhớ
-      if (m.chumAnh) {
+      if (m.chumAnh || m.workCommand) {
         giu.add(m);
         continue;
       }
@@ -178,7 +179,7 @@ export class HangChoTraLoiTre {
     for (const msg of ds) {
       if (!giu.has(msg)) continue;
       const khoa = khoaNguoi(threadKey, msg.senderId);
-      theoNguoi.set(khoa, [...(theoNguoi.get(khoa) ?? []), msg]);
+      if (!msg.workCommand) theoNguoi.set(khoa, [...(theoNguoi.get(khoa) ?? []), msg]);
       let nhan = false;
       this.an("đưa tin vào bộ gộp", () => (nhan = this.deps.enqueue(threadKey, msg)));
       if (!nhan) boQua.push(msg);

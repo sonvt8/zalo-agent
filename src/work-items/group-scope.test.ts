@@ -107,6 +107,7 @@ it("A01: tin lấy bù áp dụng cùng phạm vi, không lưu nội dung bị c
 it("A01: chặn lịch sau khi gỡ nhóm, chặn mọi tin khi tắt thread", () => {
   recordThreadActivity({ accountId: "first", threadId: group, threadType: ThreadType.Group, displayName: "", lastSenderName: "" });
   assert.equal(checkAccountAndThreadReady("first", group).ok, true);
+  assert.equal(checkAccountAndThreadReady("first", group, ThreadType.Group, "agent").ok, false);
   setBotEnabled("first", group, false);
   direct(group);
   assert.equal(counts()[0], 0);

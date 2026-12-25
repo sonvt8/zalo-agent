@@ -81,6 +81,9 @@ export const scheduleRoutes = new Hono()
       return c.json({ error: "Cuộc trò chuyện chưa từng ghi nhận trong hệ thống - không tạo lịch được." }, 400);
     }
 
+    if (acc.workGroupIds != null && input.kind === "agent") {
+      return c.json({ error: "Hồ sơ công việc không chạy agent đa dụng theo lịch." }, 403);
+    }
     if (acc.workGroupIds != null && (thread.threadType !== input.threadType || !allowsDestination(acc, input.threadId, input.threadType))) {
       return c.json({ error: "Nhóm nằm ngoài phạm vi trợ lý công việc." }, 403);
     }

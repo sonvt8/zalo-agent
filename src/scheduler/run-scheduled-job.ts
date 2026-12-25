@@ -112,6 +112,10 @@ async function dispatch(job: ScheduledJob, options: RunScheduledJobOptions, runI
     await runMessageJob(job, dich.target, runId, timeZone, options);
     return;
   }
+  if (account.workGroupIds != null) {
+    concludeBlockedNotRun(job, runId, "Hồ sơ công việc không chạy agent đa dụng theo lịch.", options.scheduledFor);
+    return;
+  }
   await runAgentJob(job, account, dich, runId, timeZone, options);
 }
 
