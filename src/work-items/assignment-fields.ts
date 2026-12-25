@@ -15,7 +15,7 @@ function clean(s: string) {
 
 // Dùng cùng kiểm tra cho kết quả từ model và từ quy tắc. "Nộp lại" chỉ là động từ.
 export function deliverable(value?: string) {
-  const text = clean(value ?? "");
+  const text = clean(value ?? "").replace(/(?:^|\s+)là\s+(?:được|đc|dc)(?:\s+rồi)?$/iu, "").trim();
   if (!text || /^(?:(?:gửi|nộp|bàn giao|trả về|cho|lại|anh|chị|em|mình|tôi|nha|nhé|ạ|đi|rồi|đó|đây|với|kết quả)(?:\s+|$))+$/iu.test(text)) return;
   return text;
 }
@@ -72,7 +72,7 @@ function questionTail(text: string) {
   if (last < 0) return;
   const offset = last + marker.length;
   const body = text.slice(offset);
-  const tail = /\s+(không|chưa)(?:\s*\?)?(?=\s*(?:$|[,.;!]|trước|vào|lúc|chậm nhất|hôm nay|mai|bằng|qua|hạn|gửi|nộp|báo lại|trong|sau|\d{1,2}(?:h|:)))/iu.exec(body);
+  const tail = /\s+(không|chưa)(?:\s*\?)?(?=\s*(?:$|[,.;!]|trước|vào|lúc|chậm nhất|muộn nhất|deadline|(?:sáng|trưa|chiều|tối)\s+(?:nay|mai|hôm nay|ngày mai)|hôm nay|mai|bằng|qua|hạn|gửi|nộp|báo lại|trong|sau|\d{1,2}(?:h|:)))/iu.exec(body);
   if (!tail) return;
   const before = body.slice(0, tail.index);
   if (before.includes("?") || /\sđược$/iu.test(before)) return;

@@ -75,6 +75,21 @@ beforeEach(() => {
 });
 after(() => { stopAllAccounts(); closeDatabase(); cleanupTestEnv(dir); });
 
+it("A25: từ tin lúc 14:48 đến duyệt nháp và lịch nhắc đúng 15:10", async t => {
+  t.mock.timers.enable({ apis: ["Date"], now: Date.parse("2026-12-25T07:48Z") });
+  const draft = await send("giao việc cho @An báo lại anh trưa nay có đủ hàng không trước 15h10 chiều nay, gửi lại tin nhắn bằng văn bản là dc", longId);
+  token(draft);
+  assert.match(draft, /trưa nay có đủ hàng không\n.*\n.*15:10.*\n📦 Kết quả · tin nhắn bằng văn bản\n/);
+  assert.equal(findTask(scope, 1), undefined);
+  replyId = 321;
+  await act(reaction(longId));
+  assert.match(sent.at(-1)!, /Đã giao việc #CV-001/);
+  const task = findTask(scope, 1)!;
+  assert.equal(task.due, "2026-12-25T08:10:00.000Z");
+  const reminders = db.prepare("SELECT planned_at FROM work_deliveries WHERE item_id=? AND status='pending'").all(task.id);
+  assert.deepEqual(reminders.map(r => r.planned_at), [task.due]);
+});
+
 it("A24: hai nháp đồng thời, hủy đúng tin và duyệt đúng một lần kể cả khi lặp sự kiện hoặc đổi cảm xúc", async () => {
   const a = token(await send(prompt, longId));
   const b = token(await send("nhờ @Bình kiểm kê trong 10 phút, gửi Excel", 321));

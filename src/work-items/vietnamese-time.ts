@@ -17,22 +17,62 @@ function withoutTime(text: string, parts: RegExpMatchArray[]) {
   for (const part of parts.sort((a, b) => b.index! - a.index!)) {
     const start = part.index!;
     const before = rest.slice(0, start)
-      .replace(/(?:^|\s)(?:(?:vào|lúc|hạn(?: chót)?(?: là)?|deadline|chậm nhất|trước|đến|tới|ngày|khoảng)(?:\s*[:：]\s*|\s+))+$/iu, " ");
+      .replace(/(?:^|\s)(?:(?:vào|lúc|hạn(?: chót| nộp| hoàn thành)?(?: là)?|deadline|chậm nhất|muộn nhất|trước|đến|tới|ngày|khoảng)(?:\s*[:：]\s*|\s+))+$/iu, " ");
     rest = before + " " + rest.slice(start + part[0].length);
   }
   return rest.replace(/\s+/g, " ").trim();
 }
 
+// Trong lệnh giao, ngày mô tả dữ liệu có thể đứng trước hạn nộp.
+// Chỉ tách khi có dấu hiệu hạn ngay sát mốc. Giữ mọi mốc từ đó trở đi
+// để bộ kiểm tra chung vẫn từ chối hai hạn, ngày sai hoặc giờ trái buổi.
+function datesForAssignment(s: string, dates: RegExpExecArray[], clocks: RegExpExecArray[], durations: RegExpExecArray[]) {
+  if (!dates.length || clocks.length > 1 || durations.length > 1) return dates;
+  if (dates.length === 1 && !durations.length) return dates;
+  const lead = /(?:^|[\s,;])(?:trước|chậm nhất|muộn nhất|hạn(?: chót| nộp| hoàn thành)?|deadline)(?:[\s:：]+(?:là|vào|lúc|ngày))*[\s:：]+$/u;
+  const marked = (m: RegExpExecArray) => lead.test(s.slice(0, m.index));
+  const candidates = [...dates, ...clocks].filter(marked);
+  if (durations[0] && /^trong\s/u.test(durations[0][0])) candidates.push(durations[0]);
+  if (!candidates.length) return dates;
+  const start = Math.min(...candidates.map(m => m.index));
+  const earlier = dates.filter(d => d.index < start);
+  if (!earlier.length) return dates;
+  const prefix = s.slice(0, start).replace(lead, "").trimEnd();
+  if (/(?:^|\s)(?:và|hay|hoặc|đến|tới)$/u.test(prefix)) return dates;
+  // Khi ngày đứng ngay trước từ chỉ hạn (“chiều nay trước 3 giờ”),
+  // dùng ngày đó nếu không còn ngày nào phía sau.
+  if (clocks[0]?.index === start && earlier.length === dates.length) {
+    const last = earlier.at(-1)!;
+    return prefix.length === last.index + last[0].length ? [last] : dates;
+  }
+  return dates.slice(earlier.length);
+}
+
+export function assignmentDeadline(text: string, now: Date): Deadline {
+  return parseDeadline(text, now, undefined, true);
+}
+
 export function naturalDeadline(text: string, now: Date, oldDue?: string): Deadline {
+  return parseDeadline(text, now, oldDue, false);
+}
+
+function parseDeadline(text: string, now: Date, oldDue: string | undefined, forAssignment: boolean): Deadline {
   const local = DateTime.fromJSDate(now, { zone: ZONE });
   const s = text.toLowerCase();
-  const dates = [...s.matchAll(/(?<![\p{L}\d/])(?:(sáng|chiều|tối|trưa)\s+)?(\d{1,2}\/\d{1,2}(?:\/\d{4})?|hôm nay|ngày kia|ngày mốt|(?:ngày )?mai|(?:thứ (?:hai|ba|tư|bốn|năm|sáu|bảy|bẩy|[2-7])|chủ nhật)(?: tuần (?:này|sau|tới))?|cuối tháng(?: này)?|nay)(?![\p{L}\d/])/gu)]
+  const allDates = [...s.matchAll(/(?<![\p{L}\d/])(?:(sáng|chiều|tối|trưa)\s+)?(\d{1,2}\/\d{1,2}(?:\/\d{4})?|hôm nay|ngày kia|ngày mốt|(?:ngày )?mai|(?:thứ (?:hai|ba|tư|bốn|năm|sáu|bảy|bẩy|[2-7])|chủ nhật)(?: tuần (?:này|sau|tới))?|cuối tháng(?: này)?|nay)(?![\p{L}\d/])/gu)]
     .filter(m => m[2] !== "nay" || m[1]);
   const clocks = [...s.matchAll(/(?<![\p{L}\d:/])(\d{1,2}|mười một|mười hai|một|hai|ba|bốn|năm|sáu|bảy|tám|chín|mười)(?:\s*(?:giờ|h)(?:\s*(rưỡi|\d{2}(?!\/))(?:\s*phút)?)?|:(\d{2})|\s+(rưỡi))(?:\s*(sáng|chiều|tối|trưa)(?!\s+(?:nay|mai|ngày|hôm|thứ|chủ nhật|\d{1,2}\/)))?(?![\d:/\p{L}])/gu)];
   const durations = [...s.matchAll(/(?:trong(?: vòng)?|sau|thêm|gia hạn(?: thêm)?)\s+(\d{1,3}|một|hai|ba|bốn|năm|sáu|bảy|tám|chín|mười)\s+(ngày|tuần|giờ|tiếng|phút)(?: nữa)?(?!\p{L})/gu)];
+  const dates = forAssignment ? datesForAssignment(s, allDates, clocks, durations) : allDates;
   const bad = { error: invalid };
-  if (dates.length > 1 || clocks.length > 1 || durations.length > 1 ||
-      /cuối tuần|đầu tuần|ngày làm việc|sớm nhất|hoặc|hay là|giờ kém/.test(s)) return bad;
+  if (dates.length > 1 || clocks.length > 1 || durations.length > 1) {
+    if (!forAssignment) return bad;
+    return { error: [
+      "⏰ Có nhiều mốc thời gian. Hãy ghi riêng một hạn nộp như mẫu sau.",
+      "@Bot giao cho @An", "Việc: Đối chiếu đơn sáng nay", "Hạn: 15h10 chiều mai", "Kết quả: Nhắn Zalo",
+    ].join("\n") };
+  }
+  if (/cuối tuần|đầu tuần|ngày làm việc|sớm nhất|hoặc|hay là|giờ kém/.test(s)) return bad;
   if (durations.length) {
     const [phrase, amount, unit] = durations[0];
     const n = amounts[amount] ?? Number(amount);

@@ -5,7 +5,7 @@ import { permittedPeople, suggestAssignment, suggestFields, suggestIntent, type 
 import { assignees, findTask, type Request } from "./store.js";
 import { mayChange } from "./permissions.js";
 import { additionalOutput, assignment, assignmentIntentText, labeledAssignment, localFields, ref, tidy } from "./assignment-fields.js";
-import { naturalDeadline } from "./vietnamese-time.js";
+import { assignmentDeadline, naturalDeadline } from "./vietnamese-time.js";
 
 const error = (message: string): Command => ({ type: "error", message });
 const unclear = () => error("💬 Chưa có thay đổi nào. Hãy gửi riêng từng yêu cầu.\nVí dụ “@Bot chi tiết #001” để xem việc hoặc “@Bot nhận #001” để nhận việc.");
@@ -145,7 +145,7 @@ export function naturalCommand(msg: ParsedMessage, selfId: string, req: Request,
     if (codes.length || intentText.includes("?")) return error("📋 Bạn muốn giao việc mới hay xem việc đã giao?\nGiao mới “@Bot nhờ @An kiểm kê kho trước 3 giờ chiều mai, gửi bảng kê”.\nXem việc “@Bot chi tiết #001”.");
     const linked = ref.test(text);
     if (linked && !quote) return error("Hãy trả lời tin cần theo dõi hoặc ghi rõ tên việc.");
-    const when = naturalDeadline(text, now);
+    const when = assignmentDeadline(text, now);
     if (when.error && when.rest === undefined) return error(when.error);
     const data: Fields = { ...localFields(text, when, quote), ...(people.length ? { people } : {}),
       ...(msg.trichDan ? { quoteId: msg.trichDan.msgIdGoc } : {}) };
