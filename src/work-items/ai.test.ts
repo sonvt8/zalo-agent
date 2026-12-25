@@ -192,3 +192,77 @@ it("A23: Overview tách trợ lý đa dụng, chỉ đếm lệnh và việc c�
   saveSettings(defaults);
   assert.equal((await overview()).status,"off");
 });
+
+it("A26: khi backend kẹt ở hai giờ, KITANI lỗi → OpenAI đúng một lần, không gọi lại khi phát lại tin", async t => {
+  const { ThreadType } = await import("zca-js");
+  const { createAccount, updateAccount, deleteAccount } = await import("../config/account-store.js");
+  const { recordThreadActivity } = await import("../conversation/thread-store.js");
+  const { parseIncomingMessage } = await import("../zalo/zalo-message-parser.js");
+  const { routeWorkMessage } = await import("./router.js");
+  const { findTask } = await import("./store.js");
+  const accountId = "trial", groupId = "101";
+  createAccount({ id: accountId, label: "Test" });
+  t.after(() => { deleteAccount(accountId); });
+  updateAccount(accountId, { workGroupIds: [groupId] });
+  recordThreadActivity({ accountId, threadId: groupId, threadType: ThreadType.Group, displayName: "", lastSenderName: "" });
+  const sent: string[] = [], requests: { endpoint: string; input: string }[] = [];
+  const api = { sendMessage: async (data: { msg: string }) => {
+    sent.push(data.msg);
+    return { message: { msgId: 890 + sent.length } };
+  } } as unknown as import("zca-js").API;
+  const content = "@Bot nhờ @An đối chiếu số liệu lúc 9h sáng nay, đến 16h20 chiều mai cho anh bảng chênh lệch";
+  const attempt = (n: number) => {
+    const msg = parseIncomingMessage(accountId, "99", { type: ThreadType.Group, threadId: groupId, data: {
+      msgType: "webchat", uidFrom: "20", idTo: groupId, dName: "Demo", msgId: String(n), cliMsgId: "client",
+      ts: String(Date.now()), content, mentions: [
+        { uid: "99", pos: 0, len: 4, type: 0 }, { uid: "21", pos: content.indexOf("@An"), len: 3, type: 0 },
+      ],
+    } });
+    return routeWorkMessage(api, "99", { ...msg, workCommand: true });
+  };
+  const fields = { title: "đối chiếu số liệu lúc 9h sáng nay", expected: "bảng chênh lệch", deadline: "16h20 chiều mai" };
+  let mode = "invalid";
+  t.mock.method(globalThis, "fetch", async (url: string, init: RequestInit) => {
+    const body = JSON.parse(String(init.body));
+    requests.push({ endpoint: new URL(url).hostname, input: body.input ?? body.messages[1].content });
+    if (url.includes("kitani")) {
+      if (mode === "both") return new Response(null, { status: 503 });
+      if (mode === "revoked") {
+        updateAccount(accountId, { allowlist: { mode: "list", userIds: ["20"] } });
+        return new Response(null, { status: 429 });
+      }
+      const data = mode === "partial" ? { title: fields.title } : { ...fields, expected: "bịa thêm" };
+      return Response.json({ choices: [{ message: { content: JSON.stringify(data) }, finish_reason: "stop" }] });
+    }
+    if (mode === "both") return new Response(null, { status: 503 });
+    return Response.json({ status: "completed", output: [{ type: "message", content: [
+      { type: "output_text", text: "\x60\x60\x60json\n" + JSON.stringify(fields) + "\n\x60\x60\x60" },
+    ] }] });
+  });
+  await Promise.all([attempt(1), attempt(1)]);
+  await attempt(1);
+  assert.deepEqual(requests.map(r => r.endpoint), ["api.kitani.ai", "api.openai.com"]);
+  assert.equal(requests[0].input, requests[1].input);
+  assert.deepEqual(JSON.parse(requests[0].input), { command: content.slice(5).replace("@An", " [người nhận] ") });
+  assert.equal(sent.length, 1);
+  assert.match(sent[0], /Bản nháp giao việc[\s\S]+16:20.*\n📦 Kết quả · bảng chênh lệch/);
+  assert.equal(findTask({ accountId, groupId }, 1), undefined);
+  mode = "partial";
+  await attempt(2);
+  assert.equal(requests.length, 3);
+  assert.match(sent[1], /Cần bổ sung hạn nộp, kết quả/);
+  mode = "both";
+  await attempt(3);
+  assert.equal(requests.length, 5);
+  assert.match(sent[2], /nhiều mốc thời gian/);
+  saveSettings({ ...config, monthlyUSD: 0 });
+  await attempt(4);
+  assert.equal(requests.length, 5);
+  assert.match(sent[3], /nhiều mốc thời gian/);
+  saveSettings(config);
+  mode = "revoked";
+  await attempt(5);
+  assert.equal(requests.length, 6);
+  assert.doesNotMatch(sent[4], /xác nhận [a-f0-9]{8}/);
+  assert.equal(findTask({ accountId, groupId }, 1), undefined);
+});

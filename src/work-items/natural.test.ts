@@ -516,3 +516,136 @@ it("A25: không đoán khi có hai hạn, giờ trái buổi hoặc thiếu ngà
   assert.ok(naturalDeadline("trưa nay trước 15h10 chiều nay", at1448).error);
   assert.equal(findTask(scope, 1), undefined);
 });
+
+// Tách ngay tại biên diễn giải để đếm số lần gọi và kiểm tra dữ liệu model nhìn thấy.
+async function assisted(text: string, response: object, actor = "20", reply = "", run?: () => void) {
+  const { req, msg } = message(text, actor, reply);
+  const inputs: { command: string; quote?: string }[] = [];
+  const cmd = await naturalCommand(msg, "99", req, now, () => true, async input => {
+    inputs.push(input);
+    run?.();
+    return JSON.stringify(response);
+  });
+  return { cmd, req, inputs };
+}
+
+it("A26: AI chọn đúng hạn trong câu có hai giờ, lưu nháp rồi mới giao", async () => {
+  const title = "đối chiếu số liệu lúc 9h sáng nay";
+  const text = "nhờ @An " + title + ", đến 16h20 chiều mai cho anh bảng chênh lệch";
+  const { cmd, req, inputs } = await assisted(text, { title, expected: "bảng chênh lệch", deadline: "16h20 chiều mai" });
+  assert.equal(inputs.length, 1);
+  assert.doesNotMatch(JSON.stringify(inputs), /@An|@Bot|groupId|uid|actor/);
+  assert.ok(cmd?.type === "collect");
+  const draft = execute(req, cmd, now)!;
+  assert.match(draft, /đối chiếu số liệu lúc 9h sáng nay\n.*An\n.*26\/12\/2026 16:20.*\n.*bảng chênh lệch/);
+  assert.equal(findTask(scope, 1), undefined);
+  assert.match(await send(token(draft), "21"), /không hợp lệ/);
+  assert.match(await send(token(draft)), /Đã giao/);
+  assert.equal(findTask(scope, 1)?.due, "2026-12-26T09:20:00.000Z");
+});
+
+it("A26: một lượt AI cho câu hỏi lồng, giờ lạ, cách giao ngoài từ khóa hoặc mẫu có nhãn", async () => {
+  const title = "xác minh lô B còn thiếu gì?";
+  for (const text of [
+    "giao @An " + title + " Trước 16g20 chiều mai báo anh qua tin nhắn",
+    "để @An " + title + " Cần tin nhắn lúc 16g20 chiều mai",
+    "nhờ @An\nViệc: " + title + "\nHạn: 16g20 chiều mai\nKết quả: tin nhắn",
+  ]) {
+    const { cmd, inputs } = await assisted(text, { title, expected: "tin nhắn", deadline: "16g20 chiều mai", normalized: "16:20 chiều mai" });
+    assert.equal(inputs.length, 1, text);
+    assert.ok(cmd?.type === "collect");
+    assert.equal(cmd.fields.title, title);
+    assert.equal(cmd.fields.due, "2026-12-26T09:20:00.000Z");
+    assert.equal(cmd.fields.expected, "tin nhắn");
+    assert.deepEqual(cmd.fields.people, [{ uid: "21", name: "An" }]);
+  }
+});
+
+it("A26: bổ sung bằng AI chỉ lấy phần thiếu, không gửi lại nội dung cũ hoặc đổi người", async () => {
+  await send("nhờ @An đối chiếu quỹ trước 17h mai");
+  const { cmd, req, inputs } = await assisted("chỉ cần bản ký là được", { title: "chỉ cần", expected: "bản ký" });
+  assert.deepEqual(inputs, [{ command: "chỉ cần bản ký là được" }]);
+  assert.ok(cmd?.type === "collect" && cmd.prior);
+  assert.equal(cmd.fields.title, "đối chiếu quỹ");
+  assert.equal(cmd.fields.people?.[0].uid, "21");
+  assert.equal(cmd.fields.expected, "bản ký");
+  assert.match(await send("hủy nháp"), /Đã hủy/);
+  assert.match(execute(req, cmd, now)!, /đã hết hạn hoặc thay đổi/);
+  assert.equal(findTask(scope, 1), undefined);
+});
+
+it("A26: lệnh rõ, khóa nháp, sai người, phủ định, nhiều mã và hạn đã qua không dùng AI", async () => {
+  for (const text of [
+    "trợ giúp", "việc của tôi", "hủy nháp abc", "xác nhận abc",
+    "giao @An kiểm kê trước 30/12/2026 17h, gửi Excel",
+    "giao @An kiểm kê trước 8h sáng nay, gửi Excel",
+    "đừng giao @An kiểm kê", "không giao @An kiểm kê", "nhờ @An kiểm kê được không?",
+    "nhờ @Minh kiểm kê", "nhận #001 và #002", "duyệt #001",
+  ]) assert.equal((await assisted(text, {})).inputs.length, 0, text);
+  updateAccount("demo", { allowlist: { mode: "list", userIds: ["20"] } });
+  assert.equal((await assisted("nhờ @An kiểm kê", {})).inputs.length, 0);
+});
+
+it("A26: không cấp quyền cho AI đặt hạn, tự chọn giữa hai hạn hoặc thêm người", async () => {
+  const title = "kiểm kê kho", expected = "PDF";
+  for (const [when, response] of [
+    ["16g20 chiều mai", { deadline: "16g20 chiều mai", normalized: "17:20 chiều mai" }],
+    ["16g20 chiều mai", { deadline: "16g20 chiều mai", normalized: "16:20 hôm nay" }],
+    ["chiều mai", { deadline: "chiều mai", normalized: "16:20 chiều mai" }],
+    ["chiều mai", { deadline: "16h chiều mai" }],
+    ["chiều mai", { due: "2026-12-26T09:20:00.000Z" }],
+    ["chiều mai", { uid: "22" }],
+    ["chiều mai", { title: "tự thêm nội dung" }],
+    ["trước 15h hôm nay và trước 16h mai", { deadline: "16h mai" }],
+    ["trước 15h hôm nay và trước 16h mai", { deadline: "15h hôm nay" }],
+  ] as const) {
+    const { cmd, req, inputs } = await assisted("nhờ @An kiểm kê kho " + when + ", gửi PDF", { title, expected, ...response });
+    assert.equal(inputs.length, 1);
+    assert.ok(cmd);
+    const text = execute(req, cmd, now)!;
+    assert.doesNotMatch(text, /xác nhận [a-f0-9]{8}|Đã giao|tự thêm nội dung/);
+    assert.equal(findTask(scope, 1), undefined);
+  }
+});
+
+it("A26: tra cứu lạ chỉ đọc, bổ sung lý do và thời gian gia hạn phải qua nháp đúng quyền", async () => {
+  await send(sample);
+  assert.equal((await assisted("Đến lượt mình làm gì nhỉ?", { action: "mine" })).cmd?.type, "mine");
+  assert.equal((await assisted("Đến lượt mình làm gì nhỉ?", { action: "hủy" })).cmd?.type, "error");
+  assert.equal((await assisted("#001 còn chạy ổn chứ?", { action: "hủy" })).cmd?.type, "error");
+  const { cmd } = await assisted("Thiếu phụ lục nên #001 bị chặn", { action: "vướng", value: "Thiếu phụ lục" }, "21");
+  assert.ok(cmd?.type === "change" && cmd.suggested && cmd.value === "Thiếu phụ lục");
+  const move = await assisted("#001 xin gia hạn tới 16g20 chiều mai",
+    { action: "gia hạn", deadline: "16g20 chiều mai", normalized: "16:20 chiều mai" }, "21");
+  assert.ok(move.cmd?.type === "change" && move.cmd.suggested && move.cmd.value === "2026-12-26T09:20:00.000Z");
+  assert.equal((await assisted("#001 xin gia hạn tới 16g20 chiều mai", {}, "20")).inputs.length, 0);
+  const original = findTask(scope, 1)!;
+  const changed = await assisted("#001 đến lượt em", { action: "nhận" }, "21", "", () => {
+    execute({ ...scope, actor: "22", messageId: "change" }, { type: "change", no: 1, action: "nhận", value: "" }, now);
+  });
+  assert.ok(changed.cmd?.type === "error" && changed.cmd.message.includes("vừa thay đổi"));
+  assert.equal(assignees(original.id)[0].state, "pending");
+});
+
+it("A26: không cho trích dẫn gán hạn hoặc chuyển câu hỏi thành thay đổi, giữ hướng dẫn khi AI lỗi", async () => {
+  const { msg, req } = message("phiền @An xử lý theo nội dung này, gửi PDF", "20", "110", "101", "Đối chiếu trước 17h mai");
+  const cmd = await naturalCommand(msg, "99", req, now, () => true, async () =>
+    JSON.stringify({ title: "Đối chiếu", expected: "PDF", deadline: "17h mai" }));
+  assert.ok(cmd?.type === "error");
+  const { msg: q, req: r } = message("nhờ @An chốt kho sáng mai");
+  const offline = await naturalCommand(q, "99", r, now, () => true, async () => { throw new Error("offline"); });
+  assert.ok(offline?.type === "collect");
+  const text = execute(r, offline, now)!;
+  assert.match(text, /Cần bổ sung hạn nộp, kết quả/);
+  assert.match(text, /chốt kho\n.*An/);
+  const query = await assisted("Còn bao nhiêu mục cần chốt nhỉ?", { action: "review" });
+  assert.equal(query.cmd?.type, "review");
+  assert.equal(query.inputs.length, 1);
+  assert.ok(question(r, now));
+  const none = await assisted("nhờ @An kiểm tra hàng từ 8h sáng nay, trước 15h mai gửi Excel",
+    { title: "kiểm tra hàng từ 8h sáng nay", deadline: "15h mai", expected: "Excel" }, "20", "", () => {
+      updateAccount("demo", { allowlist: { mode: "list", userIds: ["20"] } });
+    });
+  assert.equal(none.cmd?.type, "error");
+  assert.equal(findTask(scope, 1), undefined);
+});

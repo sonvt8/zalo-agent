@@ -50,7 +50,7 @@ export function additionalOutput(text: string) {
 
 // Chỉ nhận các trường sau phần mở đầu giao việc rõ ràng. Nội dung có thể chứa
 // câu hỏi, dấu câu, từ phủ định hoặc các từ "gửi", "hạn" không phải nhãn.
-export function labeledAssignment(text: string, now: Date): { fields: Fields; hint?: string } | { error: string } | undefined {
+export function labeledAssignment(text: string, now: Date): { fields: Fields; hint?: string; needsCorrection?: boolean } | { error: string } | undefined {
   const labels = [...text.matchAll(/(?:^|\s)(tên việc|công việc|việc|nội dung|hạn nộp|hạn|deadline|kết quả|đầu ra)\s*[:：]\s*/giu)];
   if (labels.length < 2 || !assignment.test(text)) return;
   const head = text.slice(0, labels[0].index).replace(assignment, "").trim();
@@ -62,7 +62,7 @@ export function labeledAssignment(text: string, now: Date): { fields: Fields; hi
     values[key] = tidy(text.slice(label.index! + label[0].length, labels[i + 1]?.index));
   }
   const when = naturalDeadline(values.due ?? "", now);
-  return { fields: { title: values.title, due: when.due, expected: deliverable(values.expected) }, hint: when.error };
+  return { fields: { title: values.title, due: when.due, expected: deliverable(values.expected) }, hint: when.error, needsCorrection: when.needsCorrection };
 }
 
 // Chỉ xét câu hỏi nằm sau người nhận và động từ chỉ việc cần làm.

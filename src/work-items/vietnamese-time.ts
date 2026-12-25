@@ -8,7 +8,7 @@ const amounts: Record<string, number> = {
 };
 const invalid = "⏰ Hãy ghi một hạn cụ thể, ví dụ “3 giờ chiều mai” hoặc “ngày/tháng/năm 15:00” (giờ Việt Nam).";
 const past = "⏰ Mốc này đã qua. Hãy chọn thời gian khác, ví dụ “3 giờ chiều mai”.";
-export type Deadline = { due?: string; error?: string; rest?: string };
+export type Deadline = { due?: string; error?: string; rest?: string; needsCorrection?: boolean };
 
 // Bỏ đúng đoạn thời gian, kể cả khi thứ tự giờ và ngày đảo nhau.
 // Không thay chữ trong tên việc hoặc trong các trường hợp có nhiều mốc.
@@ -100,7 +100,7 @@ function parseDeadline(text: string, now: Date, oldDue: string | undefined, forA
   let day = local.startOf("day");
   if (date.includes("/")) {
     const [d, m, y] = date.split("/").map(Number);
-    if (!y) return { error: "📅 Cần cả năm trong ngày hẹn. Bạn cũng có thể ghi “3 giờ chiều mai”.", rest };
+    if (!y) return { needsCorrection: true, error: "📅 Cần cả năm trong ngày hẹn. Bạn cũng có thể ghi “3 giờ chiều mai”.", rest };
     day = DateTime.fromObject({ year: y, month: m, day: d }, { zone: ZONE });
   } else if (date.includes("mai")) day = day.plus({ days: 1 });
   else if (/kia|mốt/.test(date)) day = day.plus({ days: 2 });
@@ -114,5 +114,5 @@ function parseDeadline(text: string, now: Date, oldDue: string | undefined, forA
   }
   const result = day.set({ hour: h, minute });
   if (!result.isValid) return { ...bad, rest };
-  return result > local ? { due: result.toUTC().toISO()!, rest } : { error: past, rest };
+  return result > local ? { due: result.toUTC().toISO()!, rest } : { needsCorrection: true, error: past, rest };
 }

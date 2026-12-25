@@ -183,10 +183,15 @@ it("A05: bỏ đề xuất bịa, UID, thiếu năm, sai schema, model lỗi ho�
   }
   assert.equal(await suggestAssignment(msg, "99", now, async () => { throw new Error("offline"); }), undefined);
   assert.equal(suggestAssignment(incoming(sentence.replace("/2099", "")), "99", now), undefined);
-  await routeWorkMessage({} as API, "99", msg, async () => {
+  // Chọn câu cần AI thật sự. Câu có hạn đầy đủ và đầu ra rõ đã xử lý tại máy.
+  let calls = 0;
+  const ambiguous = incoming("Cần @An rà soát hợp đồng trước 30/12/2099 17h, cho anh PDF");
+  await routeWorkMessage({} as API, "99", ambiguous, async () => {
+    calls++;
     updateAccount("first", { workGroupIds: [] });
     return JSON.stringify(correct);
   });
+  assert.equal(calls, 1);
   assert.equal(db.prepare("SELECT 1 FROM work_drafts").get(), undefined);
 });
 

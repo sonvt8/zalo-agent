@@ -1,7 +1,9 @@
 import type { ParsedMessage } from "../zalo/zalo-message-parser.js";
 import { quotedText, readHeader, type Action, type Command, type Fields } from "./commands.js";
 import { question, referenced, version } from "./drafts.js";
-import { permittedPeople, suggestAssignment, suggestFields, suggestIntent, type Interpreter } from "./interpret.js";
+import { permittedPeople, suggestAssignment, suggestIntent, type Interpreter } from "./interpret.js";
+import { recoverAssignment } from "./assignment-recovery.js";
+import { timeFromSource } from "./ai-deadline.js";
 import { assignees, findTask, type Request } from "./store.js";
 import { mayChange } from "./permissions.js";
 import { additionalOutput, assignment, assignmentIntentText, labeledAssignment, localFields, ref, tidy } from "./assignment-fields.js";
@@ -52,12 +54,12 @@ export function actionIntent(text: string) {
   return first as Action | undefined;
 }
 
-function actionCommand(action: Action, text: string, req: Request, no: number, now: Date, extracted?: string): Command {
+function actionCommand(action: Action, text: string, req: Request, no: number, now: Date, extracted?: string, due?: string): Command {
   const task = findTask(req, no);
   if (!task || !mayChange({ uid: req.actor, owner: task.owner, assignees: assignees(task.id).map(a => a.uid) }, action)) return denied();
   let value = "";
   if (action === "gia hạn") {
-    const d = naturalDeadline(text, now, task.due);
+    const d = due ? { due } : naturalDeadline(text, now, task.due);
     if (!d.due) return error(d.error ?? "Cần hạn mới hoặc khoảng gia hạn, ví dụ thêm hai ngày.");
     value = d.due;
   } else if (action === "tiến độ") {
@@ -104,25 +106,32 @@ export function naturalCommand(msg: ParsedMessage, selfId: string, req: Request,
   const canList = !people.length && !codes.length && !assignment.test(query) &&
     !/(?:đừng|không|chớ|khỏi|khoan) /iu.test(query) && !(addingOutput && !text.includes("?"));
   if (canList && report) return { type: report };
-  // Với câu hỏi lạ, model chỉ được chọn một danh sách. Không chuyển câu hỏi thành thao tác ghi.
-  if (canList && !msg.trichDan && query !== text && !negative.test(query) && /việc|nhiệm vụ|deadline/iu.test(query)) {
-    return suggestIntent(masked, model, allowed).then<Maybe>(result => {
-      const type = result?.action;
-      return isList(type) ? { type } : listHelp();
-    });
-  }
+  // Không có mã việc hoặc tin liên kết, model chỉ có thể chọn một danh sách.
+  const suggestList = (fallback: Command) => suggestIntent(masked, model, allowed).then<Command>(result =>
+    isList(result?.action) ? { type: result.action } : fallback);
+  const recover = (fields: Fields, fallback: Command, prior?: string) => recoverAssignment({
+    accountId: req.accountId, command: masked, quote, model, now, allowed, fields, fallback, prior,
+  });
   const assigning = people.length > 0 && !codes.length && assignment.test(text);
   if (assigning && !masked.includes("@") && !msg.trichDan) {
     const form = labeledAssignment(text, now);
     if (form) {
       if ("error" in form) return error(form.error);
-      return { type: "collect", fields: { ...form.fields, people }, hint: form.hint };
+      const fields = { ...form.fields, people };
+      const local: Command = { type: "collect", fields, hint: form.hint };
+      if (form.needsCorrection || (fields.title && fields.expected && fields.due)) return local;
+      return recover(fields, local);
     }
   }
   const intentText = assigning ? assignmentIntentText(text) : text;
-  if (negative.test(intentText) || /(?:hoặc|hay là|và (?:hủy|huỷ|duyệt|giao|nhận|trả lại))\s/iu.test(intentText)) {
-    return assigning ? error("📋 Chưa rõ nội dung cần giao. Bạn có thể ghi riêng từng mục như sau\n@Bot giao @An\nViệc: Kiểm tra hàng đã về chưa?\nHạn: 3 giờ chiều mai\nKết quả: Nhắn Zalo") : unclear();
-  }
+  const multiple = /(?:hoặc|hay là|và (?:hủy|huỷ|duyệt|giao|nhận|trả lại))\s/iu.test(intentText);
+  const uncertain = negative.test(intentText) || intentText.includes("?");
+  const refuse = /(?:^|\s)(?:đừng|chớ|khoan|khỏi|tạm dừng|giả sử|ví dụ|nếu|có nên|liệu có|(?:không|chưa|chẳng)(?: cần| muốn)? (?:giao|nhờ|phân công|tạo|ghi|làm)|được không)(?:\s|$|[,.?!])/iu;
+  const clarify = () => error("📋 Chưa rõ nội dung cần giao. Bạn có thể ghi riêng từng mục như sau\n@Bot giao @An\nViệc: Kiểm tra hàng đã về chưa?\nHạn: 3 giờ chiều mai\nKết quả: Nhắn Zalo");
+  if (multiple || refuse.test(intentText)) return assigning ? clarify() : unclear();
+  if (!people.length && !codes.length && !msg.trichDan && !assignment.test(query) &&
+      (query !== text || text.includes("?"))) return suggestList(listHelp());
+  if (negative.test(intentText) && (!people.length || codes.length)) return unclear();
   if (!codes.length && !msg.trichDan && pending && !assignment.test(text)) {
     if (masked.includes("@")) return error("Chọn người nhận từ danh sách gợi ý của Zalo.");
     const fields = { ...pending.fields };
@@ -130,62 +139,76 @@ export function naturalCommand(msg: ParsedMessage, selfId: string, req: Request,
     const rest = tidy(when.rest ?? text);
     const title = /^(?:việc|tên việc|công việc)\s*[:：]\s*(.+)/iu.exec(rest);
     const expected = !title && !text.includes("?") && additionalOutput(rest);
-    if (when.error) return error(when.error + "\nGọi lại @Bot kèm ngày và giờ để bổ sung vào nháp.");
+    if (when.error) {
+      const retry = error(when.error + "\nGọi lại @Bot kèm ngày và giờ để bổ sung vào nháp.");
+      if (when.needsCorrection || people.length || fields.due) return retry;
+      return recover(fields, retry, pending.id);
+    }
     if ((people.length && !fields.people) || when.due || expected || title) {
       if (people.length && fields.people) return error("Hãy hủy nháp trước khi đổi người nhận.");
       if (people.length) fields.people = people;
       if (when.due) fields.due = when.due;
       if (expected) fields.expected = expected;
       if (title) fields.title = title[1].trim();
-      return { type: "collect", fields, prior: pending.id };
+      const local: Command = { type: "collect", fields, prior: pending.id };
+      if (fields.people?.length && (!fields.title || !fields.due || !fields.expected) && !people.length && rest && !expected && !title) {
+        return recover(fields, local, pending.id);
+      }
+      return local;
+    }
+    if (fields.people?.length && !people.length && !text.includes("?") && !actionIntent(text)) {
+      return recover(fields, { type: "collect", fields, prior: pending.id }, pending.id);
     }
   }
   if (people.length || (assignment.test(text) && !codes.length)) {
     if (masked.includes("@")) return error("👤 Chọn từng người từ gợi ý của Zalo khi gõ @ rồi gửi lại lệnh giao việc.");
-    if (codes.length || intentText.includes("?")) return error("📋 Bạn muốn giao việc mới hay xem việc đã giao?\nGiao mới “@Bot nhờ @An kiểm kê kho trước 3 giờ chiều mai, gửi bảng kê”.\nXem việc “@Bot chi tiết #001”.");
+    if (codes.length) return clarify();
     const linked = ref.test(text);
     if (linked && !quote) return error("Hãy trả lời tin cần theo dõi hoặc ghi rõ tên việc.");
     const when = assignmentDeadline(text, now);
-    if (when.error && when.rest === undefined) return error(when.error);
-    const data: Fields = { ...localFields(text, when, quote), ...(people.length ? { people } : {}),
-      ...(msg.trichDan ? { quoteId: msg.trichDan.msgIdGoc } : {}) };
+    const source: Fields = { ...(people.length && { people }),
+      ...(msg.trichDan && { quoteId: msg.trichDan.msgIdGoc }) };
     const explicit = assignment.test(text) || text.startsWith("[người nhận]");
-    const local: Maybe = explicit ? { type: "collect", fields: data, hint: when.error } : undefined;
-    if (when.error) return local ?? error(when.error);
-    if (!people.length || linked || (explicit && !quote && (!when.due || intentText !== text))) return local;
-    if (when.due && (quote || /\d{1,2}\/\d{1,2}\/\d{4}/.test(text))) {
-      const proposal = suggestAssignment(msg, selfId, now, model, allowed);
-      return proposal?.then(draft => draft ?? local) ?? local;
+    const data = { ...localFields(text, when, quote), ...source };
+    const local: Command = { type: "collect", fields: data, hint: when.error };
+    if (when.needsCorrection) return local;
+    if (!people.length) return when.error && when.rest === undefined ? error(when.error) : local;
+    // Câu hỏi nằm trong nội dung hoặc nhiều mốc: model phải chỉ ra tên việc
+    // và cụm hạn. Không ghép các phần do quy tắc tách sai thành nháp đầy đủ.
+    if (uncertain || !explicit || (when.error && when.rest === undefined)) {
+      return recover({ ...source, due: when.due }, when.error ? error(when.error) : clarify());
     }
-    if (explicit && data.title && data.expected) return local;
-    return suggestFields({ command: masked, ...(quote ? { quote } : {}) }, model,
-      () => allowed() && permittedPeople(req.accountId, people)).then(fields => {
-        if (!fields?.title && !fields?.expected) return local ?? error("📋 Chưa nhận ra việc cần giao.\nVí dụ “@Bot nhờ @An kiểm kê kho trước 3 giờ chiều mai, gửi bảng kê”.");
-        return { type: "collect", fields: { ...data, ...fields } } as Command;
-      });
+    if (quote && !linked && when.due) {
+      const proposal = suggestAssignment(msg, selfId, now, model, allowed);
+      if (proposal) return proposal.then(draft => draft ?? local);
+    }
+    if (data.title && data.expected && data.due) return local;
+    return recover(data, local);
   }
   const related = msg.trichDan && referenced(req, msg.trichDan.msgIdGoc);
   const no = codes.length ? Number(codes[0][1]) : related;
   if (typeof no === "number" && typeof related === "number" && no !== related) return needCode();
   const action = actionIntent(text);
   if (action === "ambiguous" || (action && action !== "chi tiết" && text.includes("?"))) return unclear();
-  if (action && (!no || no === "ambiguous")) return needCode();
-  if (no === "ambiguous") return needCode();
-  if (no && action) return actionCommand(action, text, req, no, now);
-  if (!no && !/việc|báo cáo|nhiệm vụ|deadline|danh sách|tổng hợp/iu.test(text)) {
-    return error("💬 Bạn muốn xem hay giao việc?\n🔎 @Bot việc của tôi\n📋 @Bot nhờ @An kiểm kê kho trước 3 giờ chiều mai, gửi bảng kê\n\nXem thêm bằng “@Bot trợ giúp”.");
+  if (no === "ambiguous" || no === 0) return needCode();
+  if (!no) return action ? needCode() : suggestList(listHelp());
+  const task = findTask(req, no);
+  if (!task || !mayChange({ uid: req.actor, owner: task.owner, assignees: assignees(task.id).map(a => a.uid) },
+      action ?? "chi tiết")) return denied();
+  let local: Maybe;
+  if (action) {
+    local = actionCommand(action, text, req, no, now);
+    if (local.type !== "error" || !["gia hạn", "xong", "vướng", "trả lại"].includes(action)) return local;
   }
-  const task = no && findTask(req, no);
-  if (no && (!task || (task.owner !== req.actor && !assignees(task.id).some(p => p.uid === req.actor)))) return denied();
-  const initial = task && version(task.id);
-  return suggestIntent(masked, model, allowed).then<Maybe>(result => {
-    if (!result || result.action === "unknown") return no ? undefined : listHelp();
-    const a = result.action;
-    if (isList(a)) {
-      return no ? unclear() : { type: a };
-    }
-    if (!no || !task) return needCode();
+  const initial = version(task.id);
+  const valid = () => allowed() && version(task.id) === initial;
+  return suggestIntent(masked, model, valid).then<Maybe>(result => {
     if (version(task.id) !== initial) return error("Việc vừa thay đổi. Hãy kiểm tra và gửi lại.");
-    return actionCommand(a, text, req, no, now, result.value);
+    if (!result) return local;
+    if (result.action === "unknown") return local ?? unclear();
+    const a = result.action;
+    if (isList(a) || (action && a !== action) || (text.includes("?") && a !== "chi tiết")) return local ?? unclear();
+    const due = a === "gia hạn" && result.deadline ? timeFromSource(masked, result, now, undefined, task.due) : undefined;
+    return actionCommand(a, text, req, no, now, result.value, due);
   });
 }

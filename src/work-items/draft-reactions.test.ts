@@ -166,9 +166,10 @@ it("A24: ID tin nháp bị trùng phải dùng mã, không lấy nháp đầu ho
   assert.match(await send("xác nhận " + a, 513), /Đã giao/);
 });
 
-it("A24: từ chối cảm xúc sau khi hết hạn hoặc trên nháp đổi tiến độ", async () => {
+it("A24: từ chối cảm xúc sau khi hết hạn hoặc trên nháp đổi tiến độ", async t => {
+  t.mock.timers.enable({ apis: ["Date"], now: Date.parse("2026-12-25T07:48Z") });
   const a = token(await send(prompt, longId));
-  db.prepare("UPDATE work_drafts SET expires_at=?").run(new Date().toISOString());
+  t.mock.timers.tick(10 * 60_000);
   await act(reaction(longId));
   assert.equal(sent.length, 1);
   assert.match(await send("xác nhận " + a, 505), /hết hạn/);
