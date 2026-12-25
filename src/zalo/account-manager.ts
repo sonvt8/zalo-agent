@@ -13,6 +13,7 @@ import { createLogger } from "../shared/logger.js";
 import { routeIncomingMessage } from "./incoming-message-router.js";
 import { kenhCaNhan } from "./kenh-ca-nhan.js";
 import type { KenhLuot } from "./kenh-luot.js";
+import { connections } from "../work-items/connection.js";
 import { loginWithStoredCredentials } from "./zalo-client.js";
 import { startListener } from "./zalo-listener.js";
 import { handleFriendEvent } from "./friend-event-handler.js";
@@ -139,6 +140,7 @@ export function attachAccount(config: AccountConfig, api: API): void {
       { khiKetNoi: () => layBu?.khiKetNoi(), khiDong: () => layBu?.khiDongKetNoi() },
     );
   } catch (err) {
+    connections.set(config.id, "attention");
     layBu?.dung();
     throw err;
   }
@@ -164,7 +166,15 @@ export async function startAccount(
     return;
   }
 
-  const api = await dangNhap(accountId);
+  if (!running.has(accountId)) connections.set(accountId, "starting");
+  let api: API;
+  try { api = await dangNhap(accountId); }
+  catch (error) {
+    if (!running.has(accountId) && getAccount(accountId)?.enabled) {
+      connections.set(accountId, laLoiMangTamThoi(error) ? "retrying" : "attention");
+    }
+    throw error;
+  }
 
   // Đọc LẠI sau await, cùng lý do với `startBotAccount`: login mất một vòng
   // mạng, đủ rộng để người vận hành bấm TẮT hoặc XÓA - mà giờ còn có lượt thử
@@ -221,6 +231,7 @@ async function startBotAccount(config: AccountConfig): Promise<void> {
 
 export function stopAccount(accountId: string): void {
   // Tắt/xóa/gắn phiên mới đều đi qua đây - hẹn thử lại cũ không còn ý nghĩa.
+  connections.clear(accountId);
   henKhoiDongLai.huy(accountId);
   const account = running.get(accountId);
   if (!account) return;

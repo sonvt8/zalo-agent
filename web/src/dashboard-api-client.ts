@@ -668,6 +668,10 @@ export type ManagedAccount = {
   coBotToken: boolean;
   running: boolean;
   hasCredentials: boolean;
+  connection?: {
+    state: "starting" | "online" | "retrying" | "attention" | "off";
+    since?: number; lastOnline?: number; alerts: boolean; alertFailed: boolean;
+  };
 };
 
 export type ToolCatalogItem = {

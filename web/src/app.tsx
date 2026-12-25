@@ -49,6 +49,12 @@ function DashboardShell() {
         setChecked(true);
       })
       .catch(() => navigate("/login"));
+    const timer = setInterval(() => {
+      api.accountsAdmin.list().then(({ items }) => setAccounts(items.map(a => ({
+        id: a.id, label: a.label, enabled: a.enabled, online: a.connection ? a.connection.state === "online" : a.running,
+      })))).catch(() => setAccounts(old => old.map(a => ({ ...a, online: false }))));
+    }, 15000);
+    return () => clearInterval(timer);
   }, [navigate]);
 
   // Kiểm tra bản mới - KHÔNG chặn render (không gate `checked`): có thì hiện nút

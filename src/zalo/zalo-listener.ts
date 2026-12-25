@@ -1,3 +1,4 @@
+import { connections } from "../work-items/connection.js";
 import type { API, FriendEvent } from "zca-js";
 import { createLogger } from "../shared/logger.js";
 import { KeHoachKetNoiLai } from "./reconnect-planner.js";
@@ -67,6 +68,7 @@ export function startListener(
   // backoff và có thể chạm ngưỡng cảnh báo re-login - không đứng yên spam mãi.
   const xuLyDongVaLenLich = (code: number, reason: string): void => {
     const ke = keHoach.danhDauDong(Date.now(), Math.floor(Math.random() * JITTER_MS));
+    connections.set(accountId, ke.nghiNgoPhienChet ? "attention" : "retrying");
     if (ke.nghiNgoPhienChet) {
       // Nối-rồi-rớt-ngay nhiều lần liên tiếp = dấu hiệu phiên bị thu hồi (đổi mật
       // khẩu, đăng xuất từ xa, hết hạn) HOẶC còn một phiên Zalo Web đang tranh kết
@@ -99,6 +101,8 @@ export function startListener(
   }
 
   api.listener.onConnected(() => {
+    if (stopped) return;
+    connections.set(accountId, "online");
     keHoach.danhDauKetNoi(Date.now());
     log.info("Listener đã kết nối");
     // Chạy trong onopen của ws: ném ra là đụng zca-js - bọc lại
@@ -138,9 +142,11 @@ export function startListener(
     xuLyDongVaLenLich(code, reason);
   });
 
+  connections.set(accountId, "starting");
   api.listener.start();
 
   return () => {
+    connections.clear(accountId);
     stopped = true;
     if (reconnectTimer) {
       // Đừng để timer reconnect đang chờ (tối đa ~60s) trì hoãn shutdown/toggle.

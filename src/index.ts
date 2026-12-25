@@ -4,6 +4,7 @@ import { closeHistoryStore } from "./conversation/history-store.js";
 import { startMediaCleanupSchedule } from "./conversation/media-store.js";
 import { batDauWorker as batDauKbIngestWorker } from "./knowledge/kb-ingest-worker.js";
 import { startMcpManager } from "./mcp/mcp-manager.js";
+import { startConnectionAlerts } from "./work-items/connection.js";
 import { startWorkScheduler } from "./work-items/scheduler.js";
 import { startScheduler, stopScheduler } from "./scheduler/scheduler-loop.js";
 import { startDashboardServer, stopDashboardServer } from "./server/dashboard-server.js";
@@ -40,6 +41,7 @@ let shuttingDown = false;
 // đó (tín hiệu tắt tới cực sớm) thì vẫn có hàm hợp lệ để gọi thay vì đọc phải
 // `undefined`.
 let stopKbIngestWorker: () => void = () => {};
+const stopAlerts = startConnectionAlerts();
 let stopWorkScheduler: () => void = () => {};
 let stopFriendSweep: () => void = () => {};
 let stopMcpManager: () => void = () => {};
@@ -48,6 +50,7 @@ function shutdown(signal: string): void {
   if (shuttingDown) return;
   shuttingDown = true;
   logger.info({ signal }, "Đang tắt zalo-agent...");
+  stopAlerts();
   stopWorkScheduler();
   stopScheduler();
   stopFriendSweep();

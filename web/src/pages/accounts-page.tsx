@@ -26,6 +26,11 @@ export function AccountsPage() {
 
   useEffect(() => {
     reload().catch(() => setNotice({ tone: "red", text: "Không tải được danh sách" }));
+    const timer = setInterval(() => {
+      api.accountsAdmin.list().then(a => setAccounts(a.items))
+        .catch(() => setNotice({ tone: "amber", text: "Không cập nhật được kết nối. Kiểm tra máy chủ." }));
+    }, 10000);
+    return () => clearInterval(timer);
   }, [reload]);
 
   async function toggleEnabled(acc: ManagedAccount) {
@@ -38,7 +43,7 @@ export function AccountsPage() {
   async function remove(acc: ManagedAccount) {
     const ok = await confirm({
       title: `Xóa account "${acc.label}"?`,
-      message: "Credentials đăng nhập Zalo sẽ bị xóa, lịch sử hội thoại vẫn giữ lại.",
+      message: "Phiên đăng nhập Zalo và toàn bộ dữ liệu công việc của tài khoản sẽ bị xóa. Lịch sử hội thoại vẫn giữ lại.",
     });
     if (!ok) return;
     setNotice(null);
@@ -96,7 +101,15 @@ export function AccountsPage() {
                       {acc.workGroupIds.length ? `${acc.workGroupIds.length} nhóm công việc` : "Chưa chọn nhóm"}
                     </Badge>
                   )}
-                  {acc.running ? (
+                  {acc.connection ? (
+                    <Badge tone={!acc.enabled ? "gray" : acc.connection.state === "online" ? "green" :
+                      acc.connection.state === "attention" ? "red" : "amber"}>
+                      {!acc.enabled ? "Đang tắt" : {
+                        starting: "Đang kết nối", online: "Đã kết nối Zalo", retrying: "Đang kết nối lại",
+                        attention: "Cần kiểm tra phiên", off: "Chưa kết nối",
+                      }[acc.connection.state]}
+                    </Badge>
+                  ) : acc.running ? (
                     <Badge tone="green">Đang chạy</Badge>
                   ) : acc.loai === "bot" ? (
                     acc.coBotToken ? (
@@ -112,6 +125,13 @@ export function AccountsPage() {
                 </div>
                 <div className="mt-0.5 text-[12px] text-ink-soft">
                   {acc.id} · não: {agent ? `${agent.icon} ${agent.name}` : acc.agentId}
+                  {acc.connection && <div className="mt-1">
+                    {acc.hasCredentials ? "Đã lưu phiên QR" : "Chưa lưu phiên QR"} · Telegram {acc.connection.alerts ? "đã cấu hình" : "tắt"}
+                    {acc.connection.lastOnline && <> · Kết nối gần nhất {new Date(acc.connection.lastOnline).toLocaleString("vi-VN", { timeZone: "Asia/Ho_Chi_Minh" })} (VN)</>}
+                    {acc.connection.alertFailed && <p className="text-red-600">Gửi cảnh báo Telegram thất bại.</p>}
+                    {acc.enabled && acc.connection.state === "attention" &&
+                      <p role="alert" className="text-red-600">Kiểm tra mạng và đóng Zalo Web cùng tài khoản. Nếu phiên đã hết hạn, quét lại Login QR.</p>}
+                  </div>}
                 </div>
               </div>
 

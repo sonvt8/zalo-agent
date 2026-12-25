@@ -20,9 +20,10 @@ const at = (hours: number) => new Date(base + hours * 3600000);
 const tick = (hours: number) => workTick(() => at(hours));
 const sent: { msg: string; mentions?: Mention[] }[] = [];
 let response = "ok";
+let connected: () => void;
 const api = {
   getOwnId: () => "99",
-  listener: { on() {}, onConnected() {}, onError() {}, onClosed() {}, start() {}, stop() {} },
+  listener: { on() {}, onConnected(fn: () => void) { connected = fn; }, onError() {}, onClosed() {}, start() { connected(); }, stop() {} },
   async sendMessage(data: typeof sent[number], group: string, type: number) {
     assert.equal(group, "101");
     assert.equal(type, ThreadType.Group);

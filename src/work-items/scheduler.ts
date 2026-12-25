@@ -11,6 +11,7 @@ import { getRunningAccountKenh } from "../zalo/account-manager.js";
 import { laLoiMayChuTuChoi } from "../zalo/send-reply-in-parts.js";
 import { code, localTime, ZONE } from "./commands.js";
 import { allowsDestination } from "./group-scope.js";
+import { connections } from "./connection.js";
 import { waiting } from "./reminders.js";
 import { report, shortText } from "./reports.js";
 import type { Scope } from "./store.js";
@@ -73,7 +74,7 @@ function usable(b: Batch, now: Date) {
     mark(rows, "disabled", now);
     return [];
   }
-  if (!checkAccountAndThreadReady(b.accountId, b.groupId, ThreadType.Group).ok) {
+  if (connections.status(b.accountId).state !== "online" || !checkAccountAndThreadReady(b.accountId, b.groupId, ThreadType.Group).ok) {
     mark(rows, "offline", now);
     return [];
   }

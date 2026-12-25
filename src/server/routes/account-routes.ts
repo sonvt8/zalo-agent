@@ -1,5 +1,6 @@
 import fs from "node:fs";
 import path from "node:path";
+import { connections } from "../../work-items/connection.js";
 import { groupId, groupIds } from "../../work-items/group-scope.js";
 import { Hono } from "hono";
 import { z } from "zod";
@@ -75,6 +76,7 @@ const patchSchema = z.object({
 const withStatus = (a: ReturnType<typeof listAccounts>[number]) => ({
   ...a,
   running: isAccountRunning(a.id),
+  connection: a.loai === "ca_nhan" ? connections.status(a.id) : undefined,
   hasCredentials: hasCredentials(a.id),
 });
 

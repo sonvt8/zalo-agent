@@ -4,6 +4,7 @@ import { botTimeZone } from "../../config/runtime-tuning-settings.js";
 import { getDailyUsage } from "../../conversation/usage-store.js";
 import { startOfDayUtc, todayKey } from "../../shared/zone-time.js";
 import { getRunningAccounts } from "../../zalo/account-manager.js";
+import { connections } from "../../work-items/connection.js";
 import { getAccountStats, getSystemInfo } from "../overview-stats.js";
 
 const MOT_NGAY_MS = 24 * 60 * 60 * 1000;
@@ -34,7 +35,7 @@ export const overviewRoutes = new Hono().get("/", (c) => {
     id: a.id,
     label: a.label,
     enabled: a.enabled,
-    online: runningById.has(a.id),
+    online: runningById.has(a.id) && (a.loai === "bot" || connections.status(a.id).state === "online"),
   }));
 
   const soNgay = soNgayTu(c.req.query("days"));

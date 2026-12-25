@@ -33,7 +33,11 @@ export function OverviewPage() {
   const [soNgay, setSoNgay] = useState(7);
 
   useEffect(() => {
-    api.overview(soNgay).then(setData).catch(() => setData(null));
+    let live = true;
+    const refresh = () => api.overview(soNgay).then(d => { if (live) setData(d); }).catch(() => { if (live) setData(null); });
+    void refresh();
+    const timer = setInterval(refresh, 30000);
+    return () => { live = false; clearInterval(timer); };
   }, [soNgay]);
 
   if (!data) return <p className="text-ink-soft">Đang tải...</p>;
