@@ -11,7 +11,7 @@
 3. Dùng dữ liệu thử, build bằng `docker compose -f compose.dev.yaml up -d --build --wait bot`. Xác nhận dashboard mở, health thành công, khách chưa đăng nhập nhận 401 tại `/api/accounts`, đăng nhập được và cấu hình còn sau khi tạo lại container.
 4. Kiểm tra thay đổi hành vi sau khi nhập upstream, đặc biệt nhận tin, phân quyền, trích dẫn, thời gian và trần nhắc. Giữ dữ liệu production tách biệt.
 
-## Ma trận kiểm thử nghiệp vụ cần bổ sung
+## Ma trận kiểm thử nghiệp vụ
 
 | Ca | Thực hiện | Điều kiện đạt |
 |---|---|---|
@@ -28,9 +28,41 @@
 | A11 | Kiểm tra dashboard, API đăng nhập, dữ liệu hiển thị và log. Thử người dùng thiếu quyền | API chặn phía máy chủ. Không hiển thị khóa, cookie hoặc dữ liệu nhóm khác. Nhật ký đủ truy lại thay đổi |
 | A12 | Di trú DB có dữ liệu mẫu, khôi phục trên volume khác, kiểm tra bản trước và khởi động lại nhiều lần | Không mất việc hoặc nhân bản lịch. Có thể quay lại theo hướng dẫn đã chạy thử. Không bật đồng thời hai listener |
 
+## Bằng chứng ngày 25/12/2026
+
+Ứng viên phát triển `0719430`, Node 24 trong Docker Desktop. Dữ liệu mẫu, Zalo và phản hồi AI giả lập. Kết quả này chưa chứng minh khả năng giao tin đến điện thoại, độ ổn định phiên Zalo hay chất lượng model thực tế.
+
+| Ca | Bằng chứng | Kết quả |
+|---|---|---|
+| A01 | [group-scope.test.ts](../../src/work-items/group-scope.test.ts) | Chặn tin ngoài phạm vi trước ghi DB, chặn lịch và hàng đợi khi mất quyền. Không chạy agent đa dụng theo lịch trên hồ sơ công việc |
+| A02–A06 | [workflow.test.ts](../../src/work-items/workflow.test.ts) | UID trùng tên, phân quyền, phát lại trực tiếp và lấy bù, trích dẫn, hết hạn bản nháp, AI lỗi hoặc sai dữ liệu, nộp riêng, trả lại và duyệt đều đạt |
+| A07–A10 | [scheduler.test.ts](../../src/work-items/scheduler.test.ts) và workflow | Đổi hạn trong lúc chờ gửi, nhắc từng mốc, UID và vị trí mention sau emoji, báo cáo trùng mốc nhắc, nhiều nhóm, mất kết nối, gửi không rõ kết quả, trần và báo cáo tuần đều đạt |
+| A11 | API trong workflow và container chạy trên loopback | Đăng nhập được, trang `/work` trả 200, API khách trả 401, ngoài danh sách trả 403. Chrome chạy với phản hồi API giả ở chiều rộng 390 và 1.366 px. Kiểm tra lọc, mở chi tiết, lịch sử, mốc nhắc, đổi nhóm, trạng thái trống và không tràn ngang đều đạt |
+| A12 | [rehearse-restore.mjs](../../ops/assistant/rehearse-restore.mjs) và rollback SQLite trong workflow | Image cũ `a50cb40824eb` và ứng viên `c4d5b1b94a39`. Hai volume tạm không nối mạng. Kiểm tra toàn vẹn, 1 việc, 2 người, 6 mốc, 1 trạng thái chưa rõ qua các lần khởi động. Chép và kiểm tra lần đầu 1.456 ms. Toàn bài 5.551 ms |
+
+Chạy riêng nghiệp vụ và kiểm tra kiểu dữ liệu bằng lệnh dưới đây, sau khi đã build dịch vụ check.
+
+```sh
+docker compose -f compose.dev.yaml run --rm check sh -c "pnpm typecheck && node --import tsx --test src/work-items/*.test.ts"
+```
+
+Kết quả 25/25 đạt. Lượt đầy đủ `docker compose -f compose.dev.yaml run --rm --build check` có 3.755 ca, 3.745 đạt, 0 lỗi. Stage check thiếu 1 ảnh HEIC và công cụ cho 9 ca yt-dlp. Đã chạy lại hai tệp test bên dưới trên image ứng dụng, tắt mạng, với ảnh HEIC một màu tự tạo 2.000 × 1.200 px. Cả 15 ca đạt, gồm 10 ca đã bỏ qua và 5 ca đã chạy trong bộ đầy đủ. Không cộng trùng. Không còn ca bỏ qua chưa kiểm tra trên ứng viên này.
+
+Để lặp kiểm tra bổ sung trong PowerShell, đặt `$heic` bằng đường dẫn tuyệt đối tới một mẫu HEIC giả. Không sử dụng ảnh cá nhân.
+
+```powershell
+$img = 'images/chuan-hoa-anh-tien-trinh-con.test.ts'
+$vid = 'video/chon-format-video.test.ts'
+docker run --rm --network none --read-only --tmpfs /tmp -e ANH_HEIC_THU=/sample.heic `
+  --mount "type=bind,source=$heic,target=/sample.heic,readonly" `
+  --mount "type=bind,source=$PWD/src/$img,target=/app/dist/src/$img,readonly" `
+  --mount "type=bind,source=$PWD/src/$vid,target=/app/dist/src/$vid,readonly" `
+  zalo-assistant-dev:local node --test "dist/src/$img" "dist/src/$vid"
+```
+
 ## Thử nghiệm Zalo thật
 
-Chỉ thực hiện khi đã xác định tài khoản thử, nhóm và người nhận đồng ý nhận tin. Giữ nhóm ngoài phạm vi ở trạng thái chưa bật. Tách bước này khỏi suite tự động.
+Dùng [phiếu P03](PILOT.md). Chỉ thực hiện khi đã xác định tài khoản thử, nhóm và người nhận đồng ý nhận tin. Giữ nhóm ngoài phạm vi ở trạng thái chưa bật. Tách bước này khỏi suite tự động.
 
 - **Z01** — đăng nhập tài khoản thử bằng QR, đưa bot vào nhóm thử. Xác nhận chỉ @mention đúng mới kích hoạt. Kiểm tra UID khi đồng thời chọn hai người và bấm trả lời một tin.
 - **Z02** — tạo, nhận, báo vướng, nộp, duyệt một việc thử. Đặt mốc ngắn có kiểm soát, xác nhận thông báo mention thật trên điện thoại. Đóng trước hạn và kiểm tra không bị nhắc tiếp.

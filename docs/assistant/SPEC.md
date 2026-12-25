@@ -2,42 +2,54 @@
 
 [Checklist](CHECKLIST.md) · [Ca nghiệm thu](ACCEPTANCE.md) · [Vận hành](OPERATIONS.md)
 
-**Phạm vi được chấp thuận** gồm tài khoản Zalo cá nhân chuyên dụng qua `zca-js`, gọi bot bằng mention, giao trực tiếp hoặc ghi nhận một mốc qua tin được trả lời, cập nhật tiến độ, nhắc đúng người và báo cáo. Phát triển trên máy cá nhân bằng Docker Compose, lên VPS sau kiểm định. Các lệnh dưới đây là đặc tả cần triển khai. Đối chiếu tiến độ thực tế trong checklist.
+**Phạm vi được chấp thuận** gồm tài khoản Zalo cá nhân chuyên dụng qua `zca-js`, gọi bot bằng mention, giao trực tiếp hoặc ghi nhận một mốc qua tin được trả lời, cập nhật tiến độ, nhắc đúng người và báo cáo. Phát triển trên máy cá nhân bằng Docker Compose, lên VPS sau kiểm định. Các lệnh dưới đây đã được kiểm thử bằng dữ liệu giả. Trạng thái kiểm định tài khoản thật và VPS nằm trong checklist.
 
-## Đối thoại dự kiến
+## Cú pháp dùng trong nhóm
 
 Các tên và mã dưới đây là dữ liệu giả. Chọn người từ danh sách mention Zalo để có UID. Hiển thị hạn theo giờ Việt Nam.
 
 | Thao tác | Ví dụ tin nhắn | Kết quả mong đợi |
 |---|---|---|
 | Giao trực tiếp | `@Bot giao @An @Bình \| Tổng hợp doanh thu \| 30/12/2026 17:00 \| Excel và phân tích` | Tạo một mã, hai người nhận, hạn và đầu ra. Phản hồi tóm tắt kèm lịch nhắc |
-| Ghi mốc từ hội thoại | Trả lời tin “Hoàn thiện phụ lục” bằng `@Bot theo dõi @Hương \| 29/12 15h \| Bản đã ký` | Liên kết tin gốc cùng nhóm, người theo dõi và hạn. Nếu thiếu nội dung đáng tin cậy, hỏi lại |
+| Ghi mốc từ hội thoại | Trả lời tin “Hoàn thiện phụ lục” bằng `@Bot theo dõi @Hương \| 29/12/2026 15h \| Bản đã ký` | Trả bản nháp. Chính người gửi lệnh dùng `@Bot xác nhận 1a2b3c4d` với mã bot vừa cấp trong 10 phút |
 | Tiếp nhận | `@Bot nhận #001` | Xác nhận phần việc của chính người gửi |
 | Cập nhật | `@Bot tiến độ #001 70%` | Lưu tỷ lệ trong khoảng 0–100 và người cập nhật |
 | Trở ngại | `@Bot vướng #001 thiếu số liệu` | Ghi lý do và hiển thị khi tổng hợp |
-| Đề nghị đổi hạn | `@Bot gia hạn #001 31/12 17h` | Tạo đề nghị. Người có quyền duyệt mới thay đổi hạn và lịch nhắc |
+| Đề nghị đổi hạn | `@Bot gia hạn #001 31/12/2026 17h` | Tạo một đề nghị cho cả việc. Người giao gửi `@Bot duyệt hạn #001` hoặc `@Bot từ chối hạn #001` |
 | Nộp kết quả | `@Bot xong #001` kèm kết quả, liên kết hoặc trả lời tin chứa minh chứng | Ghi nhận kết quả của người gửi. Hỏi bổ sung nếu thiếu đầu ra bắt buộc |
-| Nghiệm thu | `@Bot duyệt #001` | Người giao hoặc quản lý có quyền duyệt kết quả, ghi nhật ký và đóng việc đủ điều kiện |
+| Nghiệm thu | `@Bot duyệt #001` | Chỉ người giao được duyệt sau khi tất cả đã nộp |
+| Trả lại hoặc hủy | `@Bot trả lại #001 bổ sung phụ lục` hoặc `@Bot hủy #001` | Người giao yêu cầu tất cả nộp lại khi đang chờ duyệt, hoặc hủy việc chưa đóng |
+| Xem chi tiết | `@Bot chi tiết #001` | Người giao hoặc người nhận xem từng phần, kết quả và đề nghị đổi hạn trong nhóm |
 | Tra cứu | `@Bot việc của tôi`, `@Bot quá hạn`, `@Bot báo cáo tuần` | Trả về dữ liệu theo quyền và phạm vi nhóm hiện tại |
-| Chủ động | Nhắc trước hạn, đúng hạn, quá hạn và tổng hợp buổi sáng | Chỉ tag người còn việc. Gom nhiều việc cùng đợt, ghi kết quả gửi và phát hiện lỗi |
+| Chủ động | Nhắc trước 24 giờ, 2 giờ, đúng hạn và tổng hợp lúc 08:00 có việc quá hạn | Chỉ tag người còn việc. Gom nhiều việc cùng đợt, ghi kết quả gửi và phát hiện lỗi |
 
-Mã đầy đủ ví dụ `#CV-001`, dạng rút gọn `#001` chỉ phân giải trong đúng tài khoản và nhóm. Tin nhắn thường hoặc chữ “@Bot” tự gõ thiếu metadata không kích hoạt lệnh. Loại UID bot ra khỏi người nhận, khử trùng UID, không đoán theo tên. Tin gốc dùng làm dữ liệu tham khảo, không thực thi câu lệnh nằm trong trích dẫn. Thiếu năm hoặc thời gian mơ hồ thì hiển thị ngày giờ đầy đủ để xác nhận. Không tự dời một mốc đã qua sang năm sau.
+Mã đầy đủ ví dụ `#CV-001`, dạng rút gọn `#001` chỉ phân giải trong đúng tài khoản và nhóm. Tin nhắn thường hoặc chữ “@Bot” tự gõ thiếu metadata không kích hoạt lệnh. Loại UID bot ra khỏi người nhận, khử trùng UID, không đoán theo tên. Tin gốc dùng làm dữ liệu tham khảo, không thực thi câu lệnh nằm trong trích dẫn. Nếu thiếu năm, gửi lại lệnh ghi đủ ngày/tháng/năm và giờ. Nếu thời gian mơ hồ hoặc không hợp lệ, bot yêu cầu nhập lại. Không tự dời một mốc đã qua sang năm sau.
 
-## Quyết định nghiệp vụ và các điểm cần chốt
+## Quyết định nghiệp vụ
 
 | Mã | Quy tắc | Trạng thái |
 |---|---|---|
 | D1 | Mỗi người có tiến độ và kết quả riêng. Đủ kết quả mới chờ duyệt chung | Đã chốt 25/12/2026 |
 | D2 | Mọi thành viên được phép có thể giao. Chỉ người giao duyệt việc mình giao. Người nhận chỉ cập nhật phần mình | Đã chốt 25/12/2026 |
-| D3 | Nhắc trước 24h, trước 2h và khi đến hạn. Báo cáo lúc 08:00 giờ Việt Nam | Giờ làm việc, ngày nghỉ, tần suất quá hạn, nơi nhận và mức ưu tiên |
-| D4 | Chỉ ghi nhận lệnh được gọi cùng phần tin gốc cần thiết. Nghe thụ động tắt | Thời gian giữ dữ liệu, loại bằng chứng, quyền gửi dữ liệu tới nhà cung cấp AI |
+| D3 | Nhắc trước 24 giờ, 2 giờ và đúng hạn. Báo cáo trong từng nhóm lúc 08:00 hằng ngày theo giờ Việt Nam, bao gồm việc quá hạn | Đã chốt 25/12/2026 |
+| D4 | Cho phép AI xử lý lệnh mơ hồ và trích dẫn liên quan. Luôn tắt lưu hội thoại thụ động trong chế độ công việc | Đã chốt 25/12/2026 |
+
+## Cách áp dụng trong bản thử
+
+- Chọn bot ở đầu tin và chọn từng người nhận bằng chức năng mention của Zalo. Giới hạn 50 người. Nếu bật danh sách UID cho phép, cả người ra lệnh và từng người nhận phải có trong danh sách. Một lệnh cho một tin. Dùng `@Bot trợ giúp` để xem cú pháp.
+- Việc theo dõi và đề xuất của AI cần xác nhận một lần trong đúng nhóm, tài khoản và người gửi. Gửi lại lệnh nếu mã hết hạn. Chỉ dùng chữ hoặc liên kết cho đầu ra và minh chứng. Có thể trả lời một tin chứa chữ hoặc liên kết bằng `@Bot xong #001`. Không tải tệp hay kiểm định nội dung tệp. Tên hiển thị, tác giả và mã tin trích dẫn do máy khách cung cấp không chứng minh nguồn gốc. Bỏ trích dẫn có ID nhóm mâu thuẫn. Nếu không có ID nhóm trong trích dẫn, chỉ lưu tham chiếu do người giao xác nhận, không tra lịch sử nhóm khác.
+- Ví dụ câu tự do là `@Bot nhờ @An rà soát hợp đồng trước 30/12/2026 17h, gửi bản PDF`. Chỉ thử AI cho câu chưa đúng mẫu, không có dấu `|`, có người nhận thật và một hạn đầy đủ, rõ ràng. Gỡ tên trong các mention của lệnh trước khi gửi. Chỉ gửi chữ của lệnh và trích dẫn kèm theo, không gửi thông tin định danh từ metadata, ảnh, lịch sử hay danh bạ. Nội dung chữ vẫn có thể chứa thông tin nhạy cảm. Chọn nhà cung cấp được phép. Chỉ nhận tên việc và kết quả là đoạn trích có trong nguồn. Thiếu model, đầu ra sai hoặc hết thời gian chờ 20 giây thì hướng dẫn dùng cú pháp chuẩn.
+- Nộp kết quả mới được tính là đã nộp. Cập nhật 100% chưa đủ. Tạm áp dụng trả lại cho **tất cả người nhận** và lưu lần nộp trước trong lịch sử. Mỗi việc có tối đa một đề nghị gia hạn đang chờ. Duyệt hạn và duyệt kết quả dùng hai lệnh riêng. Khi hủy hoặc nộp đủ thì xóa đề nghị đang chờ.
+- Báo cáo gửi ngay tại nhóm. Thành viên có quyền dùng bot đều xem được tổng hợp nhóm. Việc của tôi gồm việc đang mở hoặc chờ duyệt mà mình là người nhận. Quá hạn gồm việc chưa nộp đủ và đã qua hạn. Bản tin 08:00 gồm tất cả việc đang mở và chờ duyệt, ưu tiên các việc quá hạn. Báo cáo tuần xét từ thứ Hai đến hết Chủ nhật, gồm việc chưa đóng đến hạn trong tuần và việc được duyệt hoặc hủy trong tuần. Mỗi mã tính một lần. Nếu quá dài, bot ghi số việc còn lại và hướng dẫn xem dashboard.
+- Lệnh, bản nháp và phản hồi đều được gửi trong nhóm. Người khác trong nhóm có thể đọc nội dung dù không có quyền ra lệnh. Không giao việc riêng tư bằng chức năng này. Dashboard quản trị có quyền xem những nhóm đang được chọn. Các thao tác nghiệp vụ chỉ nhận qua Zalo.
+- Nhắc theo mốc còn ở tương lai khi tạo việc, gia hạn hoặc trả lại. Ngừng nhắc cho từng người đã nộp. Khi quá hạn, báo cáo mỗi sáng thay cho nhắc lặp. Chấp nhận trễ dưới 60 phút khi chờ kết nối hoặc chờ gửi, sau đó bỏ mốc cũ. Đây là mặc định vận hành cho bản thử. Xem [cách đối soát](OPERATIONS.md).
 
 ## Quy tắc dữ liệu và tích hợp
 
 - Xác thực nhóm được bật, người gửi, quyền theo hành động và ID người được nhắc. Không coi tên hiển thị là định danh. Tách từng lệnh theo ID tin trước khi gộp hội thoại AI. Chống tạo trùng khi Zalo phát lại tin sau mất mạng.
 - Ưu tiên parser cố định. Nếu dùng AI, chỉ lấy bản nháp có cấu trúc. Máy chủ kiểm tra người, hạn, quyền và dữ liệu trước khi ghi. Xác nhận thành công sau khi giao dịch DB đã hoàn tất. Lệnh chuẩn cần hoạt động khi AI không khả dụng.
-- Mô hình đề xuất gồm việc, người được giao, kết quả, yêu cầu gia hạn, sự kiện thay đổi và hàng chờ nhắc. Lưu UID dưới dạng chuỗi, hạn UTC, hiển thị theo `Asia/Ho_Chi_Minh`. Mọi truy vấn theo tài khoản và nhóm. Khóa tạo duy nhất theo tài khoản, nhóm, ID tin gốc của **lệnh**. ID tin được trích dẫn là tham chiếu riêng.
-- Trạng thái cơ bản gồm chờ tiếp nhận, đang làm, vướng, chờ duyệt, hoàn thành và đã hủy. Tính quá hạn từ hạn và trạng thái mở. Khi trả lại, giữ lịch sử lần nộp trước. Đề nghị gia hạn có mã riêng để tránh nhầm với duyệt kết quả.
+- SQLite lưu việc, người được giao, kết quả, yêu cầu gia hạn, sự kiện thay đổi và hàng chờ nhắc. Lưu UID dưới dạng chuỗi, hạn UTC, hiển thị theo `Asia/Ho_Chi_Minh`. Mọi truy vấn theo tài khoản và nhóm. Khóa tạo duy nhất theo tài khoản, nhóm, ID tin gốc của **lệnh**. ID tin được trích dẫn là tham chiếu riêng.
+- Trạng thái cơ bản gồm chờ tiếp nhận, đang làm, vướng, chờ duyệt, hoàn thành và đã hủy. Tính quá hạn từ hạn và trạng thái mở. Khi trả lại, giữ lịch sử lần nộp trước. Đề nghị gia hạn lưu trên việc và được duyệt bằng lệnh riêng.
 - Trước khi gửi, đọc lại trạng thái và phiên bản hạn. Hủy nhắc cũ khi đổi hạn hoặc đóng việc. Khóa gửi theo việc, phiên bản hạn, mốc và người nhận. Không tự gửi lại khi chưa biết Zalo đã nhận hay chưa. Không nâng trần để che lỗi. Báo cáo dựa trên DB, có danh sách từng việc để đối chiếu.
 
 ## Điểm nối với mã nguồn hiện có
@@ -45,8 +57,8 @@ Mã đầy đủ ví dụ `#CV-001`, dạng rút gọn `#001` chỉ phân giải
 | Phần đang có | Điều cần giữ hoặc mở rộng |
 |---|---|
 | [Bộ đọc tin](../../src/zalo/zalo-message-parser.ts) và [trích dẫn](../../src/zalo/zalo-reply-quote-in.ts) | `mentionsMe`, `rawData.mentions`, `trichDan` có thể dùng cho lệnh mới. Khi tắt lưu thụ động có thể thiếu bản gốc trong DB |
-| [Router](../../src/zalo/incoming-message-router.ts) và [bộ lọc](../../src/middleware/allowlist-filter.ts) | Thêm kiểm tra nhóm sớm trước khi lưu nội dung, xử lý lệnh sau khi xác thực và trước hàng đợi AI. Kiểm tra cả [đường lấy tin lỡ](../../src/zalo/offline-replay/) |
-| [SQLite](../../src/conversation/database.ts) | Tách bảng nghiệp vụ và migration sang module riêng. Lịch `scheduled_jobs` chỉ quản lý lịch thực thi |
+| [Router](../../src/zalo/incoming-message-router.ts) và [bộ lọc](../../src/middleware/allowlist-filter.ts) | Kiểm tra nhóm trước khi lưu nội dung, xử lý lệnh sau khi xác thực và trước hàng đợi AI. Áp dụng cho cả [đường lấy tin lỡ](../../src/zalo/offline-replay/) |
+| [SQLite](../../src/conversation/database.ts) | Bảng nghiệp vụ và migration ở [schema.ts](../../src/work-items/schema.ts). Lịch `scheduled_jobs` chỉ quản lý lịch thực thi |
 | [Lệnh lịch](../../src/agent/tools/schedule-task-actions.ts) | Sửa/hủy lịch hiện ràng buộc theo cuộc trò chuyện. Không dùng thay quyền người giao việc |
-| [Công cụ tag](../../src/agent/tools/tool-catalog-action.ts) và [đường gửi lịch](../../src/scheduler/scheduled-job-send.ts) | Lượt theo lịch tắt `tag_member`. Bổ sung gửi mention có cấu trúc qua đường kiểm soát và đếm tin. Mặc định 20 lịch bật và 10 tin chủ động/ngày mỗi cuộc trò chuyện |
-| [Máy chủ dashboard](../../src/server/dashboard-server.ts) và [giao diện](../../web/src/) | Bổ sung API và màn hình công việc theo quyền. Không lấy quyền thao tác từ nội dung do AI tạo |
+| [Công cụ tag](../../src/agent/tools/tool-catalog-action.ts) và [đường gửi lịch](../../src/scheduler/scheduled-job-send.ts) | Lượt theo lịch tắt `tag_member`. [Lịch công việc](../../src/work-items/scheduler.ts) gửi mention có cấu trúc qua hàng đợi và bộ đếm chung. Mặc định 20 lịch bật và 10 tin chủ động/ngày mỗi cuộc trò chuyện |
+| [Máy chủ dashboard](../../src/server/dashboard-server.ts) và [giao diện](../../web/src/) | [API](../../src/work-items/dashboard.ts) và [màn hình Công việc](../../web/src/pages/work-page.tsx) chỉ đọc, cần đăng nhập quản trị |

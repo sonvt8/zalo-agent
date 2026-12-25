@@ -1,6 +1,6 @@
 # Tiến độ trợ lý công việc Zalo
 
-**Cập nhật 25/12/2026 · Đã dựng môi trường phát triển · Chưa nghiệm thu sản phẩm**
+**Cập nhật 25/12/2026 · Đã kiểm thử giả lập W01–W10 · Chờ thử Zalo thật**
 
 [Hướng dẫn cho AI](../../AGENTS.md) · [Nghiệp vụ](SPEC.md) · [Git và cập nhật](UPSTREAM.md) · [Docker và VPS](OPERATIONS.md) · [Ma trận kiểm thử](ACCEPTANCE.md)
 
@@ -10,11 +10,11 @@
 |---|---|
 | Nhánh tiếp tục | `develop`. Xem `git status -sb` và `git log -5 --oneline` để lấy SHA hiện hành |
 | Nguồn tác giả đã nhập | [1c674e1 ngày 15/12/2026](https://github.com/vuhai0912/zalo-agent/commit/1c674e14fda7748fef7e5662f5c1c84d406619d3) |
-| Đang làm | Đã có phạm vi nhóm W01. D1 và D2 đã chốt trong SPEC |
-| Bắt đầu tiếp | **W02** quyền theo người giao và người nhận trong từng nhóm. Kiểm tra A02 |
-| Có thể làm bằng dữ liệu giả | W02, phần parser của W03 và mô hình dữ liệu sơ bộ. Chưa cần đăng nhập Zalo |
-| Phụ thuộc bên ngoài | Chốt D3–D4 cho các quy tắc liên quan. Đăng nhập QR và cấu hình nhà cung cấp AI khi thử thật. VPS chờ kiểm định |
-| Cảnh báo | `schedule_task` hiện là lịch gửi, chưa quản lý việc. Các lệnh mới chưa hoạt động. Đã giới hạn nhóm trên hồ sơ thử, chưa tự động tag theo lịch |
+| Mã đã kiểm tra | Codex · `0719430` trên `feature/w02-work-items`, tích hợp vào `develop`. W01–W10, P01–P02 ở môi trường phát triển. D1–D4 trong SPEC |
+| Bắt đầu tiếp | **P03** theo [phiếu thử Zalo](PILOT.md). Đối chiếu SHA code và trạng thái hồ sơ trước thử. Ghi riêng kết quả Z01–Z03 |
+| Hồ sơ thử tại máy khởi tạo | Container healthy, pilot tắt, chưa có phiên, danh sách người và nhóm rỗng, tắt lưu thụ động. Chưa chạy model thật |
+| Phụ thuộc bên ngoài | Tài khoản bot chuyên dụng và chủ tài khoản quét QR. Nhóm thử, người nhận đồng ý và thời gian giám sát. Cấu hình AI đã được phép nếu muốn thử câu tự do |
+| Cảnh báo | Chưa gửi tin Zalo thật, chưa kiểm định VPS. Không mở rộng nhóm hoặc phát hành từ nhánh phát triển. Trước dữ liệu thật cần thống nhất thời hạn lưu và quyền quản trị |
 
 ## F — Nền tảng
 
@@ -25,25 +25,25 @@
 - [x] **F05** Cố định đồng hồ dữ liệu mẫu cho test trích dẫn. Chạy typecheck và bộ test trong container tách biệt. Xem nhật ký bên dưới.
 - [x] **F06** Đưa vào kho hướng dẫn AI, đặc tả, vận hành, quy trình nhận cập nhật, checklist và tiêu chí kiểm định.
 
-## W — Nghiệp vụ cần xây dựng
+## W — Nghiệp vụ trên nhánh phát triển
 
 Đánh dấu sau khi có test và bằng chứng trên nhánh tích hợp. Đặt nhánh đang làm, tên người hoặc AI thực hiện, phần còn vướng và bước tiếp theo ở mục bàn giao trên cùng.
 
 - [x] **W01** Giới hạn theo tài khoản và nhóm được bật. Kiểm tra mention thật, bỏ lệnh ngoài nhóm, xử lý trước khi lưu nội dung, cả đường phát lại. A01.
-- [ ] **W02** Phân quyền theo UID người giao và người nhận của từng việc trong nhóm. A02, A11.
-- [ ] **W03** Phân tích cú pháp giao, nhiều người nhận, hạn giờ Việt Nam, đầu ra, hỏi lại khi mơ hồ. A03, A05.
-- [ ] **W04** Tạo bảng và migration SQLite, mã việc theo nhóm, chống trùng, giao dịch và nhật ký. Cần W01, D1. A02, A03, A12.
-- [ ] **W05** Nối lệnh giao và theo dõi vào router. Trích dẫn an toàn khi tắt nghe thụ động, xác nhận và hỏi lại. Cần W01–W04, D4. A03–A05.
-- [ ] **W06** Nhận việc, tiến độ, báo vướng, nộp kết quả, duyệt, trả lại, gia hạn, hủy. Cần W05, D1–D2. A06–A07.
-- [ ] **W07** Nhắc việc theo trạng thái, tag đúng UID qua đường gửi có giới hạn, gom tin, chống trùng, xử lý mất mạng. Cần W06, D3. A08–A09.
-- [ ] **W08** Việc cá nhân, việc quá hạn, báo cáo tuần, báo cáo định kỳ theo phạm vi. Cần W06–W07, D3. A10.
-- [ ] **W09** API và giao diện quản lý việc, bộ lọc, lịch sử thao tác, bảo vệ dữ liệu. Cần W02, W06, D4. A11.
-- [ ] **W10** Diễn giải câu tự nhiên nếu cần, xác nhận trước thao tác mơ hồ, chạy được lệnh chuẩn khi AI lỗi. Cần W05 và D4. A04–A05.
+- [x] **W02** Phân quyền theo UID người giao và người nhận của từng việc trong nhóm. A02, A11.
+- [x] **W03** Phân tích cú pháp giao, nhiều người nhận, hạn giờ Việt Nam, đầu ra, hỏi lại khi mơ hồ. A03, A05.
+- [x] **W04** Tạo bảng và migration SQLite, mã việc theo nhóm, chống trùng, giao dịch và nhật ký. Cần W01, D1. A02, A03, A12.
+- [x] **W05** Nối lệnh giao và theo dõi vào router. Trích dẫn an toàn khi tắt nghe thụ động, xác nhận và hỏi lại. Cần W01–W04, D4. A03–A05.
+- [x] **W06** Nhận việc, tiến độ, báo vướng, nộp kết quả, duyệt, trả lại, gia hạn, hủy. Cần W05, D1–D2. A06–A07.
+- [x] **W07** Nhắc việc theo trạng thái, tag đúng UID qua đường gửi có giới hạn, gom tin, chống trùng, xử lý mất mạng. Cần W06, D3. A08–A09.
+- [x] **W08** Việc cá nhân, việc quá hạn, báo cáo tuần, báo cáo định kỳ theo phạm vi. Cần W06–W07, D3. A10.
+- [x] **W09** API và giao diện quản lý việc, bộ lọc, lịch sử thao tác, bảo vệ dữ liệu. Cần W02, W06, D4. A11.
+- [x] **W10** Diễn giải câu tự nhiên nếu cần, xác nhận trước thao tác mơ hồ, chạy được lệnh chuẩn khi AI lỗi. Cần W05 và D4. A04–A05.
 
 ## P — Kiểm định và phát hành
 
-- [ ] **P01** Chốt D1–D4, mô hình quyền, cấu hình ít quyền và chính sách bảo mật. Ghi quyết định vào SPEC.
-- [ ] **P02** Đạt A01–A12 trên ứng viên phát hành cụ thể. Ghi kết quả test, SHA, lỗi tồn và ngoại lệ được duyệt.
+- [x] **P01** Chốt D1–D4, mô hình quyền, cấu hình ít quyền và phạm vi dữ liệu cho bản thử. Xem SPEC và OPERATIONS.
+- [x] **P02** Kiểm tra A01–A12 bằng dữ liệu giả tại `0719430`. Ghi kết quả test và ngoại lệ môi trường trong ACCEPTANCE. Nếu đổi code sau kiểm thử, kiểm lại ứng viên trước phát hành.
 - [ ] **P03** Chuẩn bị nhóm thử, chủ tài khoản quét QR, chạy Z01–Z03 có giám sát. Xác nhận không nhắn sai nhóm và không gửi lặp.
 - [ ] **P04** Diễn tập VPS thử, HTTPS, volume, backup, khôi phục DB và quay lại image trước. Ghi thời gian khôi phục và người chịu trách nhiệm.
 - [ ] **P05** Chủ dự án phê duyệt phiên bản. Ghi tag, SHA, kế hoạch triển khai và phương án quay lui.
@@ -57,6 +57,9 @@
 | 25/12/2026 | `47f7897` | Node 24, Docker Compose v2.40.3. Typecheck backend và web đạt. 3.730 ca, 3.720 đạt, 0 lỗi, 10 bỏ qua do thiếu mẫu HEIC và yt-dlp trong stage test. Kiểm thử mạng giả lập, chưa đo Zalo thật |
 | 25/12/2026 | `47f7897` | Build, tạo lại container và kiểm tra đăng nhập trên loopback thành công. `node ops/assistant/upstream.mjs` báo 0 commit chưa nhập |
 | 25/12/2026 | W01 | 8 ca A01 giả lập đạt, tổng 3.728 đạt, 0 lỗi, 10 bỏ qua. Dashboard kiểm tra quyền và hồ sơ thử sau khi nâng cấp. Chưa kết nối Zalo. |
+| 25/12/2026 | `36ca62b`, `5122cc0`, `73e1cf9`, `1f86ad5` | Giao việc và duyệt, lịch nhắc và báo cáo, dashboard, diễn giải AI. Kiểm tra lần lượt 16, 21, 22 và 24 ca công việc đạt. |
+| 25/12/2026 | `0719430` | Bảo toàn lệnh lấy bù, chặn agent đa dụng chạy theo lịch. 25/25 ca nghiệp vụ đạt. Typecheck backend và web đạt. Toàn bộ 3.755 ca gồm 3.745 đạt, 0 lỗi, 10 bỏ qua. Đã chạy bù đủ 10 ca trong image ứng dụng, 15/15 đạt gồm 5 ca trùng. |
+| 25/12/2026 | `0719430` | Build và khởi động Compose thành công. A11 kiểm tra HTTP 200/401/403, giao diện với dữ liệu giả. A12 phục hồi khác volume và kiểm tra hai image. Xem [bằng chứng](ACCEPTANCE.md). Chưa thử tài khoản thật. |
 
 ## Mẫu bàn giao cho phiên sau
 
