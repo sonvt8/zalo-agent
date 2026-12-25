@@ -11,6 +11,17 @@
 - [ ] Nếu đã dùng nhầm tài khoản cho hồ sơ, giữ tắt và thu hồi đúng phiên trên điện thoại. Kiểm tra tài khoản chuyên dụng trên điện thoại trước khi quét QR mới tại dashboard. Không gửi QR qua chat. Khi đã lưu phiên, bật đúng tài khoản, kiểm tra kết nối và chọn ID nhóm có đồng thuận theo [hướng dẫn](OPERATIONS.md). Nếu AI đang bật, thống nhất với người vận hành trước khi tạm tắt để thử quy tắc tại máy. Ghi nhận cấu hình để khôi phục sau khi thử.
 - [ ] Đảm bảo máy không ngủ trong thời gian hẹn, giờ máy chính xác và còn suất tin chủ động. Ghi dữ liệu đối chiếu ở nơi nội bộ.
 
+## Thử diễn giải W26
+
+Chỉ dùng dữ liệu mẫu trong nhóm được duyệt. Chọn bot và người nhận từ gợi ý. Kiểm tra trạng thái AI, ngân sách và lượt gọi trên dashboard trước và sau mỗi tin. Có thể cần chờ trang cập nhật. Không cần thay cấu hình để thử.
+
+- [ ] Gửi `@Bot nhờ @An kiểm kê kho trước 16h20 chiều mai, gửi file Excel`. Đủ dữ liệu tại máy, số lượt AI giữ nguyên. Hủy nháp.
+- [ ] Gửi `@Bot nhờ @An đối chiếu số liệu lúc 9h sáng nay, đến 16h20 chiều mai cho anh bảng chênh lệch`. Khi dịch vụ hiểu đúng, nháp giữ 9h trong nội dung, hạn ngày mai 16:20 và kết quả “bảng chênh lệch”. Kiểm tra người nhận và hủy nháp.
+- [ ] Gửi `@Bot Phiền @An rà soát hàng tồn, cho mình bản Excel trước 16g20 chiều mai nhé`. Kiểm tra giờ 16:20 và “bản Excel”. Nếu không muốn tạo việc, hủy đúng nháp đó.
+- [ ] Gửi `@Bot nhờ @An đối chiếu quỹ trước 17h mai`. Nếu được hỏi kết quả, gửi `@Bot chỉ cần bản ký là được`. Kiểm tra giữ nguyên người, việc, hạn rồi hủy.
+- [ ] Thử `@Bot Đến lượt mình phải làm những gì nhỉ?`. Chỉ nhận danh sách việc của mình. Không tạo việc hoặc tăng số nháp.
+- [ ] Ghi nhận riêng câu nào dùng AI, kết quả thực tế, thời gian chờ, lượt dự phòng và chi phí. Không cố ý làm hỏng khóa thật hoặc làm cạn ngân sách để thử lỗi.
+
 ## Thử hạn nộp W25
 
 - [ ] Chọn bot và người nhận từ gợi ý Zalo. Gửi `@Bot giao việc cho @An báo lại anh trưa nay có đủ hàng không trước 15h10 chiều nay, gửi lại tin nhắn bằng văn bản là dc`. Nếu đã qua 15:10, đổi riêng phần hạn thành “trước 15h10 chiều mai”.

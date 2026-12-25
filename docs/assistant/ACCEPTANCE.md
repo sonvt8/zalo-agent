@@ -77,6 +77,7 @@ docker run --rm --network none --read-only --tmpfs /tmp -e ANH_HEIC_THU=/sample.
 | [A23](#a23) | Câu hỏi tiếng Việt, giao việc tự nhiên, giờ nói, sửa nháp, kiểm quyền và thống kê riêng trên Tổng quan. |
 | [A24](#a24) | Giao việc chứa câu hỏi, thả cảm xúc hoặc gõ mã để duyệt và hủy đúng nháp giao việc. |
 | [A25](#a25) | Phân biệt thời gian trong nội dung với hạn giao, kiểm tra nháp và lịch nhắc. |
+| [A26](#a26) | Diễn giải bằng AI trước khi hỏi lại, kiểm tra phản hồi, bảo vệ quyền và giới hạn lượt dự phòng. |
 
 ## Bằng chứng bổ sung ngày 25/12/2026
 
@@ -144,6 +145,17 @@ Chưa gửi tin thử ra Zalo hay gọi model thật. Kiểm tra [cảm xúc tr�
 - Docker dev dùng image `12de41e24c69` trên volume cũ. Giữ `zalo-assistant-dev:before-w25` để quay lại. Dashboard HTTP 200, API tài khoản khi chưa đăng nhập trả 401, listener trực tuyến, SQLite `quick_check` trả `ok`. Quyền nhóm, cấu hình AI và số liệu trước và sau cập nhật khớp nhau.
 
 Chưa gửi tin Zalo hay gọi model thật khi kiểm thử. [Thử W25 trên nhóm](PILOT.md#thử-hạn-nộp-w25) còn mở trong P03.
+
+## A26
+
+Ứng viên `22c956c`, ngày 25/12/2026. Kiểm tra kiểu backend và web đạt. Bộ công việc và Overview đạt 80/80. Suite Compose đạt 3.798/3.808, 0 lỗi. Chạy bù HEIC và yt-dlp đạt 15/15 gồm 10 ca thiếu và 5 ca trùng.
+
+- [natural.test.ts](../../src/work-items/natural.test.ts) có 7 ca A26 cho hạn tách từ nội dung, chuẩn hóa giờ, bổ sung nháp, dữ liệu bịa, lệnh phủ định, quyền người nhận, phiên bản việc, gia hạn và tra cứu. [ai.test.ts](../../src/work-items/ai.test.ts) kiểm tra chuyển dịch vụ, phát lại, lỗi cả hai nơi, thiếu trường, ngân sách 0 và gỡ quyền khi đang chờ.
+- Thử ba lệnh hư cấu trên bản thử trước khi chốt W26. KITANI trả đúng nội dung, kết quả và hạn 16:20 ngày mai cho hai câu có nhiều mốc và giờ viết “16g20”. Thời gian khoảng 2,9 và 1,5 giây. Câu tra cứu còn lại được hiểu tại máy. Không gọi OpenAI thật. Không gửi tin Zalo, không lưu nháp và không tạo việc. Kết quả với hai câu không đại diện cho mọi cách diễn đạt.
+- Kiểm tra riêng image cuối `55c79608e7a0` trên mạng tắt bằng API giả. Hai tin đi qua bộ định tuyến, có một lần chuyển sang OpenAI sau lỗi 429. Hủy một nháp, duyệt lặp nháp kia, chỉ một việc được tạo. Không lưu thụ động.
+- Docker dev dùng lại volume và cấu hình cũ. Giữ image trước ở `zalo-assistant-dev:before-w26`. Dashboard HTTP 200, API tài khoản với khách trả 401, listener kết nối lại, SQLite `quick_check` trả `ok`. Kiểm tra số việc, nháp và lượt AI trước và sau khi đổi container.
+
+Cần [thử W26 trong nhóm](PILOT.md#thử-diễn-giải-w26) trước khi nghiệm thu P03.
 
 ## Thử nghiệm Zalo thật
 

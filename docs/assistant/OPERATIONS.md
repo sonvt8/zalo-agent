@@ -60,6 +60,12 @@ Danh sách gợi ý cài sẵn trong [work-ai-options.ts](../../web/src/pages/wo
 - Tối đa một lượt mỗi dịch vụ cho một lệnh. Lỗi mạng, hết thời gian, HTTP 408, 429, 5xx, 402 hay phản hồi không hợp lệ cho phép dự phòng khi đã bật. Tạm nghỉ ít nhất 60 giây sau ba lỗi tạm thời liên tiếp hoặc lỗi số dư, có xét Retry-After dạng số giây. Lỗi khóa, quyền, yêu cầu sai, thiếu thông tin cần hỏi người giao, hết ngân sách hoặc đã gỡ quyền đều không chuyển. Lệnh chuẩn, nhắc và báo cáo vẫn dùng được khi AI tắt.
 - Mỗi tháng theo giờ Việt Nam, bot giữ trước chi phí ước tính của đầu vào và tối đa 900 token đầu ra. Sau đó đối chiếu số token dịch vụ trả về. Khi chưa biết chi phí do mất mạng, thiếu thống kê hoặc tiến trình dừng giữa lượt, vẫn giữ dự toán. Chi phí thực tế có thể khác.
 
+### Đối chiếu luồng diễn giải W26
+
+Khi bot hỏi lại, đối chiếu lượt và trạng thái lần gọi gần nhất trên trang AI công việc. Thử từng tin để dễ phân biệt lượt của nhóm khác. Lệnh rõ ràng có thể không phát sinh lượt nào. Lệnh cần diễn giải có thể gọi dịch vụ ưu tiên và chuyển dự phòng theo các điều kiện ở trên. Trường hợp trả về thiếu thông tin hợp lệ không tự gọi lại. Không có yêu cầu nhập lại khóa khi cập nhật W26.
+
+Thử các [mẫu W26](PILOT.md#thử-diễn-giải-w26) để phân biệt lỗi dịch vụ và câu cần bổ sung. Nếu có kết quả nhưng bot vẫn thiếu hạn, kiểm tra cách ghi ngày, giờ và các mốc cạnh tranh. Có thể tách riêng `Việc:`, `Hạn:`, `Kết quả:`. Khi đối soát, chỉ ghi số lượt, thời điểm và loại lỗi, không sao chép nội dung nhóm hay khóa.
+
 ## Tài khoản cá nhân thử nghiệm
 
 Quét QR cấp một phiên web cho backend bằng tài khoản đang đăng nhập trên điện thoại. Tin nhắn gửi đi mang danh tính tài khoản đó. Hồ sơ tắt vẫn có thể lưu phiên. Nếu đã quét nhầm tài khoản cá nhân, giữ hồ sơ tắt, kiểm tra và thu hồi đúng phiên trong danh sách thiết bị đăng nhập của Zalo. Quét lại bằng điện thoại đang dùng tài khoản chuyên dụng trước khi bật hồ sơ, hoặc tạo hồ sơ tách biệt và giữ hồ sơ cũ tắt. Không đưa mật khẩu Zalo vào dashboard.

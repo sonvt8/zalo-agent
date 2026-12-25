@@ -70,6 +70,14 @@ Mã đầy đủ ví dụ `#CV-001`, dạng rút gọn `#001` chỉ phân giải
 - Dashboard cần phân biệt đã lưu phiên, kết nối thật, mất kết nối, nghi phiên lỗi và tài khoản tắt. Chọn Telegram làm kênh cảnh báo ngoài Zalo trong bản đầu, mặc định tắt. Không đưa nội dung tin, QR hoặc khóa vào cảnh báo. Khi máy chủ ngừng hẳn cần hệ thống giám sát độc lập.
 - Trước khi dùng dữ liệu thật phải xác minh tài khoản riêng, quyền xử lý của từng nhà cung cấp, nơi nhận cảnh báo và ngân sách. Chi tiết nghiệm thu A13–A21 ở [ACCEPTANCE.md](ACCEPTANCE.md).
 
+## Diễn giải trước khi hỏi lại W26
+
+1. Bot kiểm tra hồ sơ, nhóm, quyền, mention và mã việc. Lệnh chuẩn hoặc câu tự nhiên đã tách đủ trường chạy tại máy. Lệnh giao tự nhiên vẫn tạo nháp. Giao theo cú pháp trực tiếp có dấu phân cách vẫn tạo việc theo quy tắc cũ.
+2. Nếu cách nói khó hiểu, bot thử AI một lần theo [cấu hình hiện hành](OPERATIONS.md#ai-công-việc). Có thể tách câu hỏi trong nội dung, ngày của số liệu và hạn nộp, tên việc hoặc sản phẩm bị lẫn với lời nhắn. Với tin bổ sung, chỉ gửi nội dung tin mới đã che mention và chỉ dẫn về những trường còn thiếu. Mọi UID, mã nhóm và liên kết nháp do máy chủ quản lý.
+3. Đầu ra chỉ gồm những trường có thể đối chiếu với lệnh và trích dẫn liên quan. AI được tách nguyên văn cụm hạn từ lệnh và chuẩn hóa cách viết như “16g20 chiều mai”. Máy chủ tính giờ theo lúc gửi ở Việt Nam, kiểm tra ngày, số và buổi. Có thể giữ “lúc 9h sáng nay” trong tên việc khi mốc đó mô tả dữ liệu. Khi vẫn có hai hạn cạnh tranh, bot hỏi lại. Hạn rõ ràng đã qua hoặc thiếu năm phải do người giao sửa.
+4. Khi tra cứu không có mã hay tin liên kết, AI chỉ được chọn danh sách. Với cập nhật, máy chủ đối chiếu quyền, mã và phiên bản việc. Trước khi xác nhận, bot hiển thị nháp cho thao tác ghi suy ra từ câu tự do. Hủy, xác nhận bằng mã và thả cảm xúc được kiểm tra tại máy. Không dùng AI để cấp quyền hoặc tự chọn người nhận.
+5. Nếu AI tắt, hết ngân sách, gặp lỗi hoặc thiếu căn cứ, bot giữ những phần đã hiểu và hướng dẫn bổ sung khi có thể. Câu bị từ chối rõ ràng, nhiều lệnh, thiếu mention thật và sai quyền không được chuyển sang AI để vượt kiểm tra.
+
 ## Thời gian trong nội dung và hạn nộp W25
 
 - Với lệnh giao có nhiều cụm ngày hoặc buổi, bot tìm cụm chỉ hạn như “trước”, “hạn nộp”, “chậm nhất” hoặc “muộn nhất”. Ví dụ “đối chiếu đơn sáng nay trước 15h10 chiều nay” giữ “sáng nay” trong tên việc. Hạn là 15:10 hôm nay, tính theo giờ Việt Nam. Cách ghi “chiều nay trước 3h10” cũng chỉ cùng thời điểm.
