@@ -12,6 +12,7 @@ const { attachAccount, stopAllAccounts } = await import("../zalo/account-manager
 const { resetProactiveSendCounters, reserveProactiveSlot } = await import("../scheduler/proactive-send-guard.js");
 const { setTuning } = await import("../config/runtime-tuning-settings.js");
 const { execute } = await import("./store.js");
+const { referenced } = await import("./drafts.js");
 const { workTick } = await import("./scheduler.js");
 
 const scope = { accountId: "sample", groupId: "101" };
@@ -30,7 +31,7 @@ const api = {
     sent.push(data);
     if (response === "timeout") throw new Error("Timeout");
     if (response === "rejected") throw Object.assign(new Error("Refused"), { code: 118 });
-    return response === "ok" ? { message: { msgId: sent.length } } : {};
+    return response === "ok" ? { message: { msgId: 9000 + sent.length } } : {};
   },
 } as unknown as API;
 let id = 0;
@@ -76,6 +77,19 @@ it("A08: nhắc đúng 24h, 2h, đến hạn. Chỉ tag người chưa nộp, ch
   await tick(0.1);
   assert.match(sent.at(-1)!.msg, /Đến hạn/);
   assert.equal(sent.length, 4);
+  for (const [i, entry] of sent.entries()) {
+    assert.equal(referenced(scope, String(9001 + i)), entry.mentions ? 1 : undefined);
+  }
+});
+
+it("A27: tin nhắc nhiều việc cần mã để chọn, tin chưa rõ kết quả gửi không có liên kết", async () => {
+  create();
+  create();
+  await tick(-24);
+  assert.equal(referenced(scope, "9001"), "ambiguous");
+  response = "timeout";
+  await tick(-2);
+  assert.equal(referenced(scope, "9002"), undefined);
 });
 
 it("A07/08: duyệt đổi hạn, hủy, nộp đủ và gỡ quyền giữa lúc chờ đều chặn nhắc cũ", async () => {

@@ -5,12 +5,13 @@ import { trongGiaoDich } from "../shared/db-transaction.js";
 import { code, HELP, localTime, type Assignment, type Change, type Command } from "./commands.js";
 import { refreshReminders } from "./reminders.js";
 import { report } from "./reports.js";
-import { assignmentSummary, askForMissing } from "./messages.js";
+import { assignmentNotices, assignmentSummary, askForMissing, type AssignmentNotice } from "./messages.js";
 import { mayChange } from "./permissions.js";
 
 export type Scope = { accountId: string; groupId: string };
 export type Request = Scope & {
-  actor: string; messageId: string; tag?: string; onAssignmentDraft?: (token: string) => void;
+  actor: string; messageId: string; tag?: string;
+  outgoing?: { draftToken?: string; notices?: AssignmentNotice[] };
 };
 export type Task = {
   id: number; number: number; owner: string; title: string; expected: string;
@@ -56,17 +57,20 @@ function create(req: Request, cmd: Assignment, time: string, source = req.messag
   if (allowed?.mode === "list" && cmd.people.some(p => !allowed.userIds.includes(p.uid))) {
     return "Có người nhận nằm ngoài danh sách được phép dùng bot. Hãy kiểm tra lại.";
   }
+  const number = db.prepare("SELECT COALESCE(MAX(number),0)+1 AS n FROM work_items WHERE account_id=? AND group_id=?")
+    .get(accountId, groupId)!.n as number;
+  const notices = assignmentNotices(cmd, number, req.tag);
+  if (!notices) return "Chưa giao việc. Danh sách quá dài để gắn thẻ đầy đủ. Hãy chia thành nhóm nhỏ hơn.";
   const row = db.prepare(`INSERT INTO work_items(account_id,group_id,number,source_id,quote_id,owner,title,expected,due,created_at,updated_at)
-    SELECT ?,?,COALESCE(MAX(number),0)+1,?,?,?,?,?,?,?,? FROM work_items WHERE account_id=? AND group_id=?
-    RETURNING id, number`).get(accountId, groupId, source, cmd.quoteId ?? null, actor, cmd.title,
-      cmd.expected, cmd.due, time, time, accountId, groupId) as { id: number; number: number };
+    VALUES(?,?,?,?,?,?,?,?,?,?,?) RETURNING id`).get(accountId, groupId, number, source, cmd.quoteId ?? null,
+      actor, cmd.title, cmd.expected, cmd.due, time, time) as { id: number };
   const insert = db.prepare("INSERT INTO work_assignees(item_id,uid,name) VALUES(?,?,?)");
   for (const person of cmd.people) insert.run(row.id, person.uid, person.name);
   link(req, row.id);
   refreshReminders(row.id, time, true);
   log(row.id, actor, "giao", cmd.due, time);
-  return "✅ Đã giao việc " + code(row.number) + "\n\n" + assignmentSummary(cmd) +
-    "\n\n🔔 Bot sẽ nhắc người chưa nộp ở các mốc còn lại (trước 24 giờ, 2 giờ và đúng hạn).";
+  if (req.outgoing) req.outgoing.notices = notices;
+  return notices.map(part => part.msg).join("\n");
 }
 
 function change(req: Request, cmd: Change, time: string) {
@@ -188,7 +192,7 @@ export function execute(req: Request, cmd: Command, now: Date): string | null {
       if (!draft) return "Mã xác nhận không hợp lệ hoặc đã hết hạn.";
       const data = draft.command;
       if (data.type === "change") return change(req, { ...data, suggested: false }, time);
-      return create(req, data, time, draft.id);
+      return create({ ...req, tag: req.tag ?? data.botTag }, data, time, draft.id);
     }
     if (cmd.type === "assign" || cmd.type === "collect") {
       if (cmd.type === "collect" && cmd.prior && question(req, now)?.id !== cmd.prior) {

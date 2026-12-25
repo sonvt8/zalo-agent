@@ -24,14 +24,14 @@ export function saveDraft(req: Request, data: Assignment | Change | Fields, now:
   const token = confirm ? randomBytes(4).toString("hex") : "";
   db.prepare("DELETE FROM work_drafts WHERE expires_at<=?").run(now.toISOString());
   db.prepare("INSERT INTO work_drafts(account_id,group_id,actor,token,message_id,assignment,expires_at) VALUES(?,?,?,?,?,?,?)")
-    .run(...params(req), token, req.messageId, JSON.stringify(data),
+    .run(...params(req), token, req.messageId, JSON.stringify(confirm && data.type === "assign" ? { ...data, botTag: req.tag } : data),
       new Date(now.getTime() + (confirm ? 10 : 20) * 60000).toISOString());
   const tag = req.tag ?? "@Bot";
   if (confirm && data.type === "assign") {
-    req.onAssignmentDraft?.(token);
+    if (req.outgoing) req.outgoing.draftToken = token;
     return [
       "Thả cảm xúc trên tin này trong 10 phút",
-      "👍 Duyệt giao việc     👎 Hủy nháp",
+      "👍 Duyệt giao việc     😭 Hủy nháp",
       "",
       "Hoặc gửi một trong hai lệnh",
       tag + " xác nhận " + token,
@@ -45,7 +45,7 @@ export function takeDraft(req: Request, token: string, time: string) {
   if (!/^[a-f0-9]{8}$/.test(token)) return;
   const row = db.prepare("DELETE FROM work_drafts WHERE account_id=? AND group_id=? AND actor=? AND token=? AND expires_at>? RETURNING assignment,message_id")
     .get(...params(req), token, time) as Draft | undefined;
-  if (row) return { id: row.message_id, command: JSON.parse(row.assignment) as Assignment | Change };
+  if (row) return { id: row.message_id, command: JSON.parse(row.assignment) as (Assignment & { botTag?: string }) | Change };
 }
 
 export function version(id: number) {
@@ -53,7 +53,7 @@ export function version(id: number) {
 }
 
 // Liên kết phản hồi thành công với việc đã biết, không suy ra mã việc từ chữ do người dùng gửi.
-export function link(req: Request, itemId: number) {
+export function link(req: Scope & { messageId: string }, itemId: number) {
   db.prepare("INSERT OR IGNORE INTO work_links(account_id,group_id,message_id,item_id) VALUES(?,?,?,?)")
     .run(req.accountId, req.groupId, req.messageId, itemId);
 }

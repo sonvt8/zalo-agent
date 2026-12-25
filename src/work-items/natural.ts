@@ -1,5 +1,5 @@
 import type { ParsedMessage } from "../zalo/zalo-message-parser.js";
-import { quotedText, readHeader, type Action, type Command, type Fields } from "./commands.js";
+import { quotedText, readHeader, recipientReply, type Action, type Command, type Fields } from "./commands.js";
 import { question, referenced, version } from "./drafts.js";
 import { permittedPeople, suggestAssignment, suggestIntent, type Interpreter } from "./interpret.js";
 import { recoverAssignment } from "./assignment-recovery.js";
@@ -95,8 +95,14 @@ export function naturalCommand(msg: ParsedMessage, selfId: string, req: Request,
   }
   const quote = quotedText(msg);
   if (msg.trichDan && !quote) return error("Không đọc được trích dẫn trong nhóm này. Hãy ghi mã việc.");
-  const codes = [...masked.matchAll(marker)];
-  if (codes.length > 1 || (masked.includes("#") && !codes.length)) return needCode();
+  const withoutLinks = masked.replace(/https?:\/\/\S+/giu, "");
+  const codes = [...withoutLinks.matchAll(marker)];
+  if (codes.length > 1 || (withoutLinks.includes("#") && !codes.length)) return needCode();
+  const related = msg.trichDan && referenced(req, msg.trichDan.msgIdGoc);
+  if (!people.length && !codes.length && typeof related === "number") {
+    const direct = recipientReply(masked, related, now);
+    if (direct) return direct;
+  }
   const text = tidy(masked.replace(marker, " ").replace(/\s+/g, " "));
   // Chỉ bỏ đuôi nghi vấn khi tra cứu. Lệnh thay đổi vẫn kiểm tra phủ định trên câu gốc.
   const query = text.replace(/\s+(?:không|chưa)(?: (?:vậy|ạ|nhỉ|thế|nào|vậy ạ))?[?!.]*$/iu, "");
@@ -185,7 +191,6 @@ export function naturalCommand(msg: ParsedMessage, selfId: string, req: Request,
     if (data.title && data.expected && data.due) return local;
     return recover(data, local);
   }
-  const related = msg.trichDan && referenced(req, msg.trichDan.msgIdGoc);
   const no = codes.length ? Number(codes[0][1]) : related;
   if (typeof no === "number" && typeof related === "number" && no !== related) return needCode();
   const action = actionIntent(text);

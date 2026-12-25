@@ -1,14 +1,15 @@
 import { Reactions, ThreadType, type API, type Reaction } from "zca-js";
 import { getAccount } from "../config/account-store.js";
 import { isBotEnabled } from "../conversation/thread-store.js";
+import { enqueueSend } from "../middleware/rate-limiter.js";
 import { createLogger } from "../shared/logger.js";
 import { duongGuiZcaJs, sendReplyInParts } from "../zalo/send-reply-in-parts.js";
 import type { ParsedMessage } from "../zalo/zalo-message-parser.js";
 import { allowsDestination, allowsIncoming, groupId } from "./group-scope.js";
-import { botTag, parseCommand } from "./commands.js";
+import { botTag, parseCommand, quotedText } from "./commands.js";
 import type { Interpreter } from "./interpret.js";
 import { naturalCommand } from "./natural.js";
-import { draftForReaction, exactId, linkDraft, linkResponse } from "./drafts.js";
+import { draftForReaction, exactId, linkDraft, linkResponse, referenced } from "./drafts.js";
 import { alreadyProcessed, execute, type Request } from "./store.js";
 
 const log = createLogger("work-items");
@@ -23,9 +24,8 @@ export async function routeWorkMessage(api: API, selfId: string, msg: ParsedMess
     return !!msg.workCommand && account?.workGroupIds != null && allowsIncoming(account, msg, isBotEnabled(accountId, threadId));
   }
   if (!allowed()) return;
-  let draftToken: string | undefined;
-  const req: Request = { accountId, groupId: threadId, actor: senderId, messageId: msgId, tag: botTag(msg, selfId),
-    onAssignmentDraft: token => { draftToken = token; } };
+  const req: Request = { accountId, groupId: threadId, actor: senderId, messageId: msgId,
+    tag: botTag(msg, selfId), outgoing: {} };
   const key = JSON.stringify([accountId, threadId, msgId]);
   if (pending.has(key)) return;
   let text: string | null;
@@ -44,12 +44,21 @@ export async function routeWorkMessage(api: API, selfId: string, msg: ParsedMess
         if (!allowed()) return;
       } else if (suggestion) command = suggestion;
     }
+    if (command.type === "change" && msg.trichDan) {
+      const related = referenced(req, msg.trichDan.msgIdGoc);
+      if (!quotedText(msg) || (typeof related === "number" && related !== command.no)) {
+        command = { type: "error", message: "Tin trả lời và mã việc không khớp. Hãy kiểm tra rồi gửi lại." };
+      } else if (command.fromQuote && (related || msg.trichDan.laBot)) {
+        command = { type: "error", message: "Hãy ghi kết quả sau lệnh xong. Tin giao việc hoặc lời nhắc không phải kết quả." };
+      }
+    }
     text = execute(req, command, new Date());
   } catch {
+    req.outgoing = undefined;
     log.error("Không thể ghi lệnh công việc.");
     text = "Không xử lý được lệnh. Hãy kiểm tra danh sách việc trước khi gửi lại.";
   }
-  if (text) await reply(api, selfId, req, text, allowed, draftToken);
+  if (text) await reply(api, selfId, req, text, allowed);
 }
 
 // Chỉ nhận một cảm xúc trên một nháp giao việc của chính người thả.
@@ -64,9 +73,9 @@ export async function routeWorkReaction(accountId: string, api: API, selfId: str
   const id = exactId(content.rMsg[0]?.gMsgID);
   if (!id) return;
   const approve = content.rIcon === Reactions.LIKE && content.rType === 3;
-  const cancel = content.rIcon === Reactions.DISLIKE && content.rType === 4;
+  const cancel = content.rIcon === Reactions.CRY && content.rType === 2;
   if (!approve && !cancel) return;
-  const req = { accountId, groupId: threadId, actor, messageId: "draft:" + selfId + ":" + id };
+  const req = { accountId, groupId: threadId, actor, messageId: "draft:" + selfId + ":" + id, outgoing: {} };
   const now = new Date();
   const token = draftForReaction(req, selfId, id, now.toISOString());
   if (!token) return;
@@ -82,19 +91,34 @@ export async function routeWorkReaction(accountId: string, api: API, selfId: str
   if (text) await reply(api, selfId, req, text, allowed);
 }
 
-async function reply(api: API, selfId: string, req: Request, text: string, allowed: () => boolean, draftToken?: string) {
+async function reply(api: API, selfId: string, req: Request, text: string, allowed: () => boolean) {
   const { accountId, groupId: threadId } = req;
   const threadType = ThreadType.Group;
-  let lastId: string | undefined;
+  const threadKey = accountId + ":" + threadId;
+  const { notices, draftToken } = req.outgoing ?? {};
+  function remember(sent: unknown) {
+    // Một khi Zalo đã nhận, lỗi lưu tham chiếu không được kích hoạt gửi lại.
+    try { return linkResponse(req, sent); } catch { log.warn("Không lưu được tham chiếu phản hồi."); }
+  }
   try {
+    if (notices) {
+      // Các phần đã chia theo ranh giới @Tên, không để bộ cắt văn bản tách lại.
+      for (const part of notices) await enqueueSend(threadKey, async () => {
+        const rule = getAccount(accountId)?.allowlist;
+        if (!allowed() || !rule || (rule.mode === "list" && part.mentions.some(m => !rule.userIds.includes(m.uid)))) {
+          throw new Error("Phạm vi công việc đã thay đổi.");
+        }
+        remember(await api.sendMessage(part, threadId, threadType));
+      });
+      return;
+    }
+    let lastId: string | undefined;
     const result = await sendReplyInParts({
-      threadKey: accountId + ":" + threadId, threadId, threadType,
+      threadKey, threadId, threadType,
       guiMotDoan: async part => {
         if (!allowed()) throw new Error("Phạm vi công việc đã thay đổi.");
         const sent = await duongGuiZcaJs(api, threadId, threadType)(part);
-        // Sau khi Zalo đã nhận, lỗi ghi tham chiếu không được kích hoạt gửi lại.
-        lastId = undefined;
-        try { lastId = linkResponse(req, sent); } catch { log.warn("Không lưu được tham chiếu phản hồi."); }
+        lastId = remember(sent);
         return sent;
       },
     }, text);

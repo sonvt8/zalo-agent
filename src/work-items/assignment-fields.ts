@@ -4,7 +4,7 @@ import { naturalDeadline, type Deadline } from "./vietnamese-time.js";
 export const assignment = /^(?:(?:tôi|mình|anh|chị|em|hãy|giúp tôi|vui lòng|làm ơn)\s+)*(?:giao|nhờ|phân công|theo dõi|nhắc|đề nghị|yêu cầu|chuyển|phụ trách|ghi nhận|lập|tạo|lưu lại|ghi lại|đặt lịch)(?:\s|:|$)/iu;
 export const ref = /(?:việc|nội dung|tin|mục|phần) (?:này|trên|đó)/iu;
 // Dạng "bằng tin nhắn", "qua Zalo", "dưới dạng PDF" có thể không kèm động từ nộp.
-const channel = /(?:^|[,\s])(?:báo lại\s+)?(?:bằng|qua|dưới dạng)\s+((?:tin nhắn|văn bản|zalo|email|e-mail|file|tệp|bản|pdf|excel|word|hình ảnh|ảnh|bảng)(?:\s+.*|[.!]*))$/iu;
+const channel = /(?:^|[,\s])(?:(?:báo lại|trả lời)\s+)?(?:bằng|qua|dưới dạng)\s+((?:tin nhắn|văn bản|zalo|email|e-mail|file|tệp|bản|pdf|excel|word|hình ảnh|ảnh|bảng)(?:\s+.*|[.!]*))$/iu;
 const output = /(?:^|[,.\s])(?:kết quả(?: cần nộp| yêu cầu)?|đầu ra|yêu cầu|phải có|cần có|nộp|gửi|bàn giao|trả về)(?=\s|[:：,.!]|$)(?:\s+lại)?(?:\s+cho)?(?:\s+(?:anh|chị|tôi|mình|em)(?=\s|[.,!]|$))?\s*[:：]?\s*(.*)$/iu;
 export const tidy = (s: string) => s.trim().replace(/^[\s,.:;-]+|[\s,;]+$/g, "").trim();
 

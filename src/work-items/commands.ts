@@ -12,7 +12,7 @@ export type Assignment = {
 export type Fields = Partial<Pick<Assignment, "people" | "title" | "due" | "expected" | "quoteId">> & {
   source?: string;
 };
-export type Change = { type: "change"; action: Action; no: number; value: string; suggested?: boolean; version?: number };
+export type Change = { type: "change"; action: Action; no: number; value: string; fromQuote?: boolean; suggested?: boolean; version?: number };
 export type Command =
   | Assignment
   | { type: "help" | "mine" | "late" | "weekly" | "soon" | "review" | "backlog" }
@@ -32,7 +32,7 @@ export const HELP = [
   "",
   "📋 Giao việc",
   "@Bot nhờ @An và @Bình kiểm kê kho trước 3 giờ chiều mai, gửi bảng kê.",
-  "Thả 👍 trên nháp để duyệt, 👎 để hủy.",
+  "Thả 👍 trên nháp để duyệt, 😭 để hủy.",
   "",
   "🔎 Tra cứu",
   "@Bot có việc nào của tôi không?",
@@ -49,7 +49,7 @@ export const HELP = [
   "@Bot duyệt #001",
   "@Bot trả lại #001 thiếu số liệu kho B",
   "",
-  "Dùng mã việc bot đã gửi thay cho #001.",
+  "Thay #001 bằng mã việc. Người nhận có thể bỏ mã khi bấm Trả lời tin giao việc.",
 ].join("\n");
 
 export function botTag(msg: ParsedMessage, selfId: string) {
@@ -153,7 +153,33 @@ export function parseCommand(msg: ParsedMessage, selfId: string, now: Date): Com
   const m = /^(nhận|tiến độ|vướng|xong|duyệt|trả lại|hủy|gia hạn|duyệt hạn|từ chối hạn|chi tiết)\s+#(?:CV-)?(\d{1,9})(?:\s+([\s\S]+))?$/iu.exec(tail);
   if (!m || !Number(m[2])) return { type: "help" };
   const action = m[1].toLowerCase() as Action;
-  let value = m[3]?.trim() ?? "";
+  const value = m[3]?.trim() ?? "";
+  if (action === "xong" && !value) {
+    const evidence = quotedText(msg);
+    if (!evidence) return error("Gửi kết quả hoặc liên kết sau mã việc.");
+    if (evidence.length > 1000) return error("Nội dung cập nhật tối đa 1.000 ký tự.");
+    return { type: "change", no: Number(m[2]), action, value: evidence, fromQuote: true };
+  }
+  return parseChange(action, Number(m[2]), value, now);
+}
+
+// Chỉ lệnh ngắn của người nhận được bỏ mã khi Trả lời. Câu tự do vẫn theo luồng nháp.
+export function recipientReply(text: string, no: number, now: Date): Command | undefined {
+  const match = /^(nhận|chi tiết|tiến độ|vướng|xong)(?:\s+([\s\S]+))?$/iu.exec(text);
+  if (!match) return;
+  const action = match[1].toLowerCase() as Action;
+  const value = match[2]?.trim() ?? "";
+  if ((action === "nhận" || action === "chi tiết") && value) return;
+  if (action === "tiến độ" && !/^\d+%$/.test(value)) return;
+  if (action === "xong" && (!value || /^(?:rồi|rồi nhé|nhé|việc này|xong)[.!]*$/iu.test(value))) {
+    return error("Hãy ghi kết quả, ví dụ “@Bot xong Kho còn 12 hộp”.");
+  }
+  const prose = value.replace(/https?:\/\/\S+/giu, "");
+  if (prose.includes("?") || /(?:^|\s)(?:hoặc|hay là|và (?:hủy|huỷ|duyệt|giao|nhận|trả lại))\s/iu.test(prose)) return;
+  return parseChange(action, no, value, now);
+}
+
+function parseChange(action: Action, no: number, value: string, now: Date): Command {
   if (action === "gia hạn") {
     const time = parseDue(value, now);
     if ("message" in time) return error(time.message);
@@ -165,9 +191,8 @@ export function parseCommand(msg: ParsedMessage, selfId: string, now: Date): Com
     if (/^(?:chưa|không|đừng|khoan)(?:\s|[?.!]|$)/iu.test(value) || /\?$/.test(value)) {
       return error("Chưa rõ yêu cầu cập nhật. Gửi một lệnh kèm kết quả hoặc lý do.");
     }
-    if (action === "xong" && !value) value = quotedText(msg) ?? "";
     if (!value) return error(action === "xong" ? "Gửi kết quả hoặc liên kết sau mã việc." : "Vui lòng ghi rõ lý do.");
   } else if (value) return error("Mỗi tin chỉ chứa một lệnh. Kiểm tra phần sau mã việc.");
   if (value.length > 1000) return error("Nội dung cập nhật tối đa 1.000 ký tự.");
-  return { type: "change", no: Number(m[2]), action, value };
+  return { type: "change", no, action, value };
 }

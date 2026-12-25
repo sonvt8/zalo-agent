@@ -10,6 +10,7 @@ import { createLogger } from "../shared/logger.js";
 import { getRunningAccountKenh } from "../zalo/account-manager.js";
 import { laLoiMayChuTuChoi } from "../zalo/send-reply-in-parts.js";
 import { code, localTime, ZONE } from "./commands.js";
+import { exactId, link } from "./drafts.js";
 import { allowsDestination } from "./group-scope.js";
 import { connections } from "./connection.js";
 import { waiting } from "./reminders.js";
@@ -124,9 +125,11 @@ async function dispatch(b: Batch, now: Date) {
   });
   if (!batch) return;
   let status: Status = "unknown";
+  let messageId: string | undefined;
   try {
     const res = await api.sendMessage(batch.content, groupId, ThreadType.Group);
     if (res?.message?.msgId) status = "sent";
+    messageId = exactId(res?.message?.msgId);
   } catch (err) {
     if (laLoiMayChuTuChoi(err)) status = "rejected";
   }
@@ -134,6 +137,15 @@ async function dispatch(b: Batch, now: Date) {
     if (status === "rejected") refundProactiveSlot(accountId, groupId, ZONE, now);
     mark(batch.selected, status, now);
   });
+  // Chỉ liên kết sau khi chốt trạng thái gửi. Một lời nhắc nhiều việc vẫn cần mã.
+  if (messageId && !b.daily) {
+    const ref = { accountId, groupId, messageId };
+    try {
+      trongGiaoDich(db, () => {
+        for (const itemId of new Set(batch.selected.map(row => row.item_id))) link(ref, itemId);
+      });
+    } catch { log.warn("Không lưu được tham chiếu tin nhắc việc."); }
+  }
   if (status !== "sent") log.warn({ status }, "Cần đối soát tin công việc, không tự gửi lại.");
 }
 
