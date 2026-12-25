@@ -28,6 +28,17 @@ export function createWorkSchema(db: DatabaseSync) {
       account_id TEXT NOT NULL, group_id TEXT NOT NULL, message_id TEXT NOT NULL,
       created_at TEXT NOT NULL, PRIMARY KEY(account_id, group_id, message_id)
     );
+    CREATE TABLE IF NOT EXISTS work_deliveries (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      account_id TEXT NOT NULL, group_id TEXT NOT NULL, item_id INTEGER NOT NULL,
+      revision INTEGER NOT NULL, milestone TEXT NOT NULL, uid TEXT NOT NULL, planned_at TEXT NOT NULL,
+      status TEXT NOT NULL DEFAULT 'pending' CHECK(status IN
+        ('pending','disabled','offline','cap','expired','cancelled','unknown','sent','rejected')),
+      updated_at TEXT NOT NULL,
+      UNIQUE(account_id,group_id,item_id,revision,milestone,uid)
+    );
+    CREATE INDEX IF NOT EXISTS work_queue ON work_deliveries(status,planned_at);
+    CREATE INDEX IF NOT EXISTS work_item_queue ON work_deliveries(item_id,revision);
     CREATE TABLE IF NOT EXISTS work_drafts (
       account_id TEXT NOT NULL, group_id TEXT NOT NULL, actor TEXT NOT NULL,
       token TEXT NOT NULL, message_id TEXT NOT NULL, assignment TEXT NOT NULL, expires_at TEXT NOT NULL,
@@ -41,7 +52,7 @@ export function removeWorkData(db: DatabaseSync, id: string) {
   for (const table of ["work_events", "work_assignees"]) {
     db.prepare(`DELETE FROM ${table} WHERE item_id IN (SELECT id FROM work_items WHERE account_id=?)`).run(id);
   }
-  for (const table of ["work_items", "work_commands", "work_drafts"]) {
+  for (const table of ["work_items", "work_commands", "work_drafts", "work_deliveries"]) {
     db.prepare(`DELETE FROM ${table} WHERE account_id=?`).run(id);
   }
 }

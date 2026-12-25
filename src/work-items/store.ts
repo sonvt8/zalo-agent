@@ -3,6 +3,8 @@ import { getAccount } from "../config/account-store.js";
 import { db } from "../conversation/database.js";
 import { trongGiaoDich } from "../shared/db-transaction.js";
 import { code, HELP, localTime, type Assignment, type Command } from "./commands.js";
+import { refreshReminders } from "./reminders.js";
+import { report } from "./reports.js";
 import { mayChange } from "./permissions.js";
 
 export type Scope = { accountId: string; groupId: string };
@@ -56,6 +58,7 @@ function create(req: Request, cmd: Assignment, time: string): string {
       cmd.expected, cmd.due, time, time, accountId, groupId) as { id: number; number: number };
   const insert = db.prepare("INSERT INTO work_assignees(item_id,uid,name) VALUES(?,?,?)");
   for (const person of cmd.people) insert.run(row.id, person.uid, person.name);
+  refreshReminders(row.id, time, true);
   log(row.id, actor, "giao", cmd.due, time);
   return "Đã giao việc " + describeTask(findTask(req, row.number)!) +
     "\nNhắc trước 24 giờ, 2 giờ và đúng hạn với các mốc còn lại.";
@@ -132,6 +135,7 @@ function change(req: Request, cmd: Extract<Command, { type: "change" }>, time: s
   }
   db.prepare("UPDATE work_items SET state=?,due=?,revision=?,proposed_due=?,proposed_by=?,updated_at=? WHERE id=?")
     .run(task.state, task.due, task.revision, task.proposed_due, task.proposed_by, time, task.id);
+  refreshReminders(task.id, time, action === "duyệt hạn" || action === "trả lại");
   log(task.id, actor, action, action === "duyệt hạn" ? task.due : value, time);
   return code(no) + " · " + reply;
 }
@@ -161,6 +165,7 @@ export function execute(req: Request, cmd: Command, now: Date): string | null {
       if (!draft) return "Mã xác nhận không hợp lệ hoặc đã hết hạn.";
       return create({ ...req, messageId: draft.message_id }, JSON.parse(draft.assignment) as Assignment, time);
     }
+    if (cmd.type !== "help") return report(req, cmd.type, now, actor);
     return HELP;
   });
 }

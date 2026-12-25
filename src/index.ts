@@ -4,6 +4,7 @@ import { closeHistoryStore } from "./conversation/history-store.js";
 import { startMediaCleanupSchedule } from "./conversation/media-store.js";
 import { batDauWorker as batDauKbIngestWorker } from "./knowledge/kb-ingest-worker.js";
 import { startMcpManager } from "./mcp/mcp-manager.js";
+import { startWorkScheduler } from "./work-items/scheduler.js";
 import { startScheduler, stopScheduler } from "./scheduler/scheduler-loop.js";
 import { startDashboardServer, stopDashboardServer } from "./server/dashboard-server.js";
 import { createLogger } from "./shared/logger.js";
@@ -28,7 +29,7 @@ logger.info(
   const thieu = [!llm.apiKey && "API key", !llm.model && "model"].filter(Boolean);
   if (thieu.length > 0) {
     logger.warn(
-      `Chưa cấu hình LLM (thiếu ${thieu.join(" và ")}) - bot sẽ không trả lời được. Nhập ở trang Providers trên dashboard.`,
+      `Chưa cấu hình LLM (thiếu ${thieu.join(" và ")}) - agent đa dụng và diễn giải AI chưa dùng được. Lệnh công việc chuẩn vẫn hoạt động. Nhập ở trang Providers trên dashboard.`,
     );
   }
 }
@@ -39,6 +40,7 @@ let shuttingDown = false;
 // đó (tín hiệu tắt tới cực sớm) thì vẫn có hàm hợp lệ để gọi thay vì đọc phải
 // `undefined`.
 let stopKbIngestWorker: () => void = () => {};
+let stopWorkScheduler: () => void = () => {};
 let stopFriendSweep: () => void = () => {};
 let stopMcpManager: () => void = () => {};
 let stopQuetDonTep: () => void = () => {};
@@ -46,6 +48,7 @@ function shutdown(signal: string): void {
   if (shuttingDown) return;
   shuttingDown = true;
   logger.info({ signal }, "Đang tắt zalo-agent...");
+  stopWorkScheduler();
   stopScheduler();
   stopFriendSweep();
   stopKbIngestWorker();
@@ -106,6 +109,7 @@ startAllAccounts()
   // không phải song song. SCHEDULER_ENABLED=false thì hàm này tự no-op.
   .then(() => {
     startScheduler();
+    stopWorkScheduler = startWorkScheduler();
     // Vòng quét auto-accept kết bạn (tab Bạn bè). Đọc account đang chạy mỗi
     // nhịp nên khởi động sau khi account đã lên.
     stopFriendSweep = startFriendAutoAcceptSweep();
