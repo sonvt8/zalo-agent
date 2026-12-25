@@ -1,3 +1,7 @@
+> **Bản phát triển trợ lý công việc Zalo** · [Bắt đầu tại đây](AGENTS.md) · [Tiến độ](docs/assistant/CHECKLIST.md) · [Docker Compose](docs/assistant/OPERATIONS.md) · [Cập nhật từ tác giả](docs/assistant/UPSTREAM.md)
+>
+> Dùng nhánh `develop` để phát triển. Xem [đặc tả lệnh và trạng thái triển khai](docs/assistant/SPEC.md) trước khi thử bot. Phần dưới là tài liệu dự án gốc.
+
 <p align="center">
   <img src="web/public/zalo-agent-logo.webp" alt="Zalo Agent" width="240" />
 </p>

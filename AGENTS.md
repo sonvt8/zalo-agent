@@ -1,0 +1,22 @@
+# Bàn giao trợ lý công việc Zalo
+
+Bản phát triển của [sonvt8/zalo-agent](https://github.com/sonvt8/zalo-agent) kế thừa [vuhai0912/zalo-agent](https://github.com/vuhai0912/zalo-agent) theo MIT. Giữ LICENSE. Đây là fork công khai. Tài liệu của tác giả ở README, CLAUDE.md, docs/ và plans/ mô tả dự án gốc. Tiến độ riêng của trợ lý nằm tại [CHECKLIST.md](docs/assistant/CHECKLIST.md).
+
+## Khi bắt đầu một phiên
+
+1. Đọc [checklist và bàn giao](docs/assistant/CHECKLIST.md), nhất là mục đang làm và lần kiểm tra cuối. Đọc [nghiệp vụ](docs/assistant/SPEC.md) và [ca nghiệm thu](docs/assistant/ACCEPTANCE.md) ứng với mã việc.
+2. Kiểm tra đúng thư mục bằng `git rev-parse --show-toplevel`, `git status -sb`, `git branch -vv` và `git log -5 --oneline`. Giữ nguyên mọi thay đổi chưa commit của người khác. Tránh làm trong bản ZIP, bản tạm hoặc repo của tác giả.
+3. Từ `develop` đã cập nhật, tạo nhánh `feature/<ma>-<ten>` hoặc `fix/<ma>-<ten>`. Nếu đang tiếp tục công việc dở, kiểm tra nhánh ghi ở checklist trước. Xem [quy trình Git](docs/assistant/UPSTREAM.md) khi phát triển hoặc nhập tính năng từ tác giả.
+4. Làm theo [hướng dẫn Docker](docs/assistant/OPERATIONS.md). Kiểm tra dữ liệu thử hiện đang dùng trước khi khởi động lại một bot đã đăng nhập. Thao tác với môi trường thật cần có phạm vi và người nhận đã được chủ dự án đồng ý.
+
+## Giới hạn quan trọng
+
+- Dùng tài khoản cá nhân riêng qua `zca-js` và một listener cho mỗi tài khoản. Phát triển bằng Compose trên máy cá nhân. VPS chỉ dùng sau kiểm định và phê duyệt triển khai.
+- Không đưa dữ liệu thật, khóa, ảnh QR, cookie, mật khẩu, UID, tên phòng ban, log hội thoại hoặc tệp sao lưu lên GitHub. Không in `.env.dev`, `docker inspect` toàn bộ hay kết quả `docker compose config` chứa bí mật. Dùng `config --quiet`. Mã nội bộ cần giữ kín phải ở kho riêng tư trước lần push đầu tiên.
+- Kiểm thử mặc định dùng dữ liệu giả, API giả, DB tạm. Gọi `setupTestEnv()` trước khi import động module mở DB. Không gửi tin thật khi chạy test.
+- Ưu tiên đặt nghiệp vụ mới trong `src/work-items/` và giữ điểm nối với tác giả nhỏ. Kiểm quyền bằng ID từ sự kiện Zalo ở phía máy chủ. Lưu trạng thái vào DB. AI chỉ hỗ trợ diễn giải. Không dùng lịch nhắn, bộ nhớ AI hoặc nội dung trích dẫn để cấp quyền.
+- Giữ giới hạn gửi, chống gửi trùng, tách nhóm và tài khoản. Nếu thiếu người nhận hoặc mốc thời gian rõ ràng, yêu cầu xác nhận. Không tự bật lưu hội thoại thụ động.
+
+## Khi kết thúc một phiên
+
+Chạy test phù hợp và kiểm tra `git diff --check`. Rà soát các tệp sắp commit. Cập nhật đúng dòng trong checklist, thêm bằng chứng, lỗi còn lại và hành động kế tiếp. Phân biệt test giả lập, kiểm thử Zalo thật và nghiệm thu VPS. Bàn giao nhánh và commit chính xác. Không tự phê duyệt production.

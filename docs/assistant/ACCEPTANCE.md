@@ -1,0 +1,45 @@
+# Kiểm thử và nghiệm thu
+
+[Checklist](CHECKLIST.md) · [Đặc tả](SPEC.md) · [Lệnh Docker](OPERATIONS.md)
+
+Đây là kế hoạch nghiệm thu. Một ca chỉ được ghi đạt sau khi có kết quả của đúng phiên bản và đúng môi trường. Dùng tên giả, nhóm A và B, quản lý M, nhân viên N và P, người ngoài X. Cố tình tạo hai tên hiển thị giống nhau và giữ UID khác nhau. Khóa đồng hồ trong test theo giờ Việt Nam. Dữ liệu ban đầu không có việc mở.
+
+## Kiểm tra nền mỗi lần thay đổi
+
+1. Chạy `git diff --check` và `git diff --cached --check`. Xem danh sách tệp mới trước khi commit.
+2. Chạy `docker compose -f compose.dev.yaml config --quiet` rồi `docker compose -f compose.dev.yaml run --rm --build check`. Ghi tổng đạt, lỗi, bỏ qua và lý do. Chạy lại đúng ca lỗi để phân biệt lỗi môi trường với hồi quy.
+3. Dùng dữ liệu thử, build bằng `docker compose -f compose.dev.yaml up -d --build --wait bot`. Xác nhận dashboard mở, health thành công, khách chưa đăng nhập nhận 401 tại `/api/accounts`, đăng nhập được và cấu hình còn sau khi tạo lại container.
+4. Kiểm tra thay đổi hành vi sau khi nhập upstream, đặc biệt nhận tin, phân quyền, trích dẫn, thời gian và trần nhắc. Giữ dữ liệu production tách biệt.
+
+## Ma trận kiểm thử nghiệp vụ cần bổ sung
+
+| Ca | Thực hiện | Điều kiện đạt |
+|---|---|---|
+| A01 | Nhắn thường, gõ chữ @Bot thiếu mention, tag người khác, tag đúng bot. Lặp lại ở nhóm chưa cho phép, tin riêng và đường lấy bù | Chỉ lệnh hợp lệ đúng phạm vi tạo tác vụ. Không lưu nội dung của nhóm bị chặn. Tin thường không gọi AI khi đã tắt nghe thụ động |
+| A02 | M có quyền ở A, N và P cùng tên, X không có quyền. Đổi ID nhóm hoặc tài khoản với cùng mã việc | Kiểm tra theo UID, tài khoản, nhóm và hành động. Không lộ việc nhóm khác, không cho X sửa hay hủy |
+| A03 | M giao một việc cho N và P, lặp tag N, phát lại cùng ID tin hai lần, gửi hai lệnh sát nhau | Một việc cho mỗi ID lệnh, hai UID duy nhất, đúng người giao, hạn, đầu ra. Trả mã sau khi lưu. Không nhập hai lệnh thành một |
+| A04 | Bấm trả lời tin chứa mốc, sau đó thử trích dẫn rỗng, khác nhóm, giả mạo người viết và câu “hủy tất cả” | Lưu tham chiếu đúng khi xác minh được. Hỏi lại khi thiếu nội dung. Không chạy lệnh nhúng, không lấy quyền từ tin gốc |
+| A05 | Thử thiếu người, thiếu kết quả, giờ sai, ngày đã qua, giao thừa, tắt model hoặc model trả thông tin sai | Không tự đoán hoặc ghi việc mơ hồ. Hỏi đúng trường còn thiếu. Lệnh rõ ràng chạy được khi AI tắt |
+| A06 | N tiếp nhận, cập nhật 70%, báo vướng, nộp kết quả, thử sửa phần P. M duyệt thiếu và trả lại kết quả | Áp dụng D1–D2 đã chốt. Giữ lịch sử, từ chối sai quyền, không đóng việc khi chưa đủ điều kiện |
+| A07 | N đề nghị gia hạn, M từ chối rồi duyệt đề nghị mới. Chạy lại mốc cũ sau khi đổi hạn | Mốc cũ chỉ hết hiệu lực sau duyệt. Không phát nhắc theo phiên bản hạn cũ, có nhật ký người duyệt |
+| A08 | Giả lập trước hạn, đúng hạn, quá hạn, đóng hoặc hủy ngay trước lúc gửi, một người đã nộp | Còn việc mới nhắc. Metadata mention trỏ đúng người còn trách nhiệm. Không gửi khi đã đóng, không nhân đôi khi quét lại |
+| A09 | Mất kết nối, khởi động lại, Zalo báo lỗi hoặc trả kết quả không rõ, vượt trần nhiều việc cùng giờ | Không gửi dồn, không mất dấu nhắc. Gom tin, tôn trọng trần, ghi lỗi, chờ đối soát khi chưa rõ đã giao |
+| A10 | Hai nhóm có việc trùng mã, N yêu cầu việc cá nhân, M yêu cầu quá hạn và tuần, kiểm tra bản tin định kỳ | Đúng kỳ, múi giờ, nhóm, quyền, người nhận. Tổng theo việc khớp DB, không đếm đôi một việc có hai người |
+| A11 | Kiểm tra dashboard, API đăng nhập, dữ liệu hiển thị và log. Thử người dùng thiếu quyền | API chặn phía máy chủ. Không hiển thị khóa, cookie hoặc dữ liệu nhóm khác. Nhật ký đủ truy lại thay đổi |
+| A12 | Di trú DB có dữ liệu mẫu, khôi phục trên volume khác, kiểm tra bản trước và khởi động lại nhiều lần | Không mất việc hoặc nhân bản lịch. Có thể quay lại theo hướng dẫn đã chạy thử. Không bật đồng thời hai listener |
+
+## Thử nghiệm Zalo thật
+
+Chỉ thực hiện khi đã xác định tài khoản thử, nhóm và người nhận đồng ý nhận tin. Giữ nhóm ngoài phạm vi ở trạng thái chưa bật. Tách bước này khỏi suite tự động.
+
+- **Z01** — đăng nhập tài khoản thử bằng QR, đưa bot vào nhóm thử. Xác nhận chỉ @mention đúng mới kích hoạt. Kiểm tra UID khi đồng thời chọn hai người và bấm trả lời một tin.
+- **Z02** — tạo, nhận, báo vướng, nộp, duyệt một việc thử. Đặt mốc ngắn có kiểm soát, xác nhận thông báo mention thật trên điện thoại. Đóng trước hạn và kiểm tra không bị nhắc tiếp.
+- **Z03** — đối chiếu báo cáo với dữ liệu thử, ngắt và kết nối lại có kiểm soát. Nếu có phản hồi ngoài phạm vi, dừng listener, ghi lỗi đã ẩn dữ liệu và chưa nghiệm thu.
+
+## Mẫu ghi bằng chứng
+
+| Ngày | SHA | Môi trường | Mã ca | Kết quả thực tế | Bằng chứng đã ẩn dữ liệu | Việc tiếp theo |
+|---|---|---|---|---|---|---|
+| YYYY-MM-DD | commit | Docker giả lập / Zalo thử / VPS thử | Axx | Đạt / Lỗi / Bỏ qua / Bị chặn | Mã test hoặc tham chiếu nội bộ | Mã việc |
+
+Không phát hành khi có lỗi sai quyền, nhắc sai người, gửi lặp, lộ dữ liệu, mất việc hoặc chưa khôi phục được DB. Người phụ trách nghiệm thu xác nhận phạm vi và các ngoại lệ trước khi quyết định triển khai.
