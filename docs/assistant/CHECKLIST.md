@@ -1,6 +1,6 @@
 # Tiến độ trợ lý công việc Zalo
 
-**Cập nhật 25/12/2026 · Đã kiểm thử W01–W24 · Đang thử P03 trên nhóm Zalo**
+**Cập nhật 25/12/2026 · Đã kiểm thử W01–W25 · Đang thử P03 trên nhóm Zalo**
 
 [Hướng dẫn cho AI](../../AGENTS.md) · [Nghiệp vụ](SPEC.md) · [Git và cập nhật](UPSTREAM.md) · [Docker và VPS](OPERATIONS.md) · [Ma trận kiểm thử](ACCEPTANCE.md)
 
@@ -10,11 +10,11 @@
 |---|---|
 | Nhánh tiếp tục | `develop`. Xem `git status -sb` và `git log -5 --oneline` để lấy SHA hiện hành |
 | Nguồn tác giả đã nhập | [1c674e1 ngày 15/12/2026](https://github.com/vuhai0912/zalo-agent/commit/1c674e14fda7748fef7e5662f5c1c84d406619d3) |
-| Mã đã kiểm tra | Codex · `0de806b` trên `fix/w24-draft-actions`, tích hợp vào `develop`. W01–W24, P01–P02 trong môi trường phát triển. A01–A24 bằng dữ liệu giả |
-| Bắt đầu tiếp | Kiểm tra [nháp W24](PILOT.md#thử-nháp-w24-trên-điện-thoại) trong nhóm thử. Ghi riêng kết quả 👍, 👎 và hai lệnh bằng mã. Tiếp tục [ba kịch bản đầu](PILOT.md#thử-lại-ba-kịch-bản-đầu-sau-w23) trước khi mở rộng |
-| Hồ sơ thử tại máy khởi tạo | Docker dev đã chạy bản W24. Phiên Zalo đã kết nối lại. Lệnh bằng chữ cần mention trong nhóm công việc đã chọn, cho mọi thành viên nhóm dùng bot, tắt lưu thụ động. Đối chiếu cấu hình hiện hành ở AI công việc trước khi thử. Không tự thay đổi cài đặt |
+| Mã đã kiểm tra | Codex · `c40bf52` trên `fix/w25-deadline-context`, tích hợp vào `develop`. W01–W25, P01–P02 trong môi trường phát triển. A01–A25 bằng dữ liệu giả |
+| Bắt đầu tiếp | Thử [hạn nộp W25](PILOT.md#thử-hạn-nộp-w25) rồi kiểm tra [nháp W24](PILOT.md#thử-nháp-w24-trên-điện-thoại) trong nhóm thử. Ghi riêng kết quả 👍, 👎 và hai lệnh bằng mã. Tiếp tục [ba kịch bản đầu](PILOT.md#thử-lại-ba-kịch-bản-đầu-sau-w23) trước khi mở rộng |
+| Hồ sơ thử tại máy khởi tạo | Docker dev đã chạy bản W25. Phiên Zalo đã kết nối lại. Lệnh bằng chữ cần mention trong nhóm công việc đã chọn, cho mọi thành viên nhóm dùng bot, tắt lưu thụ động. Đối chiếu cấu hình hiện hành ở AI công việc trước khi thử. Không tự thay đổi cài đặt |
 | Phụ thuộc bên ngoài | Nhóm thử, người nhận đồng ý và thời gian giám sát. Xác nhận phạm vi dữ liệu và chi phí trước khi thử nhà cung cấp khác |
-| Cảnh báo | Cần xác minh điện thoại có 👎 và Zalo trả đúng mã tin nháp cùng sự kiện cảm xúc. Chưa xác nhận W24 trên nhóm thật. Chưa kiểm định VPS. Không mở rộng nhóm hoặc phát hành từ nhánh phát triển. Trước dữ liệu thật cần thống nhất thời hạn lưu và quyền quản trị |
+| Cảnh báo | Cần xác minh điện thoại có 👎 và Zalo trả đúng mã tin nháp cùng sự kiện cảm xúc. W24 còn lỗi khi câu chứa nhiều buổi. Chưa xác nhận bản sửa W25 trên nhóm thật. Chưa kiểm định VPS. Không mở rộng nhóm hoặc phát hành từ nhánh phát triển. Trước dữ liệu thật cần thống nhất thời hạn lưu và quyền quản trị |
 
 ## F — Nền tảng
 
@@ -56,12 +56,14 @@
 - [x] **W22** Thiết kế lại [AI công việc](OPERATIONS.md#ai-công-việc). Tách cấu hình từng dịch vụ, chọn model và điền giá tham khảo, xác nhận dự phòng và gửi thử, thu gọn thống kê token. A22.
 - [x] **W23** Sửa ba kịch bản đầu. Trợ giúp chia mục, nhận câu hỏi và giờ nói tiếng Việt, giao nhiều người bằng câu tự nhiên, nháp có hướng dẫn bổ sung, tách trạng thái và thống kê công việc trên Overview. [A23](ACCEPTANCE.md#a23).
 - [x] **W24** Tách câu hỏi trong nội dung giao việc, nhận mẫu có nhãn và hình thức báo lại. Người giao thả 👍 hoặc 👎 trên nháp, có mã dự phòng. [A24](ACCEPTANCE.md#a24).
+- [x] **W25** Giữ ngày hoặc buổi trong nội dung khi lệnh có hạn riêng, bỏ từ đệm ở kết quả, hướng dẫn khi có nhiều hạn. [A25](ACCEPTANCE.md#a25).
 
-Các dấu hoàn thành W11–W24 áp dụng cho mã và kiểm thử trong môi trường phát triển. Không suy ra độ chính xác của AI hoặc khả năng nhận tin thật từ kết quả A19.
+Các dấu hoàn thành W11–W25 áp dụng cho mã và kiểm thử trong môi trường phát triển. Không suy ra độ chính xác của AI hoặc khả năng nhận tin thật từ kết quả A19.
 
 ## Việc cần xác minh trong P03
 
 - [ ] **P03/W23** Đã có phản hồi về ba kịch bản đầu. W23 còn từ chối câu giao việc chứa câu hỏi. Kiểm tra lại sau W24 với dữ liệu giả.
+- [ ] **P03/W25** Thử lệnh có hai buổi cùng ngày. Đối chiếu nội dung, hạn nộp, kết quả và lịch nhắc sau khi duyệt. Thử mốc đã qua và bổ sung giờ mới.
 - [ ] **P03/W24** Thử hai nháp đồng thời, điện thoại có và không có 👎, đúng quyền, thông báo tạo hoặc hủy, chống lặp và mã dự phòng. Đối chiếu trên dashboard rồi ghi kết quả.
 
 - [ ] **P03a** Xác minh chủ phiên Zalo, nhóm thử, người nhận và giám sát. Đóng Zalo Web cùng tài khoản, không bật đồng thời ở hai máy.
@@ -95,6 +97,7 @@ Các dấu hoàn thành W11–W24 áp dụng cho mã và kiểm thử trong môi
 | 25/12/2026 | `3bdd977` | W22. Kiểm tra kiểu và 170/170 ca liên quan đạt. Toàn bộ 3.777 ca đạt sau khi chạy bù 10 ca HEIC và yt-dlp. [A22](ACCEPTANCE.md#a22) kiểm tra giao diện sáng, tối và di động với API giả. Docker dev đã cập nhật, listener trực tuyến, giữ phiên và dữ liệu. |
 | 25/12/2026 | `4d34f42` | W23. Kiểm tra kiểu và 3.785 ca đạt sau khi chạy bù 10 ca. Mô phỏng 25 lệnh, kiểm tra Overview trên Chrome và triển khai Docker dev. Xem [A23](ACCEPTANCE.md#a23). Chưa nghiệm thu lại trên nhóm. |
 | 25/12/2026 | `0de806b` | W24. Kiểm tra kiểu và 3.795 ca đạt sau khi chạy bù 10 ca. Diễn tập A12 với W23, sao lưu SQLite và cập nhật Docker dev. Phiên đã kết nối. [A24](ACCEPTANCE.md#a24) chờ xác minh cảm xúc thật. |
+| 25/12/2026 | `c40bf52` | W25. Kiểm tra kiểu và 3.800 ca đạt sau khi chạy bù 10 ca. Mô phỏng hai cách ghi hạn trên image ứng dụng. Đã cập nhật Docker dev và kiểm tra kết nối. [A25](ACCEPTANCE.md#a25). |
 
 ## Mẫu bàn giao cho phiên sau
 

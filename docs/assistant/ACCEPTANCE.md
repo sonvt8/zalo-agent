@@ -76,6 +76,7 @@ docker run --rm --network none --read-only --tmpfs /tmp -e ANH_HEIC_THU=/sample.
 | [A22](#a22) | Giao diện AI công việc trên máy tính và di động. Kiểm tra giá model, khóa, ngân sách, thứ tự, đồng ý chuyển dự phòng và xác nhận trước khi gửi thử. |
 | [A23](#a23) | Câu hỏi tiếng Việt, giao việc tự nhiên, giờ nói, sửa nháp, kiểm quyền và thống kê riêng trên Tổng quan. |
 | [A24](#a24) | Giao việc chứa câu hỏi, thả cảm xúc hoặc gõ mã để duyệt và hủy đúng nháp giao việc. |
+| [A25](#a25) | Phân biệt thời gian trong nội dung với hạn giao, kiểm tra nháp và lịch nhắc. |
 
 ## Bằng chứng bổ sung ngày 25/12/2026
 
@@ -132,6 +133,17 @@ Kiểm tra W23 không gửi tin vào nhóm hoặc gọi API model thật. Cần 
 - Docker dev chạy image `2e0cec40ec0b` trên volume cũ. Dashboard HTTP 200, API tài khoản chưa đăng nhập trả 401, listener trực tuyến. SQLite `quick_check` trả `ok`, cột và chỉ mục mới đã có. Số lệnh, việc, nháp, quyền nhóm và cấu hình AI khớp trước khi cập nhật.
 
 Chưa gửi tin thử ra Zalo hay gọi model thật. Kiểm tra [cảm xúc trên điện thoại](PILOT.md#thử-nháp-w24-trên-điện-thoại) trước khi nghiệm thu P03. Cần kiểm chứng ứng dụng có 👎 và ID tin trả về khi gửi khớp sự kiện thả cảm xúc.
+
+## A25
+
+Ứng viên `c40bf52`, ngày 25/12/2026. Trên W24, câu có “trưa nay” trong nội dung và “trước 15h10 chiều nay” ở cuối khiến bot từ chối tạo nháp. Đã tái hiện lỗi bằng đồng hồ 14:48 giờ Việt Nam.
+
+- [natural.test.ts](../../src/work-items/natural.test.ts) có 4 ca A25. Kiểm tra hai thứ tự ngày giờ, câu hỏi, ngày trong tên việc, hạn tương đối, lời đệm, hai hạn thật sự, thời điểm đã qua và bổ sung hạn.
+- [draft-reactions.test.ts](../../src/work-items/draft-reactions.test.ts) có 1 ca A25 đi từ lệnh lúc 14:48 đến thả 👍. Chỉ còn mốc nhắc 15:10. Kiểm tra trên bản biên dịch cách ly mạng qua bộ định tuyến tin đến, dùng tài khoản và API giả. Hai nháp, hủy một, duyệt nháp kia hai lần. Kết quả có một việc, một lịch nhắc, không có lượt AI hoặc tin lưu thụ động.
+- Kiểm tra kiểu backend và web đạt. Bộ công việc và Overview đạt 72/72. Toàn bộ suite Compose đạt 3.790/3.800, 10 ca bỏ qua. Chạy bù HEIC và yt-dlp đạt 15/15, gồm đủ 10 ca còn thiếu.
+- Docker dev dùng image `12de41e24c69` trên volume cũ. Giữ `zalo-assistant-dev:before-w25` để quay lại. Dashboard HTTP 200, API tài khoản khi chưa đăng nhập trả 401, listener trực tuyến, SQLite `quick_check` trả `ok`. Quyền nhóm, cấu hình AI và số liệu trước và sau cập nhật khớp nhau.
+
+Chưa gửi tin Zalo hay gọi model thật khi kiểm thử. [Thử W25 trên nhóm](PILOT.md#thử-hạn-nộp-w25) còn mở trong P03.
 
 ## Thử nghiệm Zalo thật
 

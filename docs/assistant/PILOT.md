@@ -11,6 +11,13 @@
 - [ ] Nếu đã dùng nhầm tài khoản cho hồ sơ, giữ tắt và thu hồi đúng phiên trên điện thoại. Kiểm tra tài khoản chuyên dụng trên điện thoại trước khi quét QR mới tại dashboard. Không gửi QR qua chat. Khi đã lưu phiên, bật đúng tài khoản, kiểm tra kết nối và chọn ID nhóm có đồng thuận theo [hướng dẫn](OPERATIONS.md). Nếu AI đang bật, thống nhất với người vận hành trước khi tạm tắt để thử quy tắc tại máy. Ghi nhận cấu hình để khôi phục sau khi thử.
 - [ ] Đảm bảo máy không ngủ trong thời gian hẹn, giờ máy chính xác và còn suất tin chủ động. Ghi dữ liệu đối chiếu ở nơi nội bộ.
 
+## Thử hạn nộp W25
+
+- [ ] Chọn bot và người nhận từ gợi ý Zalo. Gửi `@Bot giao việc cho @An báo lại anh trưa nay có đủ hàng không trước 15h10 chiều nay, gửi lại tin nhắn bằng văn bản là dc`. Nếu đã qua 15:10, đổi riêng phần hạn thành “trước 15h10 chiều mai”.
+- [ ] Kiểm tra nháp giữ nguyên câu hỏi có “trưa nay”, hiện đúng người, đúng ngày lúc 15:10 và kết quả “tin nhắn bằng văn bản”. Trước khi duyệt, số việc không tăng. Thử [duyệt nháp](#thử-nháp-w24-trên-điện-thoại) và đối chiếu mã việc cùng hạn trên dashboard.
+- [ ] Thử một hạn đã qua. Bot cần giữ người, việc và kết quả. Gửi thêm `@Bot trước 16h chiều mai` trong 20 phút rồi kiểm tra nháp và hủy riêng nháp này.
+- [ ] Thử “trước 15h hôm nay và trước 16h mai”. Bot cần yêu cầu ghi rõ một hạn. Không có mã xác nhận cho câu có hai hạn.
+
 ## Thử nháp W24 trên điện thoại
 
 Chọn bot và người nhận thật từ gợi ý Zalo. Mỗi mẫu bên dưới là một tin. Thử trong nhóm đã đồng ý và dùng người nhận thay cho tên ví dụ. Nếu cần thử “hôm nay”, gửi trước 15:00 giờ Việt Nam.

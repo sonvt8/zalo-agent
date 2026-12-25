@@ -70,6 +70,11 @@ Mã đầy đủ ví dụ `#CV-001`, dạng rút gọn `#001` chỉ phân giải
 - Dashboard cần phân biệt đã lưu phiên, kết nối thật, mất kết nối, nghi phiên lỗi và tài khoản tắt. Chọn Telegram làm kênh cảnh báo ngoài Zalo trong bản đầu, mặc định tắt. Không đưa nội dung tin, QR hoặc khóa vào cảnh báo. Khi máy chủ ngừng hẳn cần hệ thống giám sát độc lập.
 - Trước khi dùng dữ liệu thật phải xác minh tài khoản riêng, quyền xử lý của từng nhà cung cấp, nơi nhận cảnh báo và ngân sách. Chi tiết nghiệm thu A13–A21 ở [ACCEPTANCE.md](ACCEPTANCE.md).
 
+## Thời gian trong nội dung và hạn nộp W25
+
+- Với lệnh giao có nhiều cụm ngày hoặc buổi, bot tìm cụm chỉ hạn như “trước”, “hạn nộp”, “chậm nhất” hoặc “muộn nhất”. Ví dụ “đối chiếu đơn sáng nay trước 15h10 chiều nay” giữ “sáng nay” trong tên việc. Hạn là 15:10 hôm nay, tính theo giờ Việt Nam. Cách ghi “chiều nay trước 3h10” cũng chỉ cùng thời điểm.
+- Lời đệm ở cuối yêu cầu kết quả như “là dc”, “là đc”, “là được nhé” được bỏ khỏi nháp. Nếu hạn vừa qua, bot giữ các trường đã tách và hỏi lại hạn. Nếu có hai giờ khác nhau, ghi rõ một hạn duy nhất ở dòng `Hạn:` theo [mẫu thử](PILOT.md#thử-hạn-nộp-w25). Khi gia hạn hoặc bổ sung thời gian, vẫn dùng quy tắc một mốc.
+
 ## Nháp giao việc W24
 
 - Với người nhận được chọn thật, câu như `@Bot giao cho @An kiểm tra hàng đã về chưa trước 15h00 mai bằng tin nhắn văn bản` giữ câu hỏi trong tên việc. Có thể ghi riêng ba mục `Việc:`, `Hạn:`, `Kết quả:` sau phần giao và người nhận. Hai dạng này được xử lý tại máy khi đủ thông tin. Xem [mẫu thử](PILOT.md#thử-nháp-w24-trên-điện-thoại).
