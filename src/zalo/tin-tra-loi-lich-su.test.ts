@@ -38,11 +38,13 @@ const SELF = "bot-self";
 const TZ = "Asia/Ho_Chi_Minh";
 
 function tinDen(threadId: string, data: Record<string, unknown>) {
+  // Dữ liệu mẫu từ 11–13/12. Giữ giờ nhận trong cửa sổ 7 ngày của bộ đọc timestamp.
+  const nhanLuc = new Date("2026-12-13T03:05:00Z");
   return parser.parseIncomingMessage(ACC, SELF, {
     threadId,
     type: ThreadType.User,
     data: { msgType: "webchat", uidFrom: "u-hai", dName: "Hải", cliMsgId: "1", ...data },
-  });
+  }, "normal", nhanLuc);
 }
 
 const dongLichSu = (threadId: string, allowlist?: { mode: "all" | "list"; userIds: string[] }) =>
