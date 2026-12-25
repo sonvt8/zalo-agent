@@ -3,6 +3,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { serve, type ServerType } from "@hono/node-server";
 import { serveStatic } from "@hono/node-server/serve-static";
+import { workRoutes } from "../work-items/dashboard.js";
 import { Hono, type MiddlewareHandler } from "hono";
 import { getCookie, setCookie } from "hono/cookie";
 import type { CookieOptions } from "hono/utils/cookie";
@@ -179,6 +180,7 @@ export function buildDashboardApp(): Hono {
   app.route("/api/transcribe", transcribeRoutes);
   app.route("/api/traces", traceRoutes);
   app.route("/api/logs", logRoutes);
+  app.route("/api/work", workRoutes);
   app.route("/api/schedule", scheduleRoutes);
   app.route("/api/kb", kbRoutes);
   app.route("/api/mcp", mcpRoutes);

@@ -142,6 +142,32 @@ it("A07: duyệt gia hạn là thao tác riêng, nhân viên không tự đổi 
   assert.equal(findTask(scope, 1)!.revision, 2);
 });
 
+it("A11: API dashboard cần session, chỉ đọc trong đúng nhóm và thu hồi quyền ngay", async () => {
+  const { buildDashboardApp } = await import("../server/dashboard-server.js");
+  const { createSessionToken } = await import("../server/dashboard-auth.js");
+  const app = buildDashboardApp();
+  const path = "/api/work/first/101";
+  const headers = { cookie: "dashboard_session=" + createSessionToken() };
+  send(sample);
+  send(sample.replace("Rà soát hợp đồng", "Bí mật"), "20", { ...scope, groupId: "102" });
+  assert.equal((await app.request(path)).status, 401);
+  assert.equal((await app.request("/api/work/groups")).status, 401);
+  assert.equal((await app.request("/api/work/first/102/1", { headers })).status, 403);
+  assert.equal((await app.request("/api/work/other/101/1", { headers })).status, 403);
+  assert.equal((await app.request(path + "/1", { method: "POST", headers })).status, 404);
+  const list = await app.request(path, { headers });
+  assert.match(list.headers.get("cache-control")!, /no-store/);
+  const body = await list.text();
+  assert.match(body, /Rà soát hợp đồng/);
+  assert.doesNotMatch(body, /Bí mật|source_id|cookie|token/i);
+  const details = await app.request(path + "/1", { headers });
+  const detail = await details.json() as { events: unknown[]; deliveries: unknown[] };
+  assert.equal(detail.events.length, 1);
+  assert.equal(detail.deliveries.length, 6);
+  updateAccount("first", { workGroupIds: [] });
+  assert.equal((await app.request(path + "/1", { headers })).status, 403);
+});
+
 it("A12: lỗi SQLite rollback cả chống trùng. Tạo lại schema không mất việc, xóa tài khoản dọn dữ liệu", () => {
   const cmd = parse(sample) as Assignment;
   const req = { ...scope, actor: "20", messageId: "rollback" };

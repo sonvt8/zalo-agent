@@ -16,6 +16,7 @@ import { LoginPage } from "./pages/login-page";
 import { McpPage } from "./pages/mcp-page";
 import { MemoryPage } from "./pages/memory-page";
 import { OverviewPage } from "./pages/overview-page";
+import { WorkPage } from "./pages/work-page";
 import { SchedulePage } from "./pages/schedule-page";
 import { SessionsPage } from "./pages/sessions-page";
 import { LogsPage } from "./pages/logs-page";
@@ -125,6 +126,7 @@ function DashboardShell() {
           <Routes>
             <Route path="/" element={<OverviewPage />} />
             <Route path="/sessions" element={<SessionsPage accounts={accounts} />} />
+            <Route path="/work" element={<WorkPage />} />
             <Route path="/schedule" element={<SchedulePage accounts={accounts} />} />
             <Route path="/contacts" element={<ContactsPage accounts={accounts} />} />
             <Route path="/friends" element={<FriendsPage accounts={accounts} />} />

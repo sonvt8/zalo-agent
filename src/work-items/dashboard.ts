@@ -1,0 +1,47 @@
+import { Hono } from "hono";
+import { getAccount, listAccounts } from "../config/account-store.js";
+import { db } from "../conversation/database.js";
+import { findTask } from "./store.js";
+
+// Session quản trị do dashboard-server kiểm tra. Không cung cấp API đóng việc thay cho người giao.
+export const workRoutes = new Hono()
+  .use("*", async (c, next) => {
+    c.header("Cache-Control", "private, no-store");
+    await next();
+  })
+  .get("/groups", c => {
+    const thread = db.prepare("SELECT display_name FROM threads WHERE account_id=? AND thread_id=?");
+    const items = listAccounts().filter(a => a.loai === "ca_nhan").flatMap(a =>
+      (a.workGroupIds ?? []).map(groupId => ({
+        accountId: a.id, label: a.label, groupId,
+        name: String(thread.get(a.id, groupId)?.display_name ?? ""),
+      })));
+    return c.json({ items });
+  })
+  .get("/:accountId/:groupId/:number?", c => {
+    const { accountId, groupId, number } = c.req.param();
+    const account = getAccount(accountId);
+    if (account?.loai !== "ca_nhan" || !account.workGroupIds?.includes(groupId)) {
+      return c.json({ error: "Nhóm ngoài phạm vi công việc." }, 403);
+    }
+    if (number != null) {
+      if (!/^[1-9]\d{0,8}$/.test(number)) return c.json({ error: "Sai mã việc." }, 400);
+      const task = findTask({ accountId, groupId }, Number(number));
+      if (!task) return c.json({ error: "Không tìm thấy việc." }, 404);
+      const members = db.prepare(`SELECT uid,name,state,progress,blocker,result,submitted_at
+        FROM work_assignees WHERE item_id=? ORDER BY rowid`).all(task.id);
+      const events = db.prepare(`SELECT actor,action,value,created_at FROM work_events WHERE item_id=? ORDER BY id DESC`).all(task.id);
+      const deliveries = db.prepare(`SELECT milestone,uid,planned_at,status,updated_at FROM work_deliveries
+        WHERE item_id=? ORDER BY planned_at DESC,id DESC`).all(task.id);
+      return c.json({ owner: task.owner, expected: task.expected, proposed: task.proposed_due, members, events, deliveries });
+    }
+    const items = db.prepare(`SELECT w.number,w.title,w.due,w.state,count(*) total,
+        sum(a.state='submitted') submitted,sum(a.state='blocked') blocked,
+        w.state='open' AND w.due<? late
+      FROM work_items w JOIN work_assignees a ON w.id=a.item_id
+      WHERE w.account_id=? AND w.group_id=? GROUP BY w.id
+      ORDER BY w.state IN ('open','review') DESC,w.due,w.number`).all(new Date().toISOString(), accountId, groupId);
+    const daily = db.prepare(`SELECT planned_at,status FROM work_deliveries
+      WHERE account_id=? AND group_id=? AND item_id=0 ORDER BY planned_at DESC LIMIT 1`).get(accountId, groupId);
+    return c.json({ items, daily: daily ?? null });
+  });
