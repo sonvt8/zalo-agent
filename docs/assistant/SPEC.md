@@ -2,7 +2,16 @@
 
 [Checklist](CHECKLIST.md) · [Ca nghiệm thu](ACCEPTANCE.md) · [Vận hành](OPERATIONS.md)
 
-**Phạm vi được chấp thuận** gồm tài khoản Zalo cá nhân chuyên dụng qua `zca-js`, gọi bot bằng mention, giao trực tiếp hoặc ghi nhận một mốc qua tin được trả lời, cập nhật tiến độ, nhắc đúng người và báo cáo. Phát triển trên máy cá nhân bằng Docker Compose, lên VPS sau kiểm định. Các lệnh dưới đây đã được kiểm thử bằng dữ liệu giả. Trạng thái kiểm định tài khoản thật và VPS nằm trong checklist.
+## Bản thử ngoại tuyến W29
+
+Chủ dự án chọn [soạn tin trên máy](OPERATIONS.md#soạn-tin-ngoại-tuyến-w29), giữ dừng kết nối tài khoản cá nhân và chưa chuyển sang Bot API. Xem [nghiên cứu chính sách](POLICY.md) và [kiểm thử A29](ACCEPTANCE.md#a29).
+
+- Ba mẫu độc lập gồm giao việc, nhắc hạn và báo kết quả. Kiểm tra tên, nội dung, kết quả và hạn theo giờ Việt Nam khi cần. Người soạn xem trước và tự duyệt nội dung. Nút sao chép yêu cầu duyệt lại khi sửa tin, đổi mẫu hoặc hạn làm thay đổi nội dung hay tính hợp lệ.
+- Chỉ xử lý văn bản cục bộ. Không liên kết tài khoản, đọc hội thoại, điều khiển Zalo, gọi AI hay tạo bản ghi. Người dùng tự chọn người nhận và tự gửi nếu được phép. Mã và tên trong văn bản không xác nhận danh tính, thẩm quyền hoặc tình trạng công việc.
+
+## Chức năng đã xây dựng đến W28
+
+Phạm vi thiết kế ban đầu gồm tài khoản Zalo cá nhân chuyên dụng qua `zca-js`, gọi bot bằng mention, giao trực tiếp hoặc ghi nhận một mốc qua tin được trả lời, cập nhật tiến độ, nhắc đúng người và báo cáo. Phát triển trên máy cá nhân bằng Docker Compose, lên VPS sau kiểm định. Các lệnh dưới đây đã được kiểm thử bằng dữ liệu giả. Trạng thái kiểm định tài khoản thật và VPS nằm trong checklist.
 
 ## Cú pháp dùng trong nhóm
 

@@ -176,7 +176,42 @@ Trước W27 đã đối chiếu một sự kiện 👍 tạo việc thật. Ch�
 - Image `zalo-assistant-dev:w28` chạy cách ly mạng với hai nhóm giả qua bộ định tuyến tin đến. Một lần đo được 3.014 ms cho tin đầu, 3.002 ms giữa hai tin. Ngắt phiên giả lập mã 3003 trước lượt thứ ba khiến lượt đó bị hủy, hồ sơ chuyển sang tắt và không khởi động listener lần thứ hai.
 - Không chạy lại container tài khoản thật, không gửi lệnh lên Zalo hoặc AI. Xem [giới hạn và quy trình vận hành](OPERATIONS.md#phiên-zalo-web-và-nhịp-gửi-w28). Các phép thử không xác nhận chính sách hay nguyên nhân hạn chế tài khoản.
 
+## A29
+
+Ngày 28/12/2026, [nghiên cứu chính sách](POLICY.md) và kiểm tra ngoại tuyến. Không chạy lại container bot, không gọi tài khoản, API Zalo hay mô hình thật. Không thay đổi mã backend, dashboard hoặc cấu hình.
+
+### Đo hành vi W28
+
+Dùng image `zalo-assistant-dev:w28`, Docker `--network none --read-only --tmpfs /tmp`, DB tạm qua `setupTestEnv`, API Zalo và `fetch` giả. Đưa sáu sự kiện nhóm qua `routeIncomingMessage`. Cấu hình một nhóm được phép, bắt buộc mention, tắt nghe thụ động, hai nhà cung cấp giả. Đếm thay đổi trước và sau mỗi lượt. Đây là phép đo luồng dữ liệu, không đo tốc độ với cấu hình vận hành.
+
+| Sự kiện | Quan sát trong mô phỏng |
+|---|---|
+| Gọi bot ngoài nhóm được phép | Không ghi nhận biên nhận, truy vấn nhóm, trả lời, lệnh, liên hệ hoặc lượt AI |
+| Không gọi tên bot trong nhóm thử | Không ghi nhận các tác động trên |
+| Gọi trợ giúp đúng nhóm | Một biên nhận, một truy vấn thông tin nhóm, thêm một liên hệ và một trả lời |
+| Phát lại tin trợ giúp cùng ID | Thêm biên nhận, không trả lời lần hai |
+| Giao việc rõ người, hạn và kết quả | Một nháp, không gọi AI |
+| Câu mơ hồ kèm trích dẫn, KITANI giả trả 503 | Hai yêu cầu giả lần lượt đến KITANI và OpenAI. Cả hai không còn chữ `@An` trong lệnh nhưng còn địa chỉ email giả trong trích dẫn |
+
+Cuối phép đo, `messages` và `work_items` đều trống. Chỉ kiểm tra nội dung đầu vào của các yêu cầu giả và tác động trên DB thử. Không suy ra việc nhà cung cấp thật đã nhận dữ liệu hay lý do tài khoản bị hạn chế.
+
+### Kiểm tra Sổ việc
+
+Mốc `83d75f1`, mở [tệp cục bộ](SOAN-TIN.html) trực tiếp bằng Chrome 159 và Edge 159 với Playwright ở chế độ ngoại tuyến, hồ sơ tạm, bộ nhớ sao chép giả. [Bài kiểm thử](../../ops/assistant/check-composer.cjs) đạt trên cả hai. Dùng Node.js với `playwright` đã có trong môi trường kiểm thử, phiên bản hỗ trợ `page.clock`, và hai trình duyệt tương ứng. Không cần các công cụ này khi chỉ sử dụng mẫu.
+
+```sh
+node ops/assistant/check-composer.cjs chrome
+node ops/assistant/check-composer.cjs msedge
+```
+
+- Cả ba mẫu chặn nút sao chép trước duyệt. Bản sao bằng nội dung đã duyệt. Sửa hoặc đổi mẫu làm mất duyệt. Kiểm tra dữ liệu trống, mã sai, ngày đổi năm theo UTC+7 khi máy ở múi giờ khác, hạn trôi qua sau duyệt, nhắc trước và sau hạn, báo kết quả không kèm hạn.
+- Khi trình duyệt từ chối ghi, văn bản được chọn đúng để sao chép thủ công. Cảnh báo email thử, thẻ HTML hiển thị như văn bản. Thử hủy xóa, xác nhận xóa, đổi mẫu và tải lại. Không có mục trong localStorage hoặc sessionStorage sau tải lại. Không ghi vào bộ nhớ sao chép thật.
+- Không thấy yêu cầu tài nguyên ngoài tệp hoặc lỗi trình duyệt trong các ca thử. Thử nội dung dài ở tám chiều rộng từ 320 đến 1.360 px, không tràn ngang. Chưa kiểm tra trên thiết bị di động thật hay hành vi đồng bộ clipboard của hệ điều hành.
+- Nếu sửa JavaScript trong tệp, tính lại SHA-256 dạng Base64 của toàn bộ nội dung giữa hai thẻ script, tính cả ký tự xuống dòng LF ở đầu và cuối. Cập nhật `script-src` trong CSP rồi chạy lại hai lệnh trên. Giữ chặn kết nối và tránh thêm tài nguyên ngoài.
+
 ## Thử nghiệm Zalo thật
+
+**Đang tạm dừng theo W29.** Xem [điều kiện tiếp tục](PILOT.md#điều-kiện-tiếp-tục-w28) trước khi áp dụng bất kỳ ca Z nào.
 
 Dùng [phiếu P03](PILOT.md). Chỉ thực hiện khi đã xác định tài khoản thử, nhóm và người nhận đồng ý nhận tin. Giữ nhóm ngoài phạm vi ở trạng thái chưa bật. Tách bước này khỏi suite tự động.
 

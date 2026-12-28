@@ -2,11 +2,11 @@
 
 [Checklist](CHECKLIST.md) · [Cú pháp](SPEC.md) · [Vận hành](OPERATIONS.md) · [Kiểm thử](ACCEPTANCE.md)
 
-**Chưa nghiệm thu P03.** Kiểm tra [trạng thái bàn giao](CHECKLIST.md) trước khi thao tác. Phiên đang trực tuyến không cần quét lại QR. Mọi tên, mã việc, thời điểm bên dưới đều là ví dụ. Không lưu UID, tên công ty, cookie hoặc QR trong tài liệu công khai.
+**P03 đang tạm dừng.** Trong W29, [thử soạn tin ngoại tuyến](OPERATIONS.md#soạn-tin-ngoại-tuyến-w29) với dữ liệu giả và dán vào trình soạn thảo văn bản. Không gửi tin thử lên nhóm. Kiểm tra [trạng thái bàn giao](CHECKLIST.md) trước khi thao tác. Mọi tên, mã việc, thời điểm bên dưới đều là ví dụ. Không lưu UID, tên công ty, cookie hoặc QR trong tài liệu công khai.
 
 ## Điều kiện tiếp tục W28
 
-**Tạm dừng thử trên Zalo thật khi tài khoản bị hạn chế hoặc chưa rõ quyền sử dụng.** Không khởi động lại container đang giữ phiên chỉ để kiểm tra. Xem [quy trình khi gặp sự cố](OPERATIONS.md#phiên-zalo-web-và-nhịp-gửi-w28). Trong thời gian chờ dùng container `check` không mạng và DB giả. Các bước P03 sau đây chỉ áp dụng sau khi đủ điều kiện.
+**Tạm dừng thử trên Zalo thật khi tài khoản bị hạn chế hoặc chưa rõ quyền sử dụng.** Không khởi động lại container đang giữ phiên chỉ để kiểm tra. Xem [quy trình khi gặp sự cố](OPERATIONS.md#phiên-zalo-web-và-nhịp-gửi-w28). Chủ dự án chưa chọn chuyển sang Bot API. Chỉ xem xét mở lại khi đã xác nhận quyền kết nối cho phương thức và nhóm dự kiến, tài khoản được phép sử dụng, phạm vi dữ liệu và kế hoạch thử được duyệt. Xem [đánh giá W29](POLICY.md). Các bước P03 dưới đây mô tả cách thử cũ cần đối chiếu lại khi đủ điều kiện.
 
 ## Trước khi thử
 

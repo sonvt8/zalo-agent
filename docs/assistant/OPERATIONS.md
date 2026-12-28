@@ -2,7 +2,21 @@
 
 [Checklist](CHECKLIST.md) · [Nghiệp vụ](SPEC.md) · [Kiểm định](ACCEPTANCE.md) · [Cập nhật](UPSTREAM.md)
 
+## Soạn tin ngoại tuyến W29
+
+**Tạm dừng P03 và giữ dịch vụ bot dừng.** Không khởi động Docker để xem dashboard, thử lại QR hoặc kiểm tra phiên. Hồ sơ đang bật có thể tự đăng nhập khi dịch vụ chạy. Chưa chuyển sang Bot API. Xem [căn cứ và hướng xử lý](POLICY.md).
+
+1. Mở tệp [SOAN-TIN.html](SOAN-TIN.html) bằng Chrome hoặc Edge. Nếu xem trên GitHub, tải riêng tệp HTML từ nhánh `develop` bằng **Download raw file**, rồi mở bản đã lưu trên máy. Không cần máy chủ, mật khẩu, mã QR, ID nhóm hay khóa API.
+2. Chọn **Giao việc**, **Nhắc hạn** hoặc **Báo kết quả**. Bấm **Điền ví dụ** để thử với dữ liệu giả. Ví dụ ở khung xem trước ban đầu chỉ để minh họa. Mã việc là tùy chọn, chẳng hạn `#002`. Nhập nhiều tên cách nhau bằng dấu phẩy.
+3. Kiểm tra bản xem trước, đặc biệt là ngày theo thứ tự ngày/tháng/năm và giờ Việt Nam. Ô nhập có thể dùng định dạng ngày và giờ của hệ điều hành. Kiểm tra đồng hồ máy. Giao việc cần hạn trong tương lai. Nhắc hạn cho phép đã đến hạn. Báo kết quả không cần hạn.
+4. Bấm **Duyệt tin** rồi **Sao chép tin**. Nếu trình duyệt chặn sao chép, phần văn bản sẽ được chọn để nhấn Ctrl+C. Có thể thử dán vào trình soạn thảo văn bản trống khi đang ngoại tuyến. Thay đổi nội dung hoặc đổi mẫu cần duyệt lại.
+5. Khi được phép gửi thủ công, tự kiểm tra tài khoản, nhóm và tên người nhận trong ứng dụng chính thức. Muốn gắn thẻ thật, thay tên bằng lựa chọn từ gợi ý `@`. Muốn báo kết quả đúng luồng, chọn **Trả lời** trên tin giao việc trước khi dán. Không dùng để gửi hàng loạt hoặc tiếp tục gửi trên tài khoản bị hạn chế.
+
+**Giới hạn.** Mỗi mẫu giữ nháp riêng trong bộ nhớ của trang. Xóa nội dung chỉ xóa mẫu đang mở. Tải lại hoặc đóng trang để bỏ toàn bộ. Không đồng bộ với DB, không sinh mã, gửi tin, lập lịch, xác thực người duyệt hay theo dõi việc đã giao. Cảnh báo dữ liệu riêng dựa trên một số dấu hiệu đơn giản, có thể bỏ sót. Tránh nhập bí mật. Kiểm tra cả lịch sử và đồng bộ bộ nhớ tạm của hệ điều hành, tiện ích trình duyệt và nơi dán.
+
 ## Khởi động trên máy cá nhân
+
+Các lệnh dưới đây dành cho giai đoạn được phép triển khai lại. Không dùng cho W29.
 
 Docker Desktop dùng Linux containers, Compose v2.22 trở lên và Node.js 24. Chạy các lệnh ở gốc bản clone của fork. Nếu mới clone, thiết lập Git theo [UPSTREAM.md](UPSTREAM.md) trước.
 
