@@ -83,6 +83,19 @@ Hồ sơ `pilot` nằm trong volume máy đã khởi tạo. Máy clone mới ch�
 7. Khi thiết lập lần đầu, bật tài khoản với danh sách nhóm còn trống, mở Sửa → Chọn nhóm từ Zalo, chọn đúng ID rồi lưu. Có thể nhập ID nhóm thủ công và bấm Thêm khi chưa kết nối. Tên nhóm có thể trùng. Thử tin không gọi, tin riêng, tin ở nhóm khác và tin có @mention thật trong nhóm thử. Theo dõi kết nối và tắt ngay nếu có phản hồi ngoài dự kiến.
 8. Khi mất phiên, dừng listener trùng, kiểm tra cảnh báo tài khoản rồi đăng nhập lại có người giám sát. Không lặp đăng nhập hoặc gửi dồn. `zca-js` không chính thức, có rủi ro khóa tài khoản.
 
+## Phiên Zalo Web và nhịp gửi W28
+
+Hồ sơ cá nhân dùng `zca-js` 2.3.0. [Mã đăng nhập](../../src/zalo/zalo-client.ts) gọi thư viện để lấy QR và lưu thông tin phiên đã mã hóa. Thư viện đọc một phần HTML của trang đăng nhập, trao đổi qua HTTP và nhận sự kiện qua WebSocket. Không có trình duyệt tự cuộn hay bấm nút. Thay đổi ở bước xác thực, cấu trúc trang đăng nhập, giao thức hoặc chính sách của nền tảng có thể làm kết nối ngừng hoạt động. Thay đổi bố cục trò chuyện đơn thuần thường ít ảnh hưởng.
+
+Khi tài khoản bị hạn chế, giữ dịch vụ dừng, kiểm tra thông báo trong Zalo và liên hệ [Trung tâm trợ giúp Zalo](https://help.zalo.me/). Không suy ra lý do khóa từ mã thoát container, mã ngắt kết nối hoặc tốc độ trả lời. Tránh thử lại QR liên tục. Chỉ tiếp tục khi quyền sử dụng đã rõ. Một container đang dừng vẫn có thể đăng nhập bằng phiên đã lưu nếu khởi động lại với hồ sơ đang bật. Không dùng lệnh khởi động bot chỉ để xem dashboard trong thời gian này.
+
+- **Cấu hình → [Gửi tin trên Zalo](http://127.0.0.1:3900/tuning/sending) → Khoảng chờ gửi tin công việc**. Mặc định 3 giây, có thể đặt 0–30 giây bằng dashboard hoặc `WORK_SEND_GAP_SECONDS`. Thay đổi trên dashboard áp dụng từ lần chờ tiếp theo. Mức tối thiểu chung `SEND_DELAY_MIN_MS` vẫn có hiệu lực nếu cao hơn.
+- Mỗi tài khoản công việc có một hàng đợi chung cho các nhóm. Chờ trước mỗi lượt gửi phản hồi, bản nháp, thông báo gắn thẻ và lời nhắc. Thời gian xử lý lệnh, AI, xếp hàng và giới hạn gửi chủ động có thể kéo dài thời gian thực tế. Biên nhận kỹ thuật và đăng nhập nằm ngoài hàng đợi này. Mục đích là tránh gửi dồn. Không có ngưỡng đã được Zalo xác nhận là an toàn.
+- Khi mất kết nối, bỏ tin còn chờ của phiên đó. Tin đã chuyển cho Zalo có thể vẫn đến. Việc đã ghi trong DB vẫn tồn tại. Kiểm tra trước khi giao lại. Các mốc chưa gửi vẫn theo chính sách lịch nhắc hiện hành.
+- Nếu nhận mã đóng 3000 hoặc 3003, hoặc 5 phiên liên tiếp đều vừa mở đã đóng trong dưới 5 giây, dừng listener của hồ sơ công việc, lưu trạng thái tắt và báo trên Accounts. Lỗi mạng chưa mở được phiên vẫn theo cơ chế thử lại với thời gian chờ tăng dần. Sau khi khởi động lại, lý do tạm dừng trong bộ nhớ mất đi nhưng trạng thái tắt vẫn được giữ nếu DB ghi thành công. Chỉ bật lại thủ công sau khi kiểm tra.
+
+Kênh Zalo Bot API chính thức của repo sử dụng token. Chế độ nhóm công việc hiện yêu cầu kênh cá nhân. Trước khi chuyển kênh, xác minh khả năng tham gia nhóm hiện có, nhận mention, trả lời theo ID tin, cảm xúc và quyền chủ động nhắc việc từ tài liệu chính thức hiện hành.
+
 ## Theo dõi kết nối và nhận cảnh báo
 
 [Accounts](http://127.0.0.1:3900/accounts) làm mới mỗi 10 giây. Thanh bên kiểm tra mỗi 15 giây và Overview mỗi 30 giây. Khi mất kết nối, bot tạm hoãn gửi nhắc và bản tin. Một HTTP healthcheck thành công chỉ xác nhận backend còn phục vụ.
@@ -93,6 +106,7 @@ Hồ sơ `pilot` nằm trong volume máy đã khởi tạo. Máy clone mới ch�
 | Đang tắt / Chưa kết nối | Kiểm tra tài khoản đã chọn, quyền bật và trạng thái đăng nhập |
 | Đang kết nối / Đang kết nối lại | Kiểm tra mạng, tránh mở đồng thời Zalo Web cùng tài khoản. Chờ cơ chế thử lại |
 | Đã kết nối Zalo | Listener vừa báo kết nối. Xác minh bằng một lệnh trong nhóm thử được phép |
+| Tạm dừng · kiểm tra phiên | Đã dừng tự kết nối lại. Kiểm tra tài khoản trên điện thoại, các phiên đang hoạt động và quyền sử dụng trước khi bật lại |
 | Cần kiểm tra phiên | Có lỗi khởi động hoặc nhiều lần rớt liên tiếp. Kiểm tra mạng, phiên Web cạnh tranh và thiết bị đăng nhập trước khi quét QR lại |
 
 **Telegram tùy chọn** dùng chung cho các tài khoản cá nhân của tiến trình. Mặc định tắt. Sau khi duyệt nơi nhận, đặt `WORK_TELEGRAM_TOKEN` và `WORK_TELEGRAM_CHAT_ID` trong `.env.dev` cục bộ, hoặc tệp môi trường riêng của VPS khi được duyệt. Không công khai token hoặc ID. Tạo lại container bằng `docker compose -f compose.dev.yaml up -d --no-build --wait bot` vào lúc có thể ngắt dịch vụ. Xóa hai biến rồi tạo lại để tắt. Dòng “đã cấu hình” chỉ cho biết có cả hai biến, cần kiểm tra gửi nhận thật trong P03.

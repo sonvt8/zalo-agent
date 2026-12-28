@@ -168,6 +168,14 @@ Cần [thử W26 trong nhóm](PILOT.md#thử-diễn-giải-w26) trước khi ngh
 
 Trước W27 đã đối chiếu một sự kiện 👍 tạo việc thật. Chưa kiểm chứng 😭, thông báo gắn thẻ hoặc trả lời trên điện thoại. Không phát tin thử hoặc gọi dịch vụ AI thật trong các bài kiểm thử W27. Tiếp tục [phiếu nhóm thử](PILOT.md#thử-người-nhận-w27).
 
+## A28
+
+Ứng viên `e16ab77`, 28/12/2026. Kiểm tra kiểu backend và web đạt. Compose không mạng đạt 3.810/3.820, không có lỗi. Chạy bù HEIC và yt-dlp trên image riêng W28 đạt 15/15, gồm 10 ca còn thiếu và 5 ca trùng.
+
+- [Bảy ca W28](../../src/work-items/send-safety.test.ts) dùng DB tạm, đồng hồ và listener giả. Kiểm tra hàng đợi giữa các nhóm, độc lập giữa tài khoản, giới hạn dashboard, kiểm tra lại quyền, dừng khi ngắt phiên, hủy tin chờ, lỗi mạng và cách xử lý kênh cũ.
+- Image `zalo-assistant-dev:w28` chạy cách ly mạng với hai nhóm giả qua bộ định tuyến tin đến. Một lần đo được 3.014 ms cho tin đầu, 3.002 ms giữa hai tin. Ngắt phiên giả lập mã 3003 trước lượt thứ ba khiến lượt đó bị hủy, hồ sơ chuyển sang tắt và không khởi động listener lần thứ hai.
+- Không chạy lại container tài khoản thật, không gửi lệnh lên Zalo hoặc AI. Xem [giới hạn và quy trình vận hành](OPERATIONS.md#phiên-zalo-web-và-nhịp-gửi-w28). Các phép thử không xác nhận chính sách hay nguyên nhân hạn chế tài khoản.
+
 ## Thử nghiệm Zalo thật
 
 Dùng [phiếu P03](PILOT.md). Chỉ thực hiện khi đã xác định tài khoản thử, nhóm và người nhận đồng ý nhận tin. Giữ nhóm ngoài phạm vi ở trạng thái chưa bật. Tách bước này khỏi suite tự động.

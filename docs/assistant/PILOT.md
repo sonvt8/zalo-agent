@@ -4,6 +4,10 @@
 
 **Chưa nghiệm thu P03.** Kiểm tra [trạng thái bàn giao](CHECKLIST.md) trước khi thao tác. Phiên đang trực tuyến không cần quét lại QR. Mọi tên, mã việc, thời điểm bên dưới đều là ví dụ. Không lưu UID, tên công ty, cookie hoặc QR trong tài liệu công khai.
 
+## Điều kiện tiếp tục W28
+
+**Tạm dừng thử trên Zalo thật khi tài khoản bị hạn chế hoặc chưa rõ quyền sử dụng.** Không khởi động lại container đang giữ phiên chỉ để kiểm tra. Xem [quy trình khi gặp sự cố](OPERATIONS.md#phiên-zalo-web-và-nhịp-gửi-w28). Trong thời gian chờ dùng container `check` không mạng và DB giả. Các bước P03 sau đây chỉ áp dụng sau khi đủ điều kiện.
+
 ## Trước khi thử
 
 - [ ] Xác định SHA ứng viên, tình trạng container, người giám sát, một nhóm thử riêng, hai người nhận, một người giao và thời gian thử. Chỉ dùng dữ liệu giả và người đồng ý nhận tin. Rà soát nguy cơ khóa tài khoản do `zca-js`.

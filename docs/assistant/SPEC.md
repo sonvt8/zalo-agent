@@ -85,6 +85,12 @@ Mã đầy đủ ví dụ `#CV-001`, dạng rút gọn `#001` chỉ phân giải
 - Với lệnh giao có nhiều cụm ngày hoặc buổi, bot tìm cụm chỉ hạn như “trước”, “hạn nộp”, “chậm nhất” hoặc “muộn nhất”. Ví dụ “đối chiếu đơn sáng nay trước 15h10 chiều nay” giữ “sáng nay” trong tên việc. Hạn là 15:10 hôm nay, tính theo giờ Việt Nam. Cách ghi “chiều nay trước 3h10” cũng chỉ cùng thời điểm.
 - Lời đệm ở cuối yêu cầu kết quả như “là dc”, “là đc”, “là được nhé” được bỏ khỏi nháp. Nếu hạn vừa qua, bot giữ các trường đã tách và hỏi lại hạn. Nếu có hai giờ khác nhau, ghi rõ một hạn duy nhất ở dòng `Hạn:` theo [mẫu thử](PILOT.md#thử-hạn-nộp-w25). Khi gia hạn hoặc bổ sung thời gian, vẫn dùng quy tắc một mốc.
 
+## Gửi tin và tạm dừng W28
+
+- Dùng [nhịp gửi chung theo tài khoản](OPERATIONS.md#phiên-zalo-web-và-nhịp-gửi-w28) cho nhóm công việc. Chờ mặc định 3 giây mỗi lượt, kể cả lượt đầu. Kiểm tra lại quyền trước khi gửi và hủy các tin còn chờ khi mất phiên. Không tự gửi bù phản hồi đã bị hủy.
+- Tạm dừng hồ sơ công việc khi Zalo báo trùng phiên, ngắt phiên cưỡng bức hoặc 5 phiên mở rồi đóng ngay liên tiếp. Không kết luận nguyên nhân khóa tài khoản. Duy trì quy tắc cho kênh khác.
+- Chỉ dùng cơ chế giãn nhịp để giảm tin gửi dồn. Không tạo thao tác giả. Sử dụng kênh chính thức trong phạm vi được nền tảng cho phép là mục tiêu cần đánh giá trước khi triển khai công ty.
+
 ## Người nhận và phản hồi W27
 
 - Thông báo giao thành công dùng đúng danh sách UID được chọn trong lệnh gốc, kể cả khi xác nhận bằng mã hoặc cảm xúc. Không gắn thẻ trên bản nháp, câu hỏi bổ sung hay thông báo hủy. Zalo có thể thông báo riêng về lượt chọn tên trong lệnh gốc của người giao.

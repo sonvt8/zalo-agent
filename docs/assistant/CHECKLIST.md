@@ -1,6 +1,6 @@
 # Tiến độ trợ lý công việc Zalo
 
-**Cập nhật 25/12/2026 · Đã kiểm thử W01–W27 · Đang thử P03 trên nhóm Zalo**
+**Cập nhật 28/12/2026 · Đã kiểm thử W01–W28 · Tạm dừng P03 trên Zalo thật**
 
 [Hướng dẫn cho AI](../../AGENTS.md) · [Nghiệp vụ](SPEC.md) · [Git và cập nhật](UPSTREAM.md) · [Docker và VPS](OPERATIONS.md) · [Ma trận kiểm thử](ACCEPTANCE.md)
 
@@ -10,9 +10,9 @@
 |---|---|
 | Nhánh tiếp tục | `develop`. Xem `git status -sb` và `git log -5 --oneline` để lấy SHA hiện hành |
 | Nguồn tác giả đã nhập | [1c674e1 ngày 15/12/2026](https://github.com/vuhai0912/zalo-agent/commit/1c674e14fda7748fef7e5662f5c1c84d406619d3) |
-| Mã đã kiểm tra | Codex · `46d43db` trên `feature/w27-recipient-mentions`, tích hợp vào `develop`. W01–W27, P01–P02 trong môi trường phát triển. A01–A27 dùng dữ liệu mẫu. Có hai lượt KITANI thật trên bản thử W26 |
-| Bắt đầu tiếp | Thử [người nhận W27](PILOT.md#thử-người-nhận-w27) với nháp mới. Kiểm tra 😭, gắn đúng người, trả lời tin giao và tin nhắc. Tiếp tục [diễn giải W26](PILOT.md#thử-diễn-giải-w26), [hạn nộp W25](PILOT.md#thử-hạn-nộp-w25) và [nháp W24](PILOT.md#thử-nháp-w24-trên-điện-thoại) trước khi mở rộng |
-| Hồ sơ thử tại máy khởi tạo | Docker dev đã chạy bản W27. Phiên Zalo đã kết nối lại. Lệnh bằng chữ cần mention trong nhóm công việc đã chọn, cho mọi thành viên nhóm dùng bot, tắt lưu thụ động. Đối chiếu cấu hình hiện hành ở AI công việc trước khi thử. Không tự thay đổi cài đặt |
+| Mã đã kiểm tra | Codex · `e16ab77` trên `feature/w28-work-safety`, tích hợp vào `develop`. W28 kiểm thử ngoại tuyến. Xem [A28](ACCEPTANCE.md#a28) |
+| Bắt đầu tiếp | Chỉ thử ngoại tuyến. Kiểm tra quyền sử dụng và khả năng đáp ứng nhóm của kênh chính thức trước khi tiếp tục [P03](PILOT.md#điều-kiện-tiếp-tục-w28). Giữ các mục kiểm thử W23–W27 đang mở |
+| Hồ sơ thử tại máy khởi tạo | Docker dev đang dừng trên bản W27. Image `zalo-assistant-dev:w28` được dựng riêng. Không tự khởi động dịch vụ, đăng nhập lại hoặc gửi tin trên tài khoản thật. Xem [W28](OPERATIONS.md#phiên-zalo-web-và-nhịp-gửi-w28) |
 | Phụ thuộc bên ngoài | Nhóm thử, người nhận đồng ý và thời gian giám sát. Xác nhận phạm vi dữ liệu và chi phí trước khi thử nhà cung cấp khác |
 | Cảnh báo | Đã xác nhận một lần 👍 tạo việc thật. Cần thử 😭, thông báo gắn thẻ và trả lời trên điện thoại. Chưa xác nhận W25–W26 trên nhóm thật. OpenAI dự phòng trong A26 mới được mô phỏng. Chưa kiểm định VPS. Không mở rộng nhóm hoặc phát hành từ nhánh phát triển. Trước dữ liệu thật cần thống nhất thời hạn lưu và quyền quản trị |
 
@@ -59,10 +59,13 @@
 - [x] **W25** Giữ ngày hoặc buổi trong nội dung khi lệnh có hạn riêng, bỏ từ đệm ở kết quả, hướng dẫn khi có nhiều hạn. [A25](ACCEPTANCE.md#a25).
 - [x] **W26** Dùng AI khi lệnh tự nhiên chưa rõ, kiểm tra lại thời gian, quyền và nguồn dữ liệu trước khi tạo nháp. Thử KITANI bằng dữ liệu hư cấu và mô phỏng dự phòng. [A26](ACCEPTANCE.md#a26).
 - [x] **W27** Hủy nháp bằng 😭, gắn thẻ sau khi giao, trả lời trực tiếp tin giao hoặc tin nhắc mới có một việc. [A27](ACCEPTANCE.md#a27).
+- [x] **W28** Giãn gửi theo tài khoản, dừng hồ sơ khi xung đột phiên hoặc rớt nhanh liên tiếp, hủy tin chờ và cảnh báo dashboard. [A28](ACCEPTANCE.md#a28).
 
-Các dấu hoàn thành W11–W27 áp dụng cho mã và kiểm thử trong môi trường phát triển. Không suy ra độ chính xác của AI hoặc khả năng nhận tin thật từ kết quả A19.
+Các dấu hoàn thành W11–W28 áp dụng cho mã và kiểm thử trong môi trường phát triển. Không suy ra độ chính xác của AI hoặc khả năng nhận tin thật từ kết quả A19.
 
 ## Việc cần xác minh trong P03
+
+- [ ] **P03/W28** Xác minh quyền dùng kênh chính thức, khả năng làm việc với nhóm công ty và điều kiện tiếp tục thử. Không tạo xung đột phiên thật để thử cảnh báo.
 
 - [ ] **P03/W23** Đã có phản hồi về ba kịch bản đầu. W23 còn từ chối câu giao việc chứa câu hỏi. Kiểm tra lại sau W24 với dữ liệu giả.
 - [ ] **P03/W26** Đối chiếu lệnh rõ và câu có nhiều mốc, giờ viết lạ, bổ sung vào nháp và câu hỏi danh sách trên nhóm. Kiểm tra riêng lượt AI, phí và kết quả theo từng tin.
@@ -104,6 +107,7 @@ Các dấu hoàn thành W11–W27 áp dụng cho mã và kiểm thử trong môi
 | 25/12/2026 | `c40bf52` | W25. Kiểm tra kiểu và 3.800 ca đạt sau khi chạy bù 10 ca. Mô phỏng hai cách ghi hạn trên image ứng dụng. Đã cập nhật Docker dev và kiểm tra kết nối. [A25](ACCEPTANCE.md#a25). |
 | 25/12/2026 | `22c956c` | W26. Kiểm tra kiểu và 3.808 ca đạt sau khi chạy bù 10 ca. Thử ba lệnh mẫu, hai lượt KITANI và một lệnh xử lý tại máy. Docker dev đã cập nhật. [A26](ACCEPTANCE.md#a26). |
 | 25/12/2026 | `46d43db` | W27. Typecheck và 3.813 ca đạt sau khi chạy bù 10 ca. Docker dev đã cập nhật. [A27](ACCEPTANCE.md#a27). |
+| 28/12/2026 | `e16ab77` | W28. Typecheck và 3.820 ca đạt sau khi chạy bù 10 ca. Đã dựng image riêng, chưa triển khai lên tài khoản thật. [A28](ACCEPTANCE.md#a28). |
 
 ## Mẫu bàn giao cho phiên sau
 
