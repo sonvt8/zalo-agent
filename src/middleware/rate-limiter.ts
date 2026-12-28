@@ -3,10 +3,16 @@ import { findThreadStatus } from "../conversation/thread-store.js";
 import { allowsDestination } from "../work-items/group-scope.js";
 import { getTuning } from "../config/runtime-tuning-settings.js";
 
-// Gửi tuần tự theo từng thread + delay ngẫu nhiên trước mỗi lần gửi.
-// Mục đích: hành vi giống người, giảm nguy cơ Zalo đánh dấu spam.
-
+// Giữ thứ tự theo cuộc trò chuyện. Các nhóm công việc còn chia sẻ giới hạn theo tài khoản.
 const queues = new Map<string, Promise<unknown>>();
+type WorkQueue = { tail: Promise<unknown>; cancelled: boolean };
+const workQueues = new Map<string, WorkQueue>();
+
+// Tin còn đợi thuộc phiên cũ phải bị hủy, kể cả khi tài khoản được bật lại ngay.
+export function cancelWorkSends(accountId: string): void {
+  const queue = workQueues.get(accountId);
+  if (queue) queue.cancelled = true;
+}
 
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
@@ -16,13 +22,25 @@ function randomSendDelay(): number {
 }
 
 export function enqueueSend<T>(threadKey: string, task: () => Promise<T>): Promise<T> {
+  const sep = threadKey.indexOf(":");
+  const accountId = sep > 0 ? threadKey.slice(0, sep) : "";
   const previous = queues.get(threadKey) ?? Promise.resolve();
-  const run = previous.then(async () => {
-    await sleep(randomSendDelay());
+  let work: WorkQueue | undefined;
+  if (accountId && getAccount(accountId)?.workGroupIds != null) {
+    const current = workQueues.get(accountId);
+    work = current && !current.cancelled ? current : { tail: Promise.resolve(), cancelled: false };
+    workQueues.set(accountId, work);
+  }
+  const ready = work ? Promise.all([previous, work.tail]) : previous;
+  const run = ready.then(async () => {
+    if (work?.cancelled) throw new Error("Đã dừng phiên công việc.");
+    const delay = work ? Math.max(getTuning("WORK_SEND_GAP_SECONDS") * 1000, getTuning("SEND_DELAY_MIN_MS"))
+      : randomSendDelay();
+    await sleep(delay);
     // Kiểm tra ngay trước khi gửi, sau cả thời gian xếp hàng. Bao gồm tag, tệp và lịch.
-    const sep = threadKey.indexOf(":");
-    if (sep > 0) {
-      const account = getAccount(threadKey.slice(0, sep));
+    if (accountId) {
+      const account = getAccount(accountId);
+      if (work && (work.cancelled || account?.workGroupIds == null)) throw new Error("Đã dừng phiên công việc.");
       if (account?.workGroupIds != null) {
         const id = threadKey.slice(sep + 1);
         const thread = findThreadStatus(account.id, id);
@@ -40,9 +58,11 @@ export function enqueueSend<T>(threadKey: string, task: () => Promise<T>): Promi
   let tail: Promise<unknown>;
   const release = (): void => {
     if (queues.get(threadKey) === tail) queues.delete(threadKey);
+    if (workQueues.get(accountId)?.tail === tail) workQueues.delete(accountId);
   };
   tail = run.then(release, release);
   queues.set(threadKey, tail);
+  if (work) work.tail = tail;
 
   return run;
 }

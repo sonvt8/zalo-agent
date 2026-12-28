@@ -284,6 +284,7 @@ const envSchema = z.object({
   // trình và bị danh sách cho phép trong `chay-yt-dlp.ts` cố ý chặn.
   YTDLP_PATH: z.string().optional(),
   PYTHON_PATH: z.string().optional(),
+  WORK_SEND_GAP_SECONDS: z.coerce.number().min(0).max(30).default(3),
   SEND_DELAY_MIN_MS: z.coerce.number().int().min(0).default(800),
   SEND_DELAY_MAX_MS: z.coerce.number().int().min(0).default(2500),
   // Zalo chặn tin quá dài ở phía server (error_code 118 "Nội dung quá dài") -

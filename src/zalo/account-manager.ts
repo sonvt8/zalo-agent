@@ -4,10 +4,12 @@ import {
   getAccount,
   layBotTokenGiaiMa,
   listEnabledAccounts,
+  updateAccount,
   runAccountsSeedMigration,
   type AccountConfig,
 } from "../config/account-store.js";
 import { runStartupBackfill } from "../conversation/startup-backfill.js";
+import { cancelWorkSends } from "../middleware/rate-limiter.js";
 import { clearPendingBatches } from "../middleware/message-batcher.js";
 import { createLogger } from "../shared/logger.js";
 import { routeIncomingMessage } from "./incoming-message-router.js";
@@ -141,8 +143,25 @@ export function attachAccount(config: AccountConfig, api: API): void {
       (raw) => routeIncomingMessage(config.id, api, selfId, raw),
       (event) => handleFriendEvent(config.id, api, event),
       {
-        khiKetNoi: () => layBu?.khiKetNoi(), khiDong: () => layBu?.khiDongKetNoi(),
+        khiKetNoi: () => layBu?.khiKetNoi(),
+        khiDong: () => {
+          cancelWorkSends(config.id);
+          layBu?.khiDongKetNoi();
+        },
         onReaction: event => routeWorkReaction(config.id, api, selfId, event),
+        pauseWorkSession: () => {
+          try {
+            // Đọc lại phạm vi vì có thể đổi chế độ ngay khi listener đang chạy.
+            if (getAccount(config.id)?.workGroupIds == null) return false;
+            // Giữ phiên và dữ liệu. Chỉ quản trị viên mới chủ động bật lại sau khi kiểm tra.
+            updateAccount(config.id, { enabled: false });
+          } catch {
+            log.error("Không lưu được trạng thái tạm dừng. Kiểm tra hồ sơ trước khi khởi động lại.");
+          }
+          stopAccount(config.id);
+          connections.set(config.id, "attention");
+          return true;
+        },
       },
     );
   } catch (err) {
@@ -237,6 +256,7 @@ async function startBotAccount(config: AccountConfig): Promise<void> {
 
 export function stopAccount(accountId: string): void {
   // Tắt/xóa/gắn phiên mới đều đi qua đây - hẹn thử lại cũ không còn ý nghĩa.
+  cancelWorkSends(accountId);
   connections.clear(accountId);
   henKhoiDongLai.huy(accountId);
   const account = running.get(accountId);

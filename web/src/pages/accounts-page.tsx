@@ -102,9 +102,9 @@ export function AccountsPage() {
                     </Badge>
                   )}
                   {acc.connection ? (
-                    <Badge tone={!acc.enabled ? "gray" : acc.connection.state === "online" ? "green" :
-                      acc.connection.state === "attention" ? "red" : "amber"}>
-                      {!acc.enabled ? "Đang tắt" : {
+                    <Badge tone={acc.connection.state === "attention" ? "red" : !acc.enabled ? "gray" :
+                      acc.connection.state === "online" ? "green" : "amber"}>
+                      {!acc.enabled ? (acc.connection.state === "attention" ? "Tạm dừng · kiểm tra phiên" : "Đang tắt") : {
                         starting: "Đang kết nối", online: "Đã kết nối Zalo", retrying: "Đang kết nối lại",
                         attention: "Cần kiểm tra phiên", off: "Chưa kết nối",
                       }[acc.connection.state]}
@@ -129,8 +129,11 @@ export function AccountsPage() {
                     {acc.hasCredentials ? "Đã lưu phiên QR" : "Chưa lưu phiên QR"} · Telegram {acc.connection.alerts ? "đã cấu hình" : "tắt"}
                     {acc.connection.lastOnline && <> · Kết nối gần nhất {new Date(acc.connection.lastOnline).toLocaleString("vi-VN", { timeZone: "Asia/Ho_Chi_Minh" })} (VN)</>}
                     {acc.connection.alertFailed && <p className="text-red-600">Gửi cảnh báo Telegram thất bại.</p>}
-                    {acc.enabled && acc.connection.state === "attention" &&
-                      <p role="alert" className="text-red-600">Kiểm tra mạng và đóng Zalo Web cùng tài khoản. Nếu phiên đã hết hạn, quét lại Login QR.</p>}
+                    {acc.connection.state === "attention" &&
+                      <p role="alert" className="text-red-600">
+                        {!acc.enabled && "Đã dừng tự kết nối lại do xung đột phiên hoặc mất kết nối liên tiếp. "}
+                        Kiểm tra mạng, phiên Zalo Web và thông báo trên điện thoại. Nếu tài khoản bị hạn chế, giữ tắt và liên hệ hỗ trợ Zalo.
+                      </p>}
                   </div>}
                 </div>
               </div>

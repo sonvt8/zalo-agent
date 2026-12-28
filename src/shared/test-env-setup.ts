@@ -34,6 +34,7 @@ export function setupTestEnv(overrides: Record<string, string> = {}): string {
 
     HISTORY_CONTEXT_LIMIT: "20",
     HISTORY_MAX_MESSAGES_PER_THREAD: "500",
+    WORK_SEND_GAP_SECONDS: "0",
     SEND_DELAY_MIN_MS: "0",
     SEND_DELAY_MAX_MS: "0",
     MESSAGE_BATCH_DEBOUNCE_MS: "20",

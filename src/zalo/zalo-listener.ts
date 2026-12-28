@@ -1,5 +1,5 @@
 import { connections } from "../work-items/connection.js";
-import type { API, FriendEvent, Reaction } from "zca-js";
+import { CloseReason, type API, type FriendEvent, type Reaction } from "zca-js";
 import { createLogger } from "../shared/logger.js";
 import { KeHoachKetNoiLai } from "./reconnect-planner.js";
 
@@ -27,7 +27,7 @@ export function moTaLoiListener(error: unknown): string {
 /**
  * Start listener cho 1 account, tự reconnect với backoff khi bị đóng.
  * Lưu ý: Zalo chỉ cho 1 web listener/account - mở Zalo Web trên trình duyệt
- * sẽ đá listener này ra (bot sẽ tự reconnect và đá ngược lại phiên web).
+ * có thể ngắt listener này. Hồ sơ công việc dừng khi có xung đột phiên.
  * Trả về hàm stop() để shutdown sạch.
  */
 export function startListener(
@@ -36,10 +36,17 @@ export function startListener(
   onMessage: RawMessageHandler,
   onFriendEvent?: FriendEventHandler,
   /** Lấy bù tin lỡ (`offline-replay/`): xin bù lúc kết nối, bỏ phần dở lúc đóng */
-  hooks: { khiKetNoi?: () => void; khiDong?: () => void; onReaction?: (event: Reaction) => Promise<void> } = {},
+  hooks: {
+    khiKetNoi?: () => void;
+    khiDong?: () => void;
+    onReaction?: (event: Reaction) => Promise<void>;
+    pauseWorkSession?: () => boolean;
+  } = {},
 ): () => void {
   const log = createLogger(`listener:${accountId}`);
   let stopped = false;
+  let opened = false;
+  let shortSessions = 0;
   const keHoach = new KeHoachKetNoiLai();
   let reconnectTimer: ReturnType<typeof setTimeout> | null = null;
 
@@ -69,14 +76,19 @@ export function startListener(
   // backoff và có thể chạm ngưỡng cảnh báo re-login - không đứng yên spam mãi.
   const xuLyDongVaLenLich = (code: number, reason: string): void => {
     const ke = keHoach.danhDauDong(Date.now(), Math.floor(Math.random() * JITTER_MS));
+    // Không tính lỗi DNS hoặc bắt tay thất bại là một phiên bị ngắt ngay sau khi mở.
+    shortSessions = opened && !ke.onDinh ? shortSessions + 1 : 0;
+    opened = false;
+    const conflict = code === CloseReason.DuplicateConnection || code === CloseReason.KickConnection;
+    if ((conflict || shortSessions >= 5) && hooks.pauseWorkSession?.()) {
+      log.warn({ code, shortSessions }, "Dừng hồ sơ công việc để kiểm tra phiên Zalo.");
+      return;
+    }
     connections.set(accountId, ke.nghiNgoPhienChet ? "attention" : "retrying");
     if (ke.nghiNgoPhienChet) {
-      // Nối-rồi-rớt-ngay nhiều lần liên tiếp = dấu hiệu phiên bị thu hồi (đổi mật
-      // khẩu, đăng xuất từ xa, hết hạn) HOẶC còn một phiên Zalo Web đang tranh kết
-      // nối. Nói THẲNG cách chữa thay vì để người vận hành đoán như ca 2026-08-25.
       log.warn(
-        { code, reason, chopTatLienTiep: ke.chopTatLienTiep, delayMs: ke.delayMs },
-        `Listener nối rồi rớt ngay ${ke.chopTatLienTiep} lần liên tiếp - phiên Zalo có thể đã hết hạn/bị thu hồi, hoặc còn một phiên Zalo Web đang tranh kết nối. Đóng tab Zalo Web; nếu vẫn lỗi, chạy "pnpm zalo-login ${accountId}" để đăng nhập lại.`,
+        { code, chopTatLienTiep: ke.chopTatLienTiep, delayMs: ke.delayMs },
+        "Kết nối Zalo không ổn định. Kiểm tra mạng, các phiên đang mở và trạng thái tài khoản trên điện thoại.",
       );
     } else {
       log.warn(
@@ -115,6 +127,7 @@ export function startListener(
     if (stopped) return;
     if (reconnectTimer) clearTimeout(reconnectTimer);
     reconnectTimer = null;
+    opened = true;
     connections.set(accountId, "online");
     keHoach.danhDauKetNoi(Date.now());
     log.info("Listener đã kết nối");
@@ -140,10 +153,7 @@ export function startListener(
     log.error({ loi: moTaLoiListener(error) }, "Listener báo lỗi");
   });
 
-  // code/reason của zca-js (CloseReason: 3000/3003 = bị web session đá hợp lệ,
-  // 1006 = rớt bất thường). Chỉ LOG để có số đo; CHƯA cổng ngưỡng nghi-phiên-chết
-  // theo mã vì chưa biết Zalo gửi mã nào khi THU HỒI phiên (đổi mật khẩu) - cổng
-  // bừa có thể nuốt mất chính cảnh báo cần thiết.
+  // Mã đóng kết nối chỉ mô tả trạng thái phiên, không xác định tài khoản bị khóa.
   api.listener.onClosed((code: number, reason: string) => {
     if (stopped) return;
     // Bọc: hook ném mà chặn mất bước lên lịch nối lại là bot offline câm
