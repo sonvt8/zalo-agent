@@ -1,0 +1,328 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'sha256-YRPajg516tomTEkqjfeUac5++KNLR3Q5m6OHQZ9d1Qo='; connect-src 'none'; form-action 'none'; base-uri 'none'; object-src 'none'">
+<title>Soạn tin công việc · Sổ việc</title>
+<style>
+*{box-sizing:border-box}
+:root{font-family:"Segoe UI",system-ui,sans-serif;color:#192e3d;background:#f4f7f9;--ink:#192e3d;--muted:#556b79;--teal:#006b60;--line:#dbe4e9;--ring:#0d8f82}
+body,h1,h2,p{margin:0}
+body{font-size:15px;line-height:1.5}
+.wrap{width:min(1152px,92%);margin:auto}
+header{background:white;border-bottom:1px solid var(--line)}
+header .wrap,.row,.brand,.tools,button,.status,.tag{display:flex;align-items:center}
+header .wrap,.row{justify-content:space-between;gap:14px}
+header .wrap{min-height:70px}
+.brand{gap:11px;font-size:20px;letter-spacing:-.6px;font-weight:700}
+.mark{width:35px;height:35px;border-radius:11px;background:var(--teal);color:white;display:grid;place-items:center}
+svg{width:18px;height:18px;flex-shrink:0;fill:none;stroke:currentColor;stroke-width:1.85;stroke-linecap:round;stroke-linejoin:round}
+.mark svg{width:24px;height:24px}
+.tools{gap:10px}
+.status{gap:9px;font-size:13px;color:var(--teal);font-weight:600}
+.status:before{content:"";border-radius:50%;width:7px;height:7px;background:#129379;box-shadow:0 0 0 4px #e1f6ef}
+header .tools{gap:24px}
+button{justify-content:center;gap:8px;line-height:1.15;font:600 14px "Segoe UI",system-ui,sans-serif;padding:10px 15px;min-height:42px;border-radius:10px;border:1px solid transparent;color:var(--ink);background:none;cursor:pointer}
+button:hover:not(:disabled){background:#e7eef1}
+button:focus-visible,input:focus-visible,textarea:focus-visible,[tabindex]:focus-visible{outline:3px solid #09877f42;outline-offset:2px}
+button:disabled{cursor:default}
+#resetBtn:disabled{color:#758692}
+button.outline{background:#fff;border-color:#cfdce1}
+button.primary{color:white;background:var(--teal)}
+button.primary:hover:not(:disabled){background:#005448}
+button.primary:disabled{background:#e7edf0;color:#647783}
+button.done{background:#e4f5ee;color:#146154}
+#privacy{padding:5px;color:var(--muted)}
+.intro{padding:37px 0 24px}
+h1{font-size:clamp(26px,3vw,33px);letter-spacing:-1px;font-weight:700;line-height:1.25}
+.intro p{margin-top:7px;color:var(--muted)}
+.grid{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:24px;align-items:stretch}
+.card{background:white;border:1px solid var(--line);border-radius:20px;box-shadow:0 4px 12px #27425a06,0 1px 2px #27425a05;min-width:0}
+.editor{padding:26px 28px}
+.tabs{display:flex;padding:5px;gap:4px;background:#f0f4f6;border-radius:12px;margin-bottom:26px}
+.tabs button{flex:1;padding:10px 4px;color:var(--muted);white-space:nowrap}
+.tabs button[aria-pressed=true]{background:white;color:var(--teal);border-color:#d9e6e6;box-shadow:0 2px 5px #1c4d540e}
+form{display:grid;gap:18px}
+label{display:block;font-size:14px;font-weight:600;margin-bottom:7px}
+label small,.aside{font-weight:400;font-size:13px;color:var(--muted)}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.pair.top{grid-template-columns:1.55fr 1fr}
+.pair>div{min-width:0}
+input,textarea{display:block;font:inherit;font-size:15px;color:var(--ink);padding:11px 13px;border:1px solid #ccd9de;border-radius:10px;background:white;width:100%;min-width:0;line-height:1.45}
+input{height:45px}
+input::placeholder,textarea::placeholder{color:#748794}
+input:focus,textarea:focus{border-color:var(--ring)}
+textarea{resize:vertical;min-height:76px}
+textarea#title{min-height:86px}
+.hint{font-size:13px;color:var(--muted);margin-top:5px}
+.required{color:#ad433c}
+[hidden]{display:none!important}
+.preview{display:flex;flex-direction:column;overflow:hidden}
+.head{padding:25px 25px 17px}
+h2{font-size:18px;font-weight:650;letter-spacing:-.35px}
+.tag{color:#506675;background:#eef3f6;font-size:12px;font-weight:600;border-radius:20px;padding:5px 11px}
+.tag.ok{background:#dcf6ea;color:#006551}
+.stage{background-color:#eaf4f4;background-image:radial-gradient(#c7dbdc 0.8px,transparent .9px);background-size:15px 15px;flex:1;padding:26px 22px 22px;display:flex;flex-direction:column;align-items:flex-start;gap:10px}
+.bubble{background:#fff;border:1px solid #d9e6e6;border-radius:5px 17px 17px 17px;padding:20px 22px;box-shadow:0 3px 9px #173b470b;width:97%}
+#message{white-space:pre-wrap;overflow-wrap:anywhere;font-size:15px;line-height:1.55;user-select:text}
+#message::first-line{font-weight:650}
+#counter{font-size:12px;color:var(--muted);align-self:flex-end;padding-right:4%}
+.actions{padding:20px 24px 22px}
+.buttons{display:flex;gap:12px;margin-top:16px}
+.buttons button{flex:1;padding:12px 9px;min-height:46px}
+.info{display:flex;gap:8px;align-items:flex-start;font-size:13px;color:var(--muted)}
+.info svg{margin-top:1px}
+#warning{color:#834407;background:#fff5e7;border-radius:10px;padding:10px 12px;margin-bottom:12px;font-size:13px}
+#feedback{font-size:14px;color:var(--teal);font-weight:600;margin-top:12px}
+#feedback.error{color:#a0302a}
+footer{font-size:13px;color:var(--muted);padding:20px 0 36px;display:flex;align-items:flex-start;gap:8px}
+dialog{padding:25px;border:0;border-radius:18px;max-width:min(450px,92%);box-shadow:0 15px 70px #162a3950;color:var(--ink)}
+dialog::backdrop{background:#14273366}
+dialog p{margin:14px 0 22px;color:var(--muted);white-space:pre-line}
+dialog .tools{justify-content:flex-end}
+@media(max-width:920px){.grid{grid-template-columns:1fr;gap:18px}.wrap{max-width:676px}.intro{align-items:flex-start;flex-direction:column;padding:24px 0 14px}.intro .tools{justify-content:space-between;width:100%}.stage{min-height:245px}.bubble{width:100%}}
+@media(max-width:540px){header .tools{gap:11px}header .wrap{min-height:60px}.brand{font-size:18px;gap:8px}.mark{width:30px;height:30px}#privacy span{display:none}#privacy{min-width:36px}.card{border-radius:16px}.editor,.actions,.head,.stage{padding:16px}.tabs{margin-bottom:18px;padding:4px;gap:1px}.tabs button{font-size:13px;gap:5px}.tabs svg{width:16px}form{gap:14px}.pair{gap:10px;grid-template-columns:1.3fr 1fr}.pair.top{grid-template-columns:1fr}input,textarea{font-size:16px;padding:10px}.bubble{padding:16px}button{padding:9px;font-size:14px}.buttons{gap:8px}.buttons button{font-size:14px}.intro p{font-size:14px}}
+@media(max-width:370px){.tabs svg{display:none}.pair{grid-template-columns:1fr}.buttons{flex-direction:column}}
+</style>
+</head>
+<body>
+<svg aria-hidden="true" style="display:none"><defs>
+<symbol id="check" viewBox="0 0 24 24"><path d="m5 12 4 4L19 6"/></symbol>
+<symbol id="lock" viewBox="0 0 24 24"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3m-4 5v2"/></symbol>
+<symbol id="clipboard" viewBox="0 0 24 24"><path d="M8 5H6a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2"/><rect x="8" y="2" width="8" height="5" rx="2"/><path d="m8 14 3 3 5-6"/></symbol>
+<symbol id="bell" viewBox="0 0 24 24"><path d="M18 9a6 6 0 0 0-12 0c0 5-2 6-3 8h18c-1-2-3-3-3-8M10 21h4"/></symbol>
+<symbol id="file" viewBox="0 0 24 24"><path d="M6 3h8l5 5v12a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1Zm7 0v6h6M9 13h6m-6 4h4"/></symbol>
+<symbol id="reset" viewBox="0 0 24 24"><path d="M3 4v6h6M4 9a9 9 0 1 1 0 7"/></symbol>
+<symbol id="copyIcon" viewBox="0 0 24 24"><rect x="8" y="8" width="13" height="13" rx="2"/><path d="M15 5V4a1 1 0 0 0-1-1H5a2 2 0 0 0-2 2v9a1 1 0 0 0 1 1h1"/></symbol>
+<symbol id="info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5m0-9v.4"/></symbol>
+</defs></svg>
+<header><div class="wrap">
+<div class="brand"><span class="mark"><svg aria-hidden="true"><use href="#clipboard"/></svg></span>Sổ việc</div>
+<div class="tools"><span class="status">Ngoại tuyến</span>
+<button id="privacy" aria-label="Quyền riêng tư"><svg aria-hidden="true"><use href="#lock"/></svg><span>Quyền riêng tư</span></button></div>
+</div></header>
+<main class="wrap">
+<div class="intro row">
+<div><h1>Soạn tin công việc</h1><p>Chọn mẫu, kiểm tra nội dung rồi sao chép để gửi trong nhóm.</p></div>
+<div class="tools">
+<button id="resetBtn" disabled><svg aria-hidden="true"><use href="#reset"/></svg>Xóa nội dung</button>
+<button id="sample" class="outline"><svg aria-hidden="true"><use href="#file"/></svg>Điền ví dụ</button>
+</div>
+</div>
+<noscript>Trình duyệt đang tắt JavaScript. Hãy bật JavaScript để soạn và duyệt tin trong tệp này.</noscript>
+<div class="grid">
+<section class="card editor" aria-label="Nội dung công việc">
+<div class="tabs" role="group" aria-label="Mẫu tin">
+<button data-mode="assign" aria-pressed="true"><svg aria-hidden="true"><use href="#clipboard"/></svg>Giao việc</button>
+<button data-mode="remind" aria-pressed="false"><svg aria-hidden="true"><use href="#bell"/></svg>Nhắc hạn</button>
+<button data-mode="report" aria-pressed="false"><svg aria-hidden="true"><use href="#check"/></svg>Báo kết quả</button>
+</div>
+<form id="editor" autocomplete="off" spellcheck="false">
+<div class="pair top">
+<div><label for="names"><span id="who">Người nhận</span> <span class="required">*</span></label>
+<input id="names" required maxlength="180" placeholder="An, Bình" aria-describedby="namesHint">
+<div class="hint" id="namesHint">Dùng dấu phẩy để tách từng tên.</div></div>
+<div><label for="code">Mã việc <small>(nếu có)</small></label>
+<input id="code" maxlength="14" placeholder="#CV-002" title="Ví dụ #CV-002 hoặc #002"></div>
+</div>
+<div><label for="title">Công việc <span class="required">*</span></label>
+<textarea id="title" required rows="2" maxlength="450" placeholder="Kiểm kê hàng tại kho A"></textarea></div>
+<div class="pair" id="deadline">
+<div><label for="day">Ngày đến hạn <span class="required">*</span></label><input id="day" required type="date" max="9999-12-31"></div>
+<div><label for="time">Giờ <small>(Việt Nam)</small> <span class="required">*</span></label><input id="time" required type="time"></div>
+</div>
+<div><label for="output"><span id="resultLabel">Kết quả cần gửi</span> <span class="required">*</span></label>
+<textarea id="output" required rows="2" maxlength="600" placeholder="Số lượng từng mặt hàng và các chênh lệch"></textarea></div>
+</form>
+</section>
+<section class="card preview" aria-label="Kiểm tra tin nhắn">
+<div class="row head"><h2>Xem trước tin nhắn</h2><span id="status" class="tag">Ví dụ</span></div>
+<div class="stage">
+<div class="bubble"><div id="message" tabindex="0"></div></div>
+<div id="counter"></div>
+</div>
+<div class="actions">
+<div id="warning" hidden role="status"></div>
+<div class="info"><svg aria-hidden="true"><use href="#info"/></svg><span>Tên trong tin chưa được gắn thẻ. Sau khi dán, chọn từng người từ gợi ý @ của Zalo nếu cần gắn thẻ.</span></div>
+<div class="buttons">
+<button id="approve" class="primary" disabled><svg aria-hidden="true"><use href="#check"/></svg><span id="approveLabel">Duyệt tin</span></button>
+<button id="copy" class="primary" disabled><svg aria-hidden="true"><use href="#copyIcon"/></svg>Sao chép tin</button>
+</div>
+<p id="feedback" aria-live="polite" hidden></p>
+</div>
+</section>
+</div>
+<footer><svg aria-hidden="true"><use href="#lock"/></svg><span>Chỉ soạn tin trên thiết bị này. Không kết nối Zalo hoặc AI, không tự gửi hay lưu công việc.</span></footer>
+</main>
+<dialog id="dialog" aria-labelledby="dialogTitle"><h2 id="dialogTitle"></h2><p id="explain"></p>
+<div class="tools"><button id="back" class="outline">Quay lại</button><button id="confirm" class="primary">Đồng ý</button></div></dialog>
+<script>
+"use strict";
+const byId = id => document.getElementById(id);
+const form = byId("editor");
+const fields = ["names","code","title","day","time","output"];
+const tabs = document.querySelectorAll("[data-mode]");
+const drafts = new Map();
+let mode = "assign", approved = "", confirmed = null;
+// Việt Nam dùng UTC+7 quanh năm. So sánh theo phút ngay trên máy.
+function localMinute(delta = 0) {
+  return new Date(Date.now() + 7*3600000 + delta).toISOString().slice(0,16);
+}
+function example() {
+  return { names:mode === "report" ? "An" : "An, Bình", code:"#CV-002",
+    title:"Kiểm kê hàng tại kho A", day:localMinute(86400000).slice(0,10), time:"16:00",
+    output:mode === "report" ? "Đã kiểm 12 thùng, số lượng khớp với phiếu nhập." :
+      "Số lượng từng mặt hàng và các chênh lệch" };
+}
+function read() {
+  return Object.fromEntries(fields.map(id => [id,byId(id).value.trim()]));
+}
+function names(s) {
+  return s.split(/[,;\n]/).map(n => n.trim().replace(/^@+/,"").trim()).filter(Boolean);
+}
+function content(v) {
+  const list = names(v.names);
+  const several = list.length > 1;
+  const people = several ? list.slice(0,-1).join(", ") + " và " + list.at(-1) : list[0] || "[tên]";
+  const id = v.code ? " · #" + v.code.replace(/^#/,"").toUpperCase() : "";
+  const title = v.title || "[công việc]";
+  const result = v.output || "[kết quả]";
+  if (mode === "report") {
+    return ["✅ Báo kết quả" + id, "", "Người báo · " + people, "Công việc · " + title, "", result].join("\n");
+  }
+  const due = (v.time || "[giờ]") + " ngày " + (v.day ? v.day.split("-").reverse().join("/") : "[ngày]") + " (giờ Việt Nam)";
+  const late = v.day && v.time && v.day + "T" + v.time <= localMinute();
+  if (mode === "remind") {
+    return [(late ? "⏰ Đã đến hạn" : "🔔 Nhắc hạn") + id, "", "Gửi " + people + ",", title,
+      "Hạn nộp · " + due, "Kết quả cần gửi · " + result, "",
+      "Nhờ " + (several ? "mọi người" : "bạn") + " cập nhật tiến độ hoặc báo nếu có vướng mắc."].join("\n");
+  }
+  return ["📋 Giao việc" + id, "", "Người nhận · " + people, "Công việc · " + title, "Hạn nộp · " + due,
+    "Kết quả cần gửi · " + result, "", "Nhờ " + (several ? "mỗi người" : "bạn") + " trả lời tin này khi có kết quả. Cảm ơn!"].join("\n");
+}
+function feedback(text, error = false) {
+  const el = byId("feedback");
+  el.hidden = !text;
+  el.textContent = text;
+  el.classList.toggle("error",error);
+}
+function render() {
+  approved = "";
+  fields.forEach(id => byId(id).setCustomValidity(""));
+  const v = read();
+  const empty = !Object.values(v).some(Boolean);
+  const text = content(empty ? example() : v);
+  byId("message").textContent = text;
+  byId("counter").textContent = Array.from(text).length + " ký tự";
+  byId("status").textContent = empty ? "Ví dụ" : "Bản nháp";
+  byId("status").classList.remove("ok");
+  byId("approve").disabled = empty;
+  byId("approve").className = "primary";
+  byId("approveLabel").textContent = "Duyệt tin";
+  byId("copy").disabled = true;
+  byId("resetBtn").disabled = empty;
+  const check = /[\w.+-]+@[\w.-]+\.[a-z]{2,}|(?:\d[\s.()-]*){9,}|https?:\/\/|(?:otp|mật khẩu|api key|token)(?!\p{L})/iu;
+  byId("warning").hidden = empty || !check.test(text);
+  byId("warning").textContent = "Tin có thể chứa dữ liệu riêng hoặc đường dẫn. Hãy bỏ thông tin nhạy cảm trước khi chia sẻ.";
+  feedback(empty ? "Bấm “Điền ví dụ” để thử hoặc nhập nội dung của bạn." : "");
+}
+function fill(v) {
+  for (const id of fields) byId(id).value = v[id] || "";
+  render();
+}
+function valid() {
+  const v = read();
+  fields.forEach(id => byId(id).setCustomValidity(""));
+  if (!names(v.names).length) byId("names").setCustomValidity("Vui lòng nhập tên.");
+  if (!v.title) byId("title").setCustomValidity("Vui lòng nhập công việc.");
+  if (!v.output) byId("output").setCustomValidity("Vui lòng nhập kết quả.");
+  if (v.code && !/^#?(CV-)?[0-9]{1,9}$/i.test(v.code)) byId("code").setCustomValidity("Ví dụ #CV-002 hoặc #002.");
+  if (mode === "assign" && v.day && v.time && v.day + "T" + v.time <= localMinute()) {
+    byId("time").setCustomValidity("Chọn hạn giao việc trong tương lai theo giờ Việt Nam.");
+  }
+  const first = form.querySelector(":invalid");
+  if (first) {
+    feedback(first.validity.customError ? first.validationMessage : "Vui lòng kiểm tra mục “" + first.labels[0].textContent.replace("*","").trim() + "”.",true);
+    first.focus();
+    first.reportValidity();
+    return false;
+  }
+  return true;
+}
+function changeMode(next) {
+  if (mode === next) return;
+  drafts.set(mode,read());
+  mode = next;
+  tabs.forEach(btn => btn.setAttribute("aria-pressed",String(btn.dataset.mode === mode)));
+  const report = mode === "report";
+  byId("deadline").hidden = report;
+  byId("day").disabled = byId("time").disabled = report;
+  byId("who").textContent = report ? "Người báo kết quả" : "Người nhận";
+  byId("resultLabel").textContent = report ? "Kết quả thực tế" : "Kết quả cần gửi";
+  byId("output").placeholder = example().output;
+  fill(drafts.get(mode) || {});
+}
+tabs.forEach(btn => btn.addEventListener("click",() => changeMode(btn.dataset.mode)));
+form.addEventListener("input",render);
+form.addEventListener("submit",e => e.preventDefault());
+function ask(title,body,action,fn) {
+  byId("dialogTitle").textContent = title;
+  byId("explain").textContent = body;
+  byId("confirm").textContent = action;
+  confirmed = fn;
+  byId("back").hidden = !fn;
+  byId("dialog").showModal();
+}
+byId("back").onclick = () => byId("dialog").close();
+byId("confirm").onclick = () => { byId("dialog").close(); confirmed?.(); };
+byId("privacy").onclick = () => ask("Quyền riêng tư",
+  "Tệp này xử lý nội dung trong bộ nhớ của trang. Ba mẫu có nháp riêng. Tải lại hoặc đóng trang sẽ xóa các nháp.\n\nKhông có kết nối mạng, AI, lưu lịch sử hay hẹn lịch. Bước duyệt chỉ kiểm tra bản soạn tại đây. Bạn tự chọn nhóm và gửi tin.\n\nTin đã sao chép có thể còn trong bộ nhớ tạm hoặc được đồng bộ theo cài đặt thiết bị. Không nhập mật khẩu, mã OTP hay thông tin mật.","Đã hiểu");
+byId("sample").onclick = () => {
+  if (Object.values(read()).some(Boolean)) {
+    ask("Thay nội dung hiện tại?", "Ví dụ sẽ thay phần bạn đã nhập ở mẫu đang mở.", "Điền ví dụ", () => fill(example()));
+  } else fill(example());
+};
+byId("resetBtn").onclick = () => ask("Xóa bản soạn này?", "Chỉ xóa nội dung của mẫu đang mở. Các mẫu khác vẫn được giữ trong phiên này.","Xóa nội dung",()=>{drafts.delete(mode);fill({});});
+byId("approve").onclick = () => {
+  const preview = byId("message").textContent;
+  render();
+  if (!valid()) return;
+  if (preview !== byId("message").textContent) {
+    feedback("Tin vừa thay đổi. Vui lòng xem và duyệt lại.",true);
+    return;
+  }
+  approved = preview;
+  byId("approve").disabled = true;
+  byId("approve").className = "done";
+  byId("approveLabel").textContent = "Đã duyệt";
+  byId("status").textContent = "Đã duyệt";
+  byId("status").classList.add("ok");
+  byId("copy").disabled = false;
+  feedback("Sửa nội dung sẽ yêu cầu duyệt lại.");
+};
+byId("copy").onclick = async () => {
+  if (!approved || approved !== content(read()) || !valid()) {
+    render();
+    feedback("Nội dung hoặc hạn đã thay đổi. Vui lòng duyệt lại.",true);
+    return;
+  }
+  const snapshot = approved;
+  try {
+    await navigator.clipboard.writeText(snapshot);
+    if (snapshot === approved) feedback("Đã sao chép. Hãy kiểm tra đúng nhóm trước khi gửi.");
+  } catch {
+    if (snapshot !== approved) return;
+    const range = document.createRange();
+    range.selectNodeContents(byId("message"));
+    const selection = getSelection();
+    selection.removeAllRanges();
+    selection.addRange(range);
+    feedback("Đã chọn tin. Nhấn Ctrl+C hoặc chọn Sao chép trên điện thoại.");
+  }
+};
+window.addEventListener("pagehide",()=>{drafts.clear();fill({});byId("dialog").close();});
+render();
+</script>
+</body>
+</html>
