@@ -8,6 +8,17 @@
 
 **Tạm dừng thử trên Zalo thật khi tài khoản bị hạn chế hoặc chưa rõ quyền sử dụng.** Không khởi động lại container đang giữ phiên chỉ để kiểm tra. Xem [quy trình khi gặp sự cố](OPERATIONS.md#phiên-zalo-web-và-nhịp-gửi-w28). Chủ dự án chưa chọn chuyển sang Bot API. Chỉ xem xét mở lại khi đã xác nhận quyền kết nối cho phương thức và nhóm dự kiến, tài khoản được phép sử dụng, phạm vi dữ liệu và kế hoạch thử được duyệt. Xem [đánh giá W29](POLICY.md). Các bước P03 dưới đây mô tả cách thử cũ cần đối chiếu lại khi đủ điều kiện.
 
+## Kịch bản W31
+
+Dùng API mô phỏng, SQLite tạm và bản web giả theo [A31](ACCEPTANCE.md#a31). Các ô dưới đây dành cho lần kiểm định được phép trong tương lai. P03 vẫn dừng.
+
+- [ ] Giao `@Bot nhờ @An và @Bình kiểm kê kho trước 15h ngày mai, gửi bảng kê`. Có một việc đang mở, hai người đều bắt đầu được và được gắn thẻ đúng một lần. Không cần nhận hoặc duyệt.
+- [ ] Người giao trả lời đúng tin bằng `@Bot sửa hạn 16h ngày mai`. Kiểm tra hạn và lịch. Sửa nhiều mục theo [mẫu W31](SPEC.md#sửa-và-hoàn-thành-w31). Người khác thử sửa, thử hai hạn hoặc trả lời danh sách nhiều việc, dữ liệu phải giữ nguyên.
+- [ ] Trước khi có tiến độ, đổi danh sách qua `@Bot sửa người nhận: @An và @Chi`. Kiểm tra Chi được gắn thẻ, An không bị báo lần nữa, Bình không còn quyền và lịch. Không dùng tên tự gõ.
+- [ ] Đối chiếu `@Bot việc tôi đã giao`, `@Bot việc của tôi`, `@Bot chi tiết #001` và web. Việc tự giao chỉ ở danh sách đã giao. Việc mở nhiều hơn năm vẫn tính đủ tổng. Chi tiết dài chỉ có một tin.
+- [ ] An trả lời `@Bot xong Kho A đủ 12 hộp`. Đối chiếu 1/2. Quản trị sửa yêu cầu và hạn trên web, kiểm tra không phát tin và giữ nguyên phần An. Mở hai cửa sổ, lưu một bên rồi lưu bên còn lại. Bên sau phải yêu cầu tải lại.
+- [ ] Chi nộp phần cuối. Kiểm tra hoàn thành 2/2, lịch dừng, không cần duyệt, không sửa được việc đã đóng. Người liên quan xem lại được bằng mã.
+
 ## Kịch bản W30
 
 P03 vẫn dừng. Dùng trình mô phỏng và dữ liệu giả theo [A30](ACCEPTANCE.md#a30). Các bước liên quan tài khoản thật chỉ áp dụng sau khi đủ điều kiện.
@@ -15,7 +26,7 @@ P03 vẫn dừng. Dùng trình mô phỏng và dữ liệu giả theo [A30](ACCE
 - [ ] Gửi một lệnh thiếu hạn. Kiểm tra hướng dẫn gửi lại mẫu, không có nháp, thẻ, việc hay lịch.
 - [ ] Gửi [lệnh giao đủ cho hai người](SPEC.md#giao-việc-trực-tiếp-w30). Kiểm tra tạo ngay, mỗi người được gắn thẻ chính xác một lần, không có bước duyệt giao. Phát lại cùng ID không tạo thêm tác động.
 - [ ] Giao việc thứ hai. Tra danh sách việc mình giao, thêm một việc có hạn sớm hơn. Trả lời danh sách cũ bằng `@Bot xem 2` và kiểm tra vẫn mở đúng việc. Thử sai nhóm, sai quyền, số ngoài danh sách và trích dẫn giả.
-- [ ] Trả lời đúng tin để nhận, báo 70%, báo vướng rồi nộp. Kiểm tra người giao chỉ được duyệt khi đủ hai phần. Kiểm tra trả lại và nộp lại.
+- [ ] Trả lời để báo 70%, báo vướng rồi nộp. Dùng quy tắc hoàn thành của [W31](#kịch-bản-w31).
 - [ ] Kiểm tra báo cáo rỗng, lời nhắc gộp không lặp thẻ, lọc và sao chép báo cáo trên trang Công việc.
 
 ## Trước khi thử
@@ -90,20 +101,20 @@ Mỗi dòng là một tin riêng. Chọn tên bot và người nhận từ gợi
 - [ ] Gửi chữ bình thường, chữ tự gõ giống @Bot và tin riêng. Bot phải im lặng. Thử nhóm thứ hai chỉ khi nhóm đó cũng đồng ý thử, giữ nhóm này ngoài danh sách. Kiểm tra không có lịch sử thụ động.
 - [ ] Chọn bot thật trong danh sách gợi ý Zalo, gửi `@Bot trợ giúp`. Đối chiếu đúng nhóm trong dashboard.
 - [ ] Đặt hạn đầy đủ theo giờ Việt Nam ở tương lai. Gửi `@Bot giao @An @Bình | Rà soát hợp đồng mẫu | 30/12/2027 17:00 | PDF`. Đối chiếu một mã việc và hai UID trên dashboard. Thay mã trong các lệnh sau bằng mã thực tế.
-- [ ] Trả lời một tin có nội dung mẫu bằng `@Bot theo dõi @An | 30/12/2027 18:00 | Bản ký`. Người khác thử xác nhận phải bị từ chối. Chính người gọi dùng mã trong 10 phút. Giữ cả hai dịch vụ AI tắt khi thử quy tắc tại máy.
-- [ ] Gửi `@Bot nhờ @An làm báo cáo doanh thu` rồi `@Bot trước 5 giờ chiều mai, gửi anh file Excel`. Đối chiếu 17:00 ngày mai, An và file Excel. Người khác trả lời không được kế thừa nháp. Thử hủy nháp, rồi lặp và xác nhận đúng một lần.
+- [ ] Trả lời một tin có nội dung mẫu bằng `@Bot theo dõi @An | 30/12/2027 18:00 | Bản ký`. Kiểm tra việc được tạo ngay. Chỉ người giao được sửa trong nhóm. Giữ cả hai dịch vụ AI tắt khi thử quy tắc tại máy.
+- [ ] Gửi `@Bot nhờ @An làm báo cáo doanh thu`. Khi được hỏi lại, gửi trọn lệnh `@Bot nhờ @An làm báo cáo doanh thu trước 5 giờ chiều mai, gửi file Excel`. Đối chiếu đúng một việc.
 - [ ] An trả lời tin giao bằng `@Bot việc này tôi làm được 70% rồi`. Kiểm tra mã việc và phần trăm trên nháp. Thử cập nhật khác trước khi dùng mã xác nhận cũ, bot phải yêu cầu xem lại. Thử trả lời cả tin gốc và phản hồi có mã việc. Ghi lại nếu cần nhập mã vì Zalo không trả ID chính xác.
 
-## Z02 · Nộp, duyệt và nhắc
+## Z02 · Nộp và nhắc
 
-- [ ] An gửi `@Bot nhận #001`, `@Bot tiến độ #001 70%` và `@Bot xong #001 báo cáo A`. Bình gửi `@Bot vướng #001 thiếu số liệu`. Thử duyệt sớm, phải bị từ chối.
+- [ ] An gửi `@Bot tiến độ #001 70%` và `@Bot xong #001 báo cáo A`. Bình gửi `@Bot vướng #001 thiếu số liệu`. Kiểm tra việc vẫn mở với 1/2 phần đã nộp.
 - [ ] Chọn mốc đến hạn đủ gần để giám sát. Kiểm tra chỉ Bình được tag thật trên điện thoại. Muốn thử mốc 2 giờ hoặc 24 giờ, tạo việc từ trước mốc đó và theo dõi qua đúng thời gian thực. Không thay đổi đồng hồ máy đang chạy bot.
-- [ ] Bình nộp riêng, người khác thử duyệt phải bị từ chối. Người giao trả lại có lý do, cả hai nộp lại rồi người giao duyệt. Xác nhận đủ lịch sử và không nhắc sau đóng.
-- [ ] Dùng việc khác để thử đề nghị gia hạn, từ chối rồi duyệt hạn mới, đối chiếu mốc cũ bị hủy trước khi đến giờ. Hủy một việc chưa đóng và kiểm tra không còn nhắc.
+- [ ] Bình nộp riêng. Xác nhận đủ lịch sử, tự hoàn thành và không nhắc sau đóng.
+- [ ] Dùng việc khác để thử sửa hạn, đối chiếu mốc cũ bị hủy trước khi đến giờ. Hủy một việc chưa đóng và kiểm tra không còn nhắc.
 
 ## Z03 · Báo cáo và kết nối lại
 
-- [ ] Trước 08:00 chuẩn bị một việc mở quá hạn, một việc chờ duyệt và một việc đóng. Kiểm tra bản tin chỉ đếm hai việc chưa đóng, trong đó một việc quá hạn. So sánh với `@Bot quá hạn`, `@Bot việc của tôi`, `@Bot báo cáo tuần` và dashboard. Tính theo tuần Việt Nam.
+- [ ] Trước 08:00 chuẩn bị một việc mở quá hạn, một việc mở còn hạn và một việc đóng. Kiểm tra bản tin chỉ đếm hai việc chưa đóng, trong đó một việc quá hạn. So sánh với `@Bot quá hạn`, `@Bot việc của tôi`, `@Bot báo cáo tuần` và dashboard. Tính theo tuần Việt Nam.
 - [ ] Kiểm tra Accounts hiển thị đúng “Đã lưu phiên QR” và “Đã kết nối Zalo”. Nếu đã duyệt Telegram, kiểm tra đúng nơi nhận. Phân biệt tắt chủ động với lỗi mạng. Quan sát một lần cảnh báo gián đoạn, một lần phục hồi sau khi ổn định. Giữ đường Telegram hoạt động nếu mô phỏng gián đoạn riêng Zalo.
 - [ ] Thử ngắt kết nối có giám sát rồi nối lại. Kiểm tra không tạo trùng, không nhắc lặp và không gửi bù hàng loạt. Đối soát mọi trạng thái không rõ. Kết thúc bằng cách tắt hồ sơ thử, kiểm tra listener đã dừng và gỡ nhóm khỏi phạm vi khi không còn dùng.
 - [ ] Ghi kết quả từng bước, mốc giờ, SHA, số tin thực nhận, lỗi và người xác nhận vào biên bản nội bộ. Chỉ ghi kết quả đã ẩn thông tin vào checklist.

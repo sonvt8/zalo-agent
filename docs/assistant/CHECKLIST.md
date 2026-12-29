@@ -1,6 +1,6 @@
 # Tiến độ trợ lý công việc Zalo
 
-**Cập nhật 29/12/2026 · Đã kiểm thử W01–W30 · Tạm dừng P03 trên Zalo thật**
+**Cập nhật 29/12/2026 · Đã kiểm thử W01–W31 · Tạm dừng P03 trên Zalo thật**
 
 [Hướng dẫn cho AI](../../AGENTS.md) · [Nghiệp vụ](SPEC.md) · [Git và cập nhật](UPSTREAM.md) · [Docker và VPS](OPERATIONS.md) · [Ma trận kiểm thử](ACCEPTANCE.md) · [Đánh giá W29](POLICY.md) · [Soạn tin ngoại tuyến](OPERATIONS.md#soạn-tin-ngoại-tuyến-w29)
 
@@ -10,11 +10,11 @@
 |---|---|
 | Nhánh tiếp tục | `develop`. Xem `git status -sb` và `git log -5 --oneline` để lấy SHA hiện hành |
 | Nguồn tác giả đã nhập | [1c674e1 ngày 15/12/2026](https://github.com/vuhai0912/zalo-agent/commit/1c674e14fda7748fef7e5662f5c1c84d406619d3) |
-| Mã đã kiểm tra | Codex · `bd9855e` trên `feature/w30-direct-assignment`, tích hợp vào `develop`. [Quy tắc W30](SPEC.md#giao-việc-trực-tiếp-w30) · [Bằng chứng](ACCEPTANCE.md#a30) |
-| Bắt đầu tiếp | Thử bảng công việc và báo cáo bằng dữ liệu giả. Giữ P03 dừng, chưa chuyển kênh. Chỉ dùng [phiếu W30](PILOT.md#kịch-bản-w30) cho luồng giao mới. [Sổ việc W29](SOAN-TIN.html) vẫn là công cụ soạn thủ công riêng |
-| Hồ sơ thử tại máy khởi tạo | Container bot W27 đang dừng, image `zalo-assistant-dev:w30` dựng riêng. Không tự khởi động dịch vụ, đăng nhập lại, gửi tin hoặc dùng API thật. Xem [W29](POLICY.md) |
+| Mã đã kiểm tra | Codex · `63ff1b6` trên `feature/w31-simple-workflow`, tích hợp vào `develop`. [Quy tắc W31](SPEC.md#sửa-và-hoàn-thành-w31) · [Bằng chứng](ACCEPTANCE.md#a31) |
+| Bắt đầu tiếp | Xem [phiếu W31](PILOT.md#kịch-bản-w31) để kiểm tra sửa bằng tin trả lời và web bằng dữ liệu giả. Giữ P03 dừng, chưa chuyển kênh. [Sổ việc W29](SOAN-TIN.html) là công cụ soạn thủ công riêng |
+| Hồ sơ thử tại máy khởi tạo | Container bot W27 đang dừng, image `zalo-assistant-dev:w31` dựng riêng, bản xem thử `dist/w31-preview/Cong-viec.html` chỉ có trên máy phát triển. Không tự khởi động dịch vụ, đăng nhập lại, gửi tin hoặc dùng API thật. Xem [W29](POLICY.md) |
 | Phụ thuộc bên ngoài | Nhóm thử, người nhận đồng ý và thời gian giám sát. Xác nhận phạm vi dữ liệu và chi phí trước khi thử nhà cung cấp khác |
-| Cảnh báo | Chưa kiểm định W30 trên Zalo thật hoặc VPS. Nháp giao và cảm xúc cũ đã ngừng sử dụng. Sáu ca W29 là bằng chứng về W28. Kiểm tra quyền kết nối, dữ liệu qua nhà cung cấp AI, thời hạn lưu và phạm vi quản trị trước khi cân nhắc thử thật |
+| Cảnh báo | Chưa kiểm định W31 trên Zalo thật hoặc VPS. Nháp giao và cảm xúc cũ đã ngừng sử dụng. Sáu ca W29 là bằng chứng về W28. Kiểm tra quyền kết nối, dữ liệu qua nhà cung cấp AI, thời hạn lưu và phạm vi quản trị trước khi cân nhắc thử thật |
 
 ## F — Nền tảng
 
@@ -34,7 +34,7 @@
 - [x] **W03** Phân tích cú pháp giao, nhiều người nhận, hạn giờ Việt Nam, đầu ra, hỏi lại khi mơ hồ. A03, A05.
 - [x] **W04** Tạo bảng và migration SQLite, mã việc theo nhóm, chống trùng, giao dịch và nhật ký. Cần W01, D1. A02, A03, A12.
 - [x] **W05** Nối lệnh giao và theo dõi vào router. Trích dẫn an toàn khi tắt nghe thụ động, xác nhận và hỏi lại. Cần W01–W04, D4. A03–A05.
-- [x] **W06** Nhận việc, tiến độ, báo vướng, nộp kết quả, duyệt, trả lại, gia hạn, hủy. Cần W05, D1–D2. A06–A07.
+- [x] **W06** Theo dõi tiến độ, báo vướng, nộp kết quả, hủy. W31 thay luồng nhận, duyệt, trả lại và gia hạn. Cần W05, D1–D2. A06–A07.
 - [x] **W07** Nhắc việc theo trạng thái, tag đúng UID qua đường gửi có giới hạn, gom tin, chống trùng, xử lý mất mạng. Cần W06, D3. A08–A09.
 - [x] **W08** Việc cá nhân, việc quá hạn, báo cáo tuần, báo cáo định kỳ theo phạm vi. Cần W06–W07, D3. A10.
 - [x] **W09** API và giao diện quản lý việc, bộ lọc, lịch sử thao tác, bảo vệ dữ liệu. Cần W02, W06, D4. A11.
@@ -63,11 +63,15 @@
 - [x] **W29** Đối chiếu chính sách Zalo và luồng dữ liệu W28, kiểm tra sáu sự kiện giả. Thêm ba mẫu soạn, duyệt và sao chép tin ngoại tuyến. [Báo cáo](POLICY.md) · [A29](ACCEPTANCE.md#a29).
 - [x] **W30** Giao ngay, hướng dẫn gửi đủ khi thiếu trường, gắn thẻ thật, tra cứu theo tên và số thứ tự của tin, trả lời để cập nhật và duyệt. Gộp thẻ, chặn biên nhận trùng, bỏ báo cáo trống, làm mới bảng công việc và sao chép báo cáo. [A30](ACCEPTANCE.md#a30).
 
-Các dấu hoàn thành W11–W30 áp dụng cho mã và kiểm thử trong môi trường phát triển. Không suy ra độ chính xác của AI hoặc khả năng nhận tin thật từ kết quả A19.
+- [x] **W31** Giao vào trạng thái đang làm. Đủ kết quả tự hoàn thành. Nâng cấp dữ liệu cũ. Sửa qua tin trả lời theo UID và qua web quản trị theo phiên bản. Dừng nhắc người đã nộp, gắn thẻ người mới thêm. Rút gọn trợ giúp, hai danh sách cá nhân và chi tiết. [A31](ACCEPTANCE.md#a31).
+
+Các dấu hoàn thành W11–W31 áp dụng cho mã và kiểm thử trong môi trường phát triển. Không suy ra độ chính xác của AI hoặc khả năng nhận tin thật từ kết quả A19.
 
 ## Việc cần xác minh trong P03
 
 - [ ] **P03/W28–W29** Đang dừng. Chỉ cân nhắc thử lại sau khi xác minh quyền kết nối cho đúng kênh và nhóm, xử lý tình trạng tài khoản và thống nhất phạm vi dữ liệu theo [W29](POLICY.md). Không tạo xung đột phiên thật để thử cảnh báo.
+
+- [ ] **P03/W31** Chờ điều kiện W29. Kiểm tra trên thiết bị thật bằng [phiếu W31](PILOT.md#kịch-bản-w31), gồm đổi người, tin trùng, kết quả riêng, xung đột web và nhắc theo hạn sửa. Xác minh quyền truy cập web trước khi mở cho người khác.
 
 - [ ] **P03/W30** Khi được phép thử lại, xác nhận thẻ đến đúng tài khoản và thao tác Trả lời trên thiết bị thật, gồm danh sách và lời nhắc gộp. Kiểm tra lại câu hỏi lồng, mốc trong tên việc và hạn nộp. Kiểm tra AI riêng theo P03c. W30 thay các ca giao bằng nháp, cảm xúc và bổ sung từng tin của W23–W27.
 
@@ -107,6 +111,7 @@ Các dấu hoàn thành W11–W30 áp dụng cho mã và kiểm thử trong môi
 | 25/12/2026 | `46d43db` | W27. Typecheck và 3.813 ca đạt sau khi chạy bù 10 ca. Docker dev đã cập nhật. [A27](ACCEPTANCE.md#a27). |
 | 28/12/2026 | `e16ab77` | W28. Typecheck và 3.820 ca đạt sau khi chạy bù 10 ca. Đã dựng image riêng, chưa triển khai lên tài khoản thật. [A28](ACCEPTANCE.md#a28). |
 | 28/12/2026 | `83d75f1` | W29. Kiểm thử ngoại tuyến Chrome và Edge đạt, không phát sinh yêu cầu mạng từ trang. Không chạy lại bot. [A29](ACCEPTANCE.md#a29). |
+| 29/12/2026 | `63ff1b6` | W31. Kiểm tra kiểu đạt. 3.825 ca đạt sau chạy bù 10 ca. Kiểm tra image riêng với 12 lệnh và một sự kiện lặp. Thử web ngoại tuyến. [A31](ACCEPTANCE.md#a31). |
 | 29/12/2026 | `bd9855e` | W30. Kiểm tra kiểu đạt. 3.818 ca đạt sau chạy bù 10 ca. Image W30 kiểm tra luồng giả, trang web thử ngoại tuyến. [A30](ACCEPTANCE.md#a30). |
 
 ## Mẫu bàn giao cho phiên sau

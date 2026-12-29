@@ -2,12 +2,19 @@
 
 [Checklist](CHECKLIST.md) · [Nghiệp vụ](SPEC.md) · [Kiểm định](ACCEPTANCE.md) · [Cập nhật](UPSTREAM.md)
 
+## Công việc W31
+
+- Dùng dữ liệu giả cho tới khi P03 được mở lại. Xem [luồng W31](SPEC.md#sửa-và-hoàn-thành-w31) và [kiểm định](ACCEPTANCE.md#a31). Công cụ soạn tay W29 hoạt động riêng.
+- **Chỉnh sửa** nằm trong chi tiết việc đang mở. Sửa tên, yêu cầu kết quả hoặc hạn rồi bấm **Lưu thay đổi**. Ô ngày giờ dùng định dạng trình duyệt theo giờ Việt Nam. **Hủy** đóng hộp thoại. Khi có xung đột, chọn **Tải lại** rồi đối chiếu trước khi nhập lại. Bộ lọc vẫn giữ sau khi lưu, việc vừa sửa có thể ra khỏi bộ lọc.
+- `PATCH /api/work/:accountId/:groupId/:number` yêu cầu phiên quản trị, nhóm còn trong danh sách, JSON gồm `version` lấy từ chi tiết và các mục đổi trong `title`, `expected`, `due` (UTC, có mili giây). Mã 409 khi phiên bản cũ hoặc việc đã đóng. API từ chối trường khác, kể cả người thao tác, chủ việc, người nhận và trạng thái. Không chia sẻ mật khẩu dashboard cho người chỉ cần xem một việc.
+- Trước lần nâng cấp có dữ liệu, sao lưu nhất quán SQLite và thử khôi phục riêng. Khi khởi động, W31 chuyển người đang chờ nhận sang đang làm, chuyển việc chờ duyệt đủ kết quả sang hoàn thành, đưa trường hợp còn thiếu về đang mở. Bỏ đề nghị gia hạn còn treo, giữ hạn có hiệu lực, kết quả và nhật ký. Dừng lịch chờ của việc đã đóng. Muốn quay lại trạng thái nghiệp vụ cũ cần dùng bản sao trước nâng cấp.
+
 ## Công việc W30
 
 Giữ dừng P03. Kiểm tra mã bằng môi trường cô lập, không mở dịch vụ giữ phiên thật. [Cú pháp W30](SPEC.md#giao-việc-trực-tiếp-w30) · [Kiểm thử](ACCEPTANCE.md#a30).
 
 - Trang **Công việc** tự chọn nếu chỉ có một nhóm. Chọn thẻ để lọc nhanh, bấm lại để bỏ lọc. Có thể tìm theo tên không dấu, người nhận hay mã rồi sắp xếp theo hạn, cập nhật gần đây hoặc tiến độ thấp. Thẻ đếm theo nhóm. Quá hạn là một phần của Đang mở.
-- Bấm dòng để xem từng người, đề nghị gia hạn, kết quả, vướng mắc, lịch sử và lịch nhắc. Tiến độ là trung bình phần trăm. Cột đã nộp đếm người thực sự gửi kết quả. Nút **Báo cáo** mở nội dung theo danh sách đang lọc. Bấm **Sao chép** khi đã kiểm tra quyền chia sẻ. Dashboard chỉ đọc và không tự gửi.
+- Bấm dòng để xem từng người, kết quả, vướng mắc, lịch sử và lịch nhắc. Tiến độ là trung bình phần trăm. Cột đã nộp đếm người thực sự gửi kết quả. Nút **Báo cáo** mở nội dung theo danh sách đang lọc. Bấm **Sao chép** khi đã kiểm tra quyền chia sẻ. Báo cáo không tự gửi.
 - SQLite thêm cột nullable `work_links.position` khi khởi động. Không điền lại thứ tự cho các tin cũ. Lưu thứ tự theo ID bản tin sau khi gửi. Không đoán từ tên hay thứ tự truy vấn mới. Khi mất thông báo, đối chiếu trên web trước khi giao lại.
 - Không gửi báo cáo trống. Chống lặp theo ID cả trước biên nhận khi đã xử lý hoặc đang chờ AI. Hai lệnh khác ID vẫn là hai lệnh. Giữ hàng đợi W28, trần gửi chủ động và đối soát tin chưa rõ kết quả. Kênh hội thoại có chỉ báo đang nhập. Luồng công việc không phát tín hiệu gõ giả. Không có bảo đảm tránh cờ spam hoặc được phép dùng kênh cá nhân.
 
@@ -60,7 +67,7 @@ Nếu thay đổi tệp phụ thuộc, luôn thêm `--build`. Nếu tác giả t
 
 ## Tổng quan và AI công việc
 
-Tổng quan phân biệt trợ lý đa dụng với hồ sơ chỉ dùng trong nhóm công việc. Khi chỉ chạy hồ sơ công việc, trang hiển thị dịch vụ ưu tiên, dự phòng, lệnh hôm nay, việc đang mở, việc chờ duyệt và lượt AI. Cảnh báo thiếu LLM đa dụng chỉ liên quan tới trợ lý đa dụng. Không cần chép khóa công việc vào cấu hình chung.
+Tổng quan phân biệt trợ lý đa dụng với hồ sơ chỉ dùng trong nhóm công việc. Khi chỉ chạy hồ sơ công việc, trang hiển thị dịch vụ ưu tiên, dự phòng, lệnh hôm nay, việc đang mở, việc hoàn thành và lượt AI. Cảnh báo thiếu LLM đa dụng chỉ liên quan tới trợ lý đa dụng. Không cần chép khóa công việc vào cấu hình chung.
 
 Số lệnh gồm cả trợ giúp, tra cứu và thao tác nháp trong các nhóm đã chọn. Việc chỉ xuất hiện khi đã tạo thành công. Lượt AI gồm cả thao tác thử kết nối, tính chung các hồ sơ. Câu hiểu được tại máy có thể không phát sinh lượt AI. Trang tự cập nhật khoảng 30 giây một lần.
 
@@ -139,7 +146,7 @@ Kênh Zalo Bot API chính thức của repo sử dụng token. Chế độ nhóm
 
 ## Theo dõi tại máy phát triển
 
-- Vào [Công việc](http://127.0.0.1:3900/work), chọn đúng tài khoản và ID nhóm. Dùng bộ lọc quá hạn, vướng mắc, đang mở, chờ duyệt, hoàn thành hoặc đã hủy. Bấm **Chi tiết** để xem người giao, người nhận, tiến độ, kết quả, lịch sử và các mốc nhắc. Dùng **Làm mới** sau thay đổi. Khi chưa có nhóm, trang dẫn về Accounts.
+- Vào [Công việc](http://127.0.0.1:3900/work), chọn đúng tài khoản và ID nhóm. Dùng bộ lọc quá hạn, vướng mắc, đang mở, hoàn thành hoặc đã hủy. Bấm vào một dòng để xem người giao, người nhận, tiến độ, kết quả, lịch sử và các mốc nhắc. Dùng **Làm mới** sau thay đổi. Khi chưa có nhóm, trang dẫn về Accounts.
 - Kiểm tra `SCHEDULER_ENABLED`, trạng thái kết nối, quyền trả lời, danh sách nhóm, UID và công tắc bot của hội thoại. Nhóm cần có ít nhất một lệnh hợp lệ để bot biết đúng hội thoại trước khi gửi chủ động. Dùng `@Bot trợ giúp` trong nhóm được phép khi bắt đầu kiểm định. Tránh dùng chung một hồ sơ với bot đa dụng. Lịch kiểu agent bị chặn trên hồ sơ công việc. Rà soát lịch gửi văn bản cũ vì chúng dùng chung hạn mức.
 - Mặc định quét mỗi 30 giây. Hàng đợi chủ động giãn cách toàn cục 20 giây và còn có thời gian chờ của từng nhóm. Mốc thời gian là lúc đủ điều kiện gửi. Tin có thể tới muộn. Mặc định tối đa 10 tin chủ động mỗi nhóm mỗi ngày. Bot gom các nhắc cùng đợt trong giới hạn tin nhắn. Báo cáo sáng chiếm một suất riêng. Nếu bị chặn, kiểm tra trạng thái thay vì nâng trần.
 - Mốc đến hạn mà chưa thể gửi có thể được xét lại trong chưa đầy 60 phút. Báo cáo sáng chỉ lên lịch trong khoảng 08:00 đến trước 09:00 tại Việt Nam. Nếu máy ngủ suốt khoảng này thì không có bản tin hôm đó. Trạng thái **Cần đối soát** nghĩa là có thể tin đã đến Zalo dù chưa nhận xác nhận. Kiểm tra trên điện thoại và đối chiếu mã, mốc, người nhận trước khi xử lý thủ công. Không tự đặt lại trạng thái. Nếu bị từ chối rõ ràng, hệ thống hoàn suất gửi và ghi **Zalo từ chối**.

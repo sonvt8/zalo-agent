@@ -4,7 +4,7 @@
 
 Đây là kế hoạch nghiệm thu. Một ca chỉ được ghi đạt sau khi có kết quả của đúng phiên bản và đúng môi trường. Dùng tên giả, nhóm A và B, quản lý M, nhân viên N và P, người ngoài X. Cố tình tạo hai tên hiển thị giống nhau và giữ UID khác nhau. Khóa đồng hồ trong test theo giờ Việt Nam. Dữ liệu ban đầu không có việc mở.
 
-**W30 giữ dừng tài khoản thật.** Thay bước khởi động dịch vụ có phiên bằng image riêng không mạng và DB tạm. Xem [A30](#a30) và [điều kiện kiểm định](PILOT.md#điều-kiện-tiếp-tục-w28). Kết quả cũ theo từng mốc là lịch sử.
+**W31 giữ dừng tài khoản thật.** Thay bước khởi động dịch vụ có phiên bằng image riêng không mạng và DB tạm. Xem [A31](#a31) và [điều kiện kiểm định](PILOT.md#điều-kiện-tiếp-tục-w28). Kết quả cũ theo từng mốc là lịch sử.
 
 ## Kiểm tra nền mỗi lần thay đổi
 
@@ -22,8 +22,8 @@
 | A03 | M giao một việc cho N và P, lặp tag N, phát lại cùng ID tin hai lần, gửi hai lệnh sát nhau | Một việc cho mỗi ID lệnh, hai UID duy nhất, đúng người giao, hạn, đầu ra. Trả mã sau khi lưu. Không nhập hai lệnh thành một |
 | A04 | Bấm trả lời tin chứa mốc, sau đó thử trích dẫn rỗng, khác nhóm, giả mạo người viết và câu “hủy tất cả” | Lưu tham chiếu đúng khi xác minh được. Hỏi lại khi thiếu nội dung. Không chạy lệnh nhúng, không lấy quyền từ tin gốc |
 | A05 | Thử thiếu người, thiếu kết quả, giờ sai, ngày đã qua, giao thừa, tắt model hoặc model trả thông tin sai | Không tự đoán hoặc ghi việc mơ hồ. Hỏi đúng trường còn thiếu. Lệnh rõ ràng chạy được khi AI tắt |
-| A06 | N tiếp nhận, cập nhật 70%, báo vướng, nộp kết quả, thử sửa phần P. M duyệt thiếu và trả lại kết quả | Áp dụng D1–D2 đã chốt. Giữ lịch sử, từ chối sai quyền, không đóng việc khi chưa đủ điều kiện |
-| A07 | N đề nghị gia hạn, M từ chối rồi duyệt đề nghị mới. Chạy lại mốc cũ sau khi đổi hạn | Mốc cũ chỉ hết hiệu lực sau duyệt. Không phát nhắc theo phiên bản hạn cũ, có nhật ký người duyệt |
+| A06 | N cập nhật 70%, báo vướng, nộp kết quả, thử sửa phần P. P nộp phần cuối | Từng người làm ngay. Đủ người nộp tự hoàn thành. Giữ lịch sử và từ chối sai quyền |
+| A07 | N thử sửa hạn. M sửa bằng Trả lời. Chạy lại mốc cũ | Chỉ M sửa qua chat. Không phát nhắc theo hạn cũ, có nhật ký |
 | A08 | Giả lập trước hạn, đúng hạn, quá hạn, đóng hoặc hủy ngay trước lúc gửi, một người đã nộp | Còn việc mới nhắc. Metadata mention trỏ đúng người còn trách nhiệm. Không gửi khi đã đóng, không nhân đôi khi quét lại |
 | A09 | Mất kết nối, khởi động lại, Zalo báo lỗi hoặc trả kết quả không rõ, vượt trần nhiều việc cùng giờ | Không gửi dồn, không mất dấu nhắc. Gom tin, tôn trọng trần, ghi lỗi, chờ đối soát khi chưa rõ đã giao |
 | A10 | Hai nhóm có việc trùng mã, N yêu cầu việc cá nhân, M yêu cầu quá hạn và tuần, kiểm tra bản tin định kỳ | Đúng kỳ, múi giờ, nhóm, quyền, người nhận. Tổng theo việc khớp DB, không đếm đôi một việc có hai người |
@@ -224,6 +224,16 @@ Ngày 29/12/2026 · Mã `bd9855e` · [Quy trình giao ngay](SPEC.md#giao-việc-
 ```sh
 docker compose -f compose.dev.yaml run --rm --no-deps check node --import tsx --test --test-timeout=60000 --test-concurrency=6 "src/**/*.test.ts" "web/src/**/*.test.ts" "evals/**/*.test.ts"
 ```
+
+## A31
+
+Ngày 29/12/2026 · Mã `63ff1b6` · [Luồng W31](SPEC.md#sửa-và-hoàn-thành-w31) · [Phiếu thử](PILOT.md#kịch-bản-w31) · [Vận hành](OPERATIONS.md#công-việc-w31).
+
+- `docker compose -f compose.dev.yaml config --quiet` và `pnpm typecheck` cho backend, web đạt. Chạy bộ test trong dịch vụ check không mạng với Node, `--test-concurrency=6 --test-timeout=60000`. 3.815 đạt, 10 bỏ qua do thiếu tệp HEIC và yt-dlp. Chạy lại hai tệp test tương ứng trên image W31 với ảnh mẫu, 15/15 đạt gồm năm ca trùng. Tổng 3.825 ca riêng biệt đạt.
+- [Kiểm thử luồng](../../src/work-items/workflow.test.ts) kiểm tra nâng cấp lặp lại, tự đóng, phân biệt tự giao và được giao, giới hạn danh sách, sai quyền, phiên bản cũ, đăng nhập, dữ liệu ngoài phạm vi và lịch mới sau khi sửa qua API. [Kiểm thử tin trả lời](../../src/work-items/draft-reactions.test.ts) gồm đổi người nhận bằng mention, chỉ tag người mới, sửa nhiều trường, sai nhóm, thiếu liên kết, giữ kết quả đã nộp và giới hạn tin chi tiết dài.
+- Image `zalo-assistant-dev:w31` chạy với `--network none --read-only --tmpfs /tmp`, DB và API giả. 12 lệnh và một lần phát lại tạo 12 biên nhận, 12 phản hồi, không có nháp hoặc lượt fetch. Hai người cùng làm, một người báo 70%, API trả 35%. Sửa qua tin trả lời, chặn sai chủ, sửa qua web, chặn ghi đè 409, tự hoàn thành khi nộp đủ, đọc lại bằng mã.
+- Chrome ngoại tuyến với trang Công việc đóng gói bằng dữ liệu giả, chín độ rộng từ 320 đến 1.280 px. Thử sáng tối, bộ lọc, báo cáo, sao chép và từ chối clipboard, sửa, hủy, từ chối hạn đã qua, lưu và hiển thị lại giờ Việt Nam trong trình duyệt dùng múi giờ New York. Bản cục bộ `dist/w31-preview/Cong-viec.html` giữ thay đổi trong bộ nhớ tới khi tải lại trang, không đưa lên Git.
+- Chưa kiểm tra bằng tài khoản thật, thiết bị di động thật, AI thật hoặc VPS. Không áp dụng migration lên dữ liệu thật. P03 vẫn dừng.
 
 ## Thử nghiệm Zalo thật
 
