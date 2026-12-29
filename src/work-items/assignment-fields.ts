@@ -42,12 +42,6 @@ export function localFields(text: string, when: Deadline, quote?: string): Field
   return { ...(title ? { title } : {}), ...(expected ? { expected } : {}), ...(when.due ? { due: when.due } : {}) };
 }
 
-// Khi người giao trả lời ngắn cho câu hỏi còn thiếu kết quả, chỉ nhận dạng sản phẩm rõ ràng.
-export function additionalOutput(text: string) {
-  const direct = /^(?:file|tệp|bản|biên bản|báo cáo|bảng|danh sách|ảnh|link|đường dẫn|pdf|excel|word|xlsx|docx)(?:\s|$)/iu;
-  return deliverable(output.exec(text)?.[1] ?? channel.exec(text)?.[1] ?? (direct.test(text) ? text : undefined));
-}
-
 // Chỉ nhận các trường sau phần mở đầu giao việc rõ ràng. Nội dung có thể chứa
 // câu hỏi, dấu câu, từ phủ định hoặc các từ "gửi", "hạn" không phải nhãn.
 export function labeledAssignment(text: string, now: Date): { fields: Fields; hint?: string; needsCorrection?: boolean } | { error: string } | undefined {
@@ -85,7 +79,7 @@ function questionTail(text: string) {
   return { start, end: start + tail[0].length };
 }
 
-// Chỉ bỏ đuôi khi kiểm tra ý định, giữ nguyên chữ thực tế trên nháp.
+// Giữ nguyên phần câu hỏi trong tên công việc.
 export function assignmentIntentText(text: string) {
   const tail = questionTail(text);
   return tail ? text.slice(0, tail.start) + text.slice(tail.end) : text;

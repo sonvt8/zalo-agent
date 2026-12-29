@@ -1,17 +1,17 @@
-import { clearQuestion, discard, link, question, saveDraft, takeDraft, version } from "./drafts.js";
+import { discard, link, saveDraft, takeDraft, version } from "./drafts.js";
 import { getAccount } from "../config/account-store.js";
 import { db } from "../conversation/database.js";
 import { trongGiaoDich } from "../shared/db-transaction.js";
-import { code, HELP, localTime, type Assignment, type Change, type Command } from "./commands.js";
+import { code, HELP, localTime, usage, type Assignment, type Change, type Command } from "./commands.js";
 import { refreshReminders } from "./reminders.js";
-import { report } from "./reports.js";
-import { assignmentNotices, assignmentSummary, askForMissing, type AssignmentNotice } from "./messages.js";
+import { report, shortText } from "./reports.js";
+import { assignmentNotices, askForMissing, type AssignmentNotice } from "./messages.js";
 import { mayChange } from "./permissions.js";
 
 export type Scope = { accountId: string; groupId: string };
 export type Request = Scope & {
   actor: string; messageId: string; tag?: string;
-  outgoing?: { draftToken?: string; notices?: AssignmentNotice[] };
+  outgoing?: { notices?: AssignmentNotice[]; list?: number[] };
 };
 export type Task = {
   id: number; number: number; owner: string; title: string; expected: string;
@@ -50,7 +50,7 @@ function log(id: number, actor: string, action: string, value: string, time: str
     .run(id, actor, action, value, time);
 }
 
-function create(req: Request, cmd: Assignment, time: string, source = req.messageId): string {
+function create(req: Request, cmd: Assignment, time: string): string {
   const { accountId, groupId, actor } = req;
   if (!cmd.people.length || cmd.due <= time) return "Kiểm tra lại người nhận và hạn.";
   const allowed = getAccount(accountId)?.allowlist;
@@ -62,7 +62,7 @@ function create(req: Request, cmd: Assignment, time: string, source = req.messag
   const notices = assignmentNotices(cmd, number, req.tag);
   if (!notices) return "Chưa giao việc. Danh sách quá dài để gắn thẻ đầy đủ. Hãy chia thành nhóm nhỏ hơn.";
   const row = db.prepare(`INSERT INTO work_items(account_id,group_id,number,source_id,quote_id,owner,title,expected,due,created_at,updated_at)
-    VALUES(?,?,?,?,?,?,?,?,?,?,?) RETURNING id`).get(accountId, groupId, number, source, cmd.quoteId ?? null,
+    VALUES(?,?,?,?,?,?,?,?,?,?,?) RETURNING id`).get(accountId, groupId, number, req.messageId, cmd.quoteId ?? null,
       actor, cmd.title, cmd.expected, cmd.due, time, time) as { id: number };
   const insert = db.prepare("INSERT INTO work_assignees(item_id,uid,name) VALUES(?,?,?)");
   for (const person of cmd.people) insert.run(row.id, person.uid, person.name);
@@ -166,7 +166,8 @@ function change(req: Request, cmd: Change, time: string) {
   refreshReminders(task.id, time, action === "duyệt hạn" || action === "trả lại");
   log(task.id, actor, action, action === "duyệt hạn" ? task.due : value, time);
   const icon = action === "vướng" ? "⚠️" : action === "tiến độ" ? "📊" : action === "gia hạn" ? "⏳" : "✅";
-  return icon + " " + code(no) + " · " + reply;
+  const guide = task.state === "review" ? "\n💬 Người giao trả lời tin này bằng “" + (req.tag ?? "@Bot") + " duyệt” hoặc “" + (req.tag ?? "@Bot") + " trả lại <lý do>”." : "";
+  return icon + " " + code(no) + " · " + reply + "\n📋 " + shortText(task.title) + guide;
 }
 
 export function alreadyProcessed(req: Request) {
@@ -191,32 +192,22 @@ export function execute(req: Request, cmd: Command, now: Date): string | null {
       const draft = takeDraft(req, cmd.token, time);
       if (!draft) return "Mã xác nhận không hợp lệ hoặc đã hết hạn.";
       const data = draft.command;
-      if (data.type === "change") return change(req, { ...data, suggested: false }, time);
-      return create({ ...req, tag: req.tag ?? data.botTag }, data, time, draft.id);
+      // Không cho xác nhận nháp giao việc cũ sau khi nâng cấp.
+      if (data.type !== "change") return "Mẫu giao việc cũ đã ngừng sử dụng. Hãy gửi lại đầy đủ trong một tin.";
+      return change(req, { ...data, suggested: false }, time);
     }
     if (cmd.type === "assign" || cmd.type === "collect") {
-      if (cmd.type === "collect" && cmd.prior && question(req, now)?.id !== cmd.prior) {
-        return "Câu hỏi trước đã hết hạn hoặc thay đổi. Gửi lại lệnh.";
-      }
-      const source = cmd.type === "collect" && cmd.prior ? cmd.fields.source ?? messageId : messageId;
       const data = cmd.type === "assign" ? cmd : cmd.fields;
       const { title, expected, people, due, quoteId } = data;
-      const rule = getAccount(accountId)?.allowlist;
-      if (rule?.mode === "list" && people?.some(p => !rule.userIds.includes(p.uid))) {
-        return "Có người nhận nằm ngoài danh sách được phép dùng bot.";
+      if ((title?.length ?? 0) > 500 || (expected?.length ?? 0) > 500) return "Mỗi phần tối đa 500 ký tự.\n" + usage.replaceAll("@Bot", () => req.tag ?? "@Bot");
+      if (!title?.trim() || !people?.length || !due || !expected?.trim() || due <= time) {
+        const past = due && due <= time;
+        return askForMissing({ ...data, due: past ? undefined : due }, req.tag,
+          past ? "Hạn đã qua. Chọn giờ trong tương lai." : cmd.type === "collect" ? cmd.hint : undefined);
       }
-      if (due && due <= time) return "Hạn đã qua. Gửi lại ngày và giờ trong tương lai.";
-      if ((title?.length ?? 0) > 500 || (expected?.length ?? 0) > 500) return "Mỗi phần tối đa 500 ký tự.";
-      clearQuestion(req);
-      if (!title || !people?.length || !due || !expected) {
-        saveDraft(req, { title, expected, people, due, quoteId, source }, now);
-        return askForMissing(data, req.tag, cmd.type === "collect" ? cmd.hint : undefined);
-      }
-      if (cmd.type === "assign" && !quoteId && !cmd.suggested) return create(req, cmd, time);
-      const draft: Assignment = { type: "assign", title, people, due, expected, quoteId, suggested: true };
-      const heading = quoteId ? "📝 Bản nháp từ tin trích dẫn" : "📝 Bản nháp giao việc";
-      return [heading, "", assignmentSummary(draft), "", saveDraft({ ...req, messageId: source }, draft, now)].join("\n");
+      return create(req, { type: "assign", title, people, due, expected, quoteId }, time);
     }
+    if (cmd.type === "search") return report(req, "search", now, actor, cmd.query);
     if (cmd.type !== "help") return report(req, cmd.type, now, actor);
     return HELP.replaceAll("@Bot", () => req.tag ?? "@Bot");
   });

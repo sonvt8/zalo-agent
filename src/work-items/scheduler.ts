@@ -10,7 +10,7 @@ import { createLogger } from "../shared/logger.js";
 import { getRunningAccountKenh } from "../zalo/account-manager.js";
 import { laLoiMayChuTuChoi } from "../zalo/send-reply-in-parts.js";
 import { code, localTime, ZONE } from "./commands.js";
-import { exactId, link } from "./drafts.js";
+import { exactId, linkList } from "./drafts.js";
 import { allowsDestination } from "./group-scope.js";
 import { connections } from "./connection.js";
 import { waiting } from "./reminders.js";
@@ -28,14 +28,15 @@ function plan(now: Date) {
   const time = now.toISOString();
   const local = DateTime.fromJSDate(now, { zone: ZONE });
   const morning = local.startOf("day").plus({ hours: 8 });
-  // item_id=0 dành riêng cho một bản tin mỗi ngày, kể cả khi chưa có việc.
+  // item_id=0 dành riêng cho một bản tin mỗi ngày. Bỏ qua nhóm trống.
   if (local.hour === 8) {
+    const active = db.prepare("SELECT 1 FROM work_items WHERE account_id=? AND group_id=? AND state IN ('open','review') LIMIT 1");
     const insert = db.prepare(`INSERT OR IGNORE INTO work_deliveries
       (account_id,group_id,item_id,revision,milestone,uid,planned_at,updated_at)
       VALUES(?,?,0,0,?,'',?,?)`);
     for (const a of listEnabledAccounts()) {
       for (const group of a.workGroupIds ?? []) {
-        if (allowsDestination(a, group, ThreadType.Group)) {
+        if (allowsDestination(a, group, ThreadType.Group) && active.get(a.id, group)) {
           insert.run(a.id, group, local.toISODate(), morning.toUTC().toISO(), time);
         }
       }
@@ -85,24 +86,43 @@ function usable(b: Batch, now: Date) {
 }
 
 function pack(b: Batch, rows: Row[], now: Date) {
-  if (b.daily) return { selected: rows, content: { msg: report(b, "daily", now) } };
+  if (b.daily) {
+    const outgoing: { list?: number[] } = {};
+    const msg = report({ ...b, outgoing }, "daily", now);
+    // Có thể việc cuối cùng đã đóng trong lúc chờ gửi.
+    if (!outgoing.list) {
+      mark(rows, "disabled", now);
+      return { selected: [], content: { msg: "" }, list: [] };
+    }
+    return { selected: rows, content: { msg }, list: outgoing.list };
+  }
   const selected: Row[] = [];
   const mentions: Mention[] = [];
-  let msg = "Nhắc việc";
+  const tagged = new Set<string>();
+  const list: number[] = [];
+  let msg = "🔔 Nhắc việc";
+  const guide = "\n\n💬 Trả lời tin này bằng “@Bot xem 1” để xem và cập nhật.";
   for (const row of rows) {
-    const name = "@" + shortText(row.name, 50);
+    const firstTag = !tagged.has(row.uid);
+    const name = (firstTag ? "@" : "") + shortText(row.name, 50);
     const milestone = row.milestone === "due" ? "Đến hạn" : "Mốc trước hạn " + row.milestone;
-    const prefix = selected.at(-1)?.item_id === row.item_id ? " " :
-      "\n" + code(row.number) + " " + shortText(row.title) + " · " + milestone + " · " + localTime(row.due) + "\n";
+    const fresh = selected.at(-1)?.item_id !== row.item_id;
+    const prefix = fresh ? "\n\n" + (list.length + 1) + ". " + shortText(row.title) + " · " + code(row.number) +
+      "\n⏰ " + milestone + " · " + localTime(row.due) + "\n👤 " : ", ";
     const next = msg + prefix + name;
     const mention = { uid: row.uid, pos: msg.length + prefix.length, len: name.length };
-    if (next.length > getTuning("ZALO_MAX_MESSAGE_CHARS") ||
-        Buffer.byteLength(next) + Buffer.byteLength(JSON.stringify([...mentions, mention])) > getTuning("ZALO_RICH_TEXT_MAX_PAYLOAD_BYTES")) break;
+    const tags = firstTag ? [...mentions, mention] : mentions;
+    const tagBytes = Buffer.byteLength(JSON.stringify(tags.map(m => ({ ...m, type: 0 }))));
+    if ((next + guide).length > getTuning("ZALO_MAX_MESSAGE_CHARS") ||
+        Buffer.byteLength(next + guide) + tagBytes > getTuning("ZALO_RICH_TEXT_MAX_PAYLOAD_BYTES")) break;
     selected.push(row);
-    mentions.push(mention);
+    if (firstTag) mentions.push(mention);
+    tagged.add(row.uid);
+    if (fresh) list.push(row.item_id);
     msg = next;
   }
-  return { selected, content: { msg, mentions } };
+  const footer = list.length === 1 ? "\n\n💬 Trả lời tin này để cập nhật tiến độ hoặc nộp kết quả." : guide;
+  return { selected, content: { msg: msg + footer, mentions }, list };
 }
 
 async function dispatch(b: Batch, now: Date) {
@@ -137,12 +157,11 @@ async function dispatch(b: Batch, now: Date) {
     if (status === "rejected") refundProactiveSlot(accountId, groupId, ZONE, now);
     mark(batch.selected, status, now);
   });
-  // Chỉ liên kết sau khi chốt trạng thái gửi. Một lời nhắc nhiều việc vẫn cần mã.
-  if (messageId && !b.daily) {
-    const ref = { accountId, groupId, messageId };
+  // Chỉ liên kết sau khi chốt trạng thái gửi. Giữ đúng thứ tự trên từng bản tin.
+  if (messageId) {
     try {
       trongGiaoDich(db, () => {
-        for (const itemId of new Set(batch.selected.map(row => row.item_id))) link(ref, itemId);
+        linkList(b, messageId, batch.list);
       });
     } catch { log.warn("Không lưu được tham chiếu tin nhắc việc."); }
   }

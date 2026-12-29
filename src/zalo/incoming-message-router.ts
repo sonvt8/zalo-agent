@@ -12,7 +12,7 @@ import {
   setThreadDisplayName,
 } from "../conversation/thread-store.js";
 import { calledFirst } from "../work-items/commands.js";
-import { routeWorkMessage } from "../work-items/router.js";
+import { routeWorkMessage, seenWorkMessage } from "../work-items/router.js";
 import { allowsIncoming } from "../work-items/group-scope.js";
 import { shouldRespond } from "../middleware/allowlist-filter.js";
 import { enqueueMessage, ghiNhanTamChum } from "../middleware/message-batcher.js";
@@ -80,6 +80,9 @@ export function nhanVaGhiTinDen(
   // Chặn cả tin lấy bù trước biên nhận, danh bạ, tra tên nhóm, lưu nội dung và tải tệp.
   const enabled = isBotEnabled(config.id, msg.threadId);
   if (!allowsIncoming(config, msg, enabled) || (config.workGroupIds != null && !calledFirst(msg, selfId))) return "bo";
+
+  // Lệnh công việc không có trong lịch sử hội thoại. Chặn cả biên nhận lặp.
+  if (config.workGroupIds != null && seenWorkMessage(msg)) return "trung";
 
   // Cùng một tin tới hai lần (cmd 501 và 551; trực tiếp và trong trang lấy bù):
   // bỏ lần sau, kể cả biên nhận - ghi hai dòng là model đọc hai lần, trả lời hai lần

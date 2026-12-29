@@ -245,8 +245,8 @@ it("A26: khi backend kẹt ở hai giờ, KITANI lỗi → OpenAI đúng một l
   assert.equal(requests[0].input, requests[1].input);
   assert.deepEqual(JSON.parse(requests[0].input), { command: content.slice(5).replace("@An", " [người nhận] ") });
   assert.equal(sent.length, 1);
-  assert.match(sent[0], /Bản nháp giao việc[\s\S]+16:20.*\n📦 Kết quả · bảng chênh lệch/);
-  assert.equal(findTask({ accountId, groupId }, 1), undefined);
+  assert.match(sent[0], /Đã giao việc[\s\S]+16:20.*\n📦 Kết quả · bảng chênh lệch/);
+  assert.ok(findTask({ accountId, groupId }, 1));
   mode = "partial";
   await attempt(2);
   assert.equal(requests.length, 3);
@@ -264,5 +264,5 @@ it("A26: khi backend kẹt ở hai giờ, KITANI lỗi → OpenAI đúng một l
   await attempt(5);
   assert.equal(requests.length, 6);
   assert.doesNotMatch(sent[4], /xác nhận [a-f0-9]{8}/);
-  assert.equal(findTask({ accountId, groupId }, 1), undefined);
+  assert.equal(findTask({ accountId, groupId }, 2), undefined);
 });

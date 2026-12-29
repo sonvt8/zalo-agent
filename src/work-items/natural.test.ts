@@ -12,7 +12,7 @@ const { parseIncomingMessage } = await import("../zalo/zalo-message-parser.js");
 const { naturalCommand } = await import("./natural.js");
 const { routeWorkMessage } = await import("./router.js");
 const { execute, findTask, assignees } = await import("./store.js");
-const { question, referenced } = await import("./drafts.js");
+const { referenced } = await import("./drafts.js");
 const { recordThreadActivity } = await import("../conversation/thread-store.js");
 const now = new Date("2026-12-25T02:00:00Z"); // thứ Sáu, 09:00
 const scope = { accountId: "demo", groupId: "101" };
@@ -77,35 +77,26 @@ it("A16: giờ Việt Nam, thứ trong tuần, thời lượng, chuyển tháng 
   }
 });
 
-it("A15/17: hỏi bổ sung, kiểm tra thông tin và hủy theo đúng người, nhóm, thời hạn", async () => {
+it("A30: thiếu trường phải gửi lại nguyên lệnh, không lưu nháp hoặc ghép câu rời", async () => {
   const start = "nhờ @An làm báo cáo doanh thu";
   const more = "trước 5 giờ chiều mai, gửi anh file Excel";
-  assert.match(await send(start), /hạn.*kết quả/);
-  assert.doesNotMatch(await send(more, "21"), /xác nhận [a-f0-9]{8}/);
-  assert.doesNotMatch(await send(more, "20", "", "102"), /xác nhận [a-f0-9]{8}/);
-  assert.match(await send("việc của tôi"), /0 việc/);
-  const proposal = await send(more);
-  assert.match(proposal, /📋 Công việc · làm báo cáo doanh thu\n👤 Người nhận · @An\n⏰ Hạn nộp · 26\/12\/2026 17:00 \(giờ Việt Nam\)\n📦 Kết quả · file Excel/);
+  const hint = await send(start);
+  assert.match(hint, /hạn.*kết quả/);
+  assert.match(hint, /@Bot giao @An\nViệc: .+\nHạn: .+\nKết quả: .+/);
+  for (const who of ["20", "21"]) assert.doesNotMatch(await send(more, who), /Đã giao/);
   assert.equal(findTask(scope, 1), undefined);
-  const confirm = token(proposal);
-  assert.match(await send(confirm, "21"), /không hợp lệ/);
-  assert.match(await send(confirm), /Đã giao/);
-  assert.match(await send(confirm), /không hợp lệ/);
+  const reply = await send(start + " " + more);
+  assert.match(reply, /Đã giao việc/);
+  assert.doesNotMatch(reply, /xác nhận|nháp/);
   assert.equal(findTask(scope, 1)?.expected, "file Excel");
-  await send(start);
-  assert.match(await send("hủy nháp"), /Đã hủy/);
-  assert.doesNotMatch(await send(more), /xác nhận [a-f0-9]{8}/);
-  await send(start);
-  const expired = new Date(+now + 1200000);
-  assert.doesNotMatch(await send(more, "20", "", "101", expired), /xác nhận [a-f0-9]{8}/);
-  assert.equal(question({ ...scope, actor: "20", messageId: "t" }, expired), undefined);
+  assert.equal(db.prepare("SELECT 1 FROM work_drafts").get(), undefined);
 });
 
 it("A17: trích dẫn giao hai người, trả lời tin thay mã, ngăn sai quyền và xác nhận cũ", async () => {
   const proposal = await send("giao việc này cho @An và @Bình, trước 16h thứ sáu tuần này phải có bản hoàn chỉnh", "20", "987654321123456789");
   assert.match(proposal, /Đối chiếu quỹ\n👤 Người nhận · @An, @Bình\n⏰ Hạn nộp · 25\/12\/2026 16:00 \(giờ Việt Nam\)\n📦 Kết quả · bản hoàn chỉnh/);
   const source = String(id);
-  assert.match(await send(token(proposal)), /Đã giao/);
+  assert.match(proposal, /Đã giao/);
   assert.equal(referenced(scope, source), 1);
   assert.equal(referenced(scope, "987654321123456789"), 1);
   assert.match(await send("việc này tôi làm được 70% rồi", "21", source, "102"), /mã việc/);
@@ -160,14 +151,11 @@ it("A17: liên kết tin bot trả lời thành công, ID dài, mơ hồ và xó
   assert.equal(db.prepare("SELECT 1 FROM work_links").get(), undefined);
 });
 
-it("A15/17: không lẫn hai câu trả lời, không nhận nháp đã gỡ người, không gọi AI khi ngoài quyền", async () => {
-  await send("nhờ @An kiểm kê");
-  const more = await read("trước 17h mai, gửi biên bản");
-  await send("nhờ @Bình chốt quỹ");
-  assert.match(execute(more.req, more.cmd, now)!, /đã hết hạn hoặc thay đổi/);
-  const t = token(await send("trước 17h mai, gửi bản ký"));
+it("A30: kiểm tra quyền người nhận lần cuối trước khi ghi, không gọi AI ngoài quyền", async () => {
+  const { req, cmd } = await read("nhờ @Bình chốt quỹ trước 17h mai, gửi bản ký");
   updateAccount(scope.accountId, { allowlist: { mode: "list", userIds: ["20"] } });
-  assert.match(await send(t), /ngoài danh sách/);
+  assert.match(execute(req, cmd, now)!, /ngoài danh sách/);
+  assert.equal(findTask(scope, 1), undefined);
   let count = 0;
   for (const q of ["nhờ @Bình xử lý trước 17h mai", "giao việc", "trợ giúp"]) {
     const { msg, req } = message(q);
@@ -260,13 +248,15 @@ it("A19: tập câu tiếng Việt chạy qua parser, kiểm tra đúng mã, d�
   assert.deepEqual(failures, []);
 });
 
-it("A16/17: bổ sung mốc mơ hồ, giữ liên kết ban đầu và chặn câu hỏi nộp việc", async () => {
+it("A30: không ghép câu trước, liên kết với lệnh đầy đủ", async () => {
   const start = await send("nhờ @An soát quỹ chiều mai, gửi biên bản");
-  const source = String(id);
+  const incomplete = String(id);
   assert.match(start, /bổ sung hạn/);
-  const confirm = token(await send("17h mai"));
-  await send(confirm);
-  assert.equal(referenced(scope, source), 1);
+  await send("17h mai");
+  assert.equal(findTask(scope, 1), undefined);
+  await send("nhờ @An soát quỹ 17h mai, gửi biên bản");
+  assert.equal(referenced(scope, incomplete), undefined);
+  assert.equal(referenced(scope, String(id)), 1);
   assert.equal(findTask(scope, 1)?.title, "soát quỹ");
   assert.equal((await read("xong #001 chưa?", "21")).cmd.type, "error");
   assert.equal(assignees(findTask(scope, 1)!.id)[0].state, "pending");
@@ -279,7 +269,8 @@ it("A23: trợ giúp chia nhóm, dùng tên bot được gọi và gợi ý giao
   const help = execute({ ...req, tag }, parseCommand(msg, "99", now), now)!;
   assert.match(help, /📋 Giao việc\n@Mây nhờ @An và @Bình/);
   assert.match(help, /\n\n🔎 Tra cứu\n@Mây/);
-  assert.match(help, /👍 trên nháp để duyệt, 😭 để hủy/);
+  assert.match(help, /Đủ thông tin là giao ngay/);
+  assert.doesNotMatch(help, /nháp|xác nhận/);
   assert.doesNotMatch(help, /\||@Bot/);
   const bad = await send("giao @An | thiếu thông tin");
   assert.match(bad, /Ví dụ.*@Bot nhờ/);
@@ -336,13 +327,13 @@ it("A23: hai cách giao báo cáo, không lấy từ đệm làm kết quả, h�
     assert.match(draft, /⏰ Hạn nộp · 25\/12\/2026 15:00/);
     assert.ok(draft.includes("📦 Kết quả · " + expected + "\n"));
     assert.doesNotMatch(draft,/cho anh|nha,|Kết quả · lại/);
-    assert.equal(findTask(scope,1), undefined);
-    assert.match(await send("hủy nháp đi","20","","101",at),/Đã hủy/);
-    assert.match(await send(token(draft),"20","","101",at),/không hợp lệ/);
+    assert.match(draft, /Đã giao việc/);
+    assert.match(await send("hủy nháp đi","20","","101",at),/không có bản nháp/);
+    assert.equal(findTask(scope,1)?.state, "open");
   }
 });
 
-it("A23: nháp tự nhiên cho hai người, nhập một hoặc nhiều dòng, chỉ tạo sau xác nhận", async () => {
+it("A30: giao ngay cho hai người, một hoặc nhiều dòng", async () => {
   for (const text of [
     "giao @An @Bình\nViệc: kiểm kê kho\nHạn: 3 giờ chiều mai\nKết quả: bảng kê",
     "nhờ @An và @Bình kiểm kê kho trước 3 giờ chiều mai, gửi bảng kê.",
@@ -350,14 +341,11 @@ it("A23: nháp tự nhiên cho hai người, nhập một hoặc nhiều dòng, 
     const reply = await send(text);
     assert.match(reply, /Công việc · kiểm kê kho\n👤 Người nhận · @An, @Bình/);
     assert.match(reply, /26\/12\/2026 15:00.*\n📦 Kết quả · bảng kê\n/);
-    assert.match(await send("hủy nháp đi"),/Đã hủy/);
+    assert.match(reply, /Đã giao việc/);
   }
   const draft = await send("giao cho @An và @Bình kiểm kê kho, trong 10 phút gửi số lượng từng kho");
   assert.match(draft,/25\/12\/2026 09:10/);
-  const confirm = token(draft);
-  assert.match(await send(confirm,"21"),/không hợp lệ/);
-  assert.equal(findTask(scope,1), undefined);
-  assert.match(await send(confirm), /Đã giao việc #CV-001/);
+  assert.match(draft, /Đã giao việc #CV-003/);
   assert.deepEqual(assignees(findTask(scope,1)!.id).map(p => p.uid), ["21","22"]);
   assert.match(await send("xong #001 kho A 12 hộp","21"), /1\/2/);
   assert.match(await send("duyệt #001"),/Chưa đủ/);
@@ -365,16 +353,11 @@ it("A23: nháp tự nhiên cho hai người, nhập một hoặc nhiều dòng, 
   assert.match(await send("duyệt #001"),/Đã duyệt/);
 });
 
-it("A23: hỏi đúng phần thiếu, giữ người và hạn, không nhận 'lại' dù model đề xuất", async () => {
+it("A30: hỏi đúng phần thiếu, không nhận 'lại' dù model đề xuất", async () => {
   const start = await send("giao @An soát quỹ, chiều nay nộp lại");
   assert.match(start, /bổ sung hạn nộp, kết quả/);
-  assert.match(start, /@Bot trước 3 giờ chiều mai, gửi file Excel/);
-  const more = await send("25/12/2026 trước 15:00");
-  assert.match(more, /Cần bổ sung kết quả/);
-  assert.match(more, /Người nhận · @An/);
-  const draft = await send("file Excel");
-  assert.match(draft, /25\/12\/2026 15:00.*\n📦 Kết quả · file Excel/);
-  await send(token(draft));
+  assert.match(start, /@Bot giao @An/);
+  assert.equal(findTask(scope, 1), undefined);
   const { req, msg } = message("giao @An kiểm kê trước 3h chiều mai nộp lại");
   const cmd = await naturalCommand(msg, "99", req, now, () => true,
     async () => JSON.stringify({ title: "kiểm kê", expected: "lại" }));
@@ -418,10 +401,10 @@ it("A24: giao việc chứa câu hỏi có…không và đã…chưa, tách hạ
     assert.equal(cmd.fields.expected, expected);
     assert.equal(cmd.fields.due, "2026-12-25T08:00:00.000Z");
     const text = execute(req, cmd, at)!;
-    assert.match(text, /👍 Duyệt giao việc.*😭 Hủy nháp/);
-    assert.equal(findTask(scope, 1), undefined);
-    assert.match(await send("hủy nháp " + token(text).slice(-8), "20", "", "101", at), /Đã hủy/);
+    assert.match(text, /Đã giao việc/);
+    assert.doesNotMatch(text, /nháp/);
   }
+  assert.ok(findTask(scope, inputs.length));
 });
 
 it("A24: giữ chốt phủ định, câu lệnh nghi vấn, nhiều hạn và giờ đã qua", async () => {
@@ -433,7 +416,7 @@ it("A24: giữ chốt phủ định, câu lệnh nghi vấn, nhiều hạn và g
   const late = await send("giao @An báo lại anh có đủ hàng không trước 15h00 hôm nay bằng tin nhắn",
     "20", "", "101", new Date("2026-12-25T08:02Z"));
   assert.match(late, /đã qua/);
-  assert.match(late, /tin nhắn/);
+  assert.match(late, /Kết quả:/);
   assert.doesNotMatch(late, /xác nhận [a-f0-9]{8}/);
   assert.equal(findTask(scope, 1), undefined);
 });
@@ -441,9 +424,9 @@ it("A24: giữ chốt phủ định, câu lệnh nghi vấn, nhiều hạn và g
 it("A24: hủy nháp sai mã khi trả lời một việc không chuyển thành yêu cầu hủy việc", async () => {
   await send(sample);
   const source = String(id);
-  const confirm = token(await send("nhờ @An kiểm kê trong 10 phút, gửi Excel"));
+  const created = await send("nhờ @An kiểm kê trong 10 phút, gửi Excel");
   assert.match(await send("hủy nháp abc", "20", source), /mã 8 ký tự/);
-  assert.match(await send(confirm), /Đã giao/);
+  assert.match(created, /Đã giao/);
   assert.equal(findTask(scope, 1)?.state, "open");
 });
 
@@ -458,9 +441,7 @@ it("A25: lúc 14:48 giữ trưa nay trong câu hỏi, đặt hạn 15:10 chiều
   assert.ok(cmd?.type === "collect");
   const draft = execute(req, cmd, at1448)!;
   assert.match(draft, /📋 Công việc · báo lại anh trưa nay có đủ hàng không\n👤 Người nhận · @An\n⏰ Hạn nộp · 25\/12\/2026 15:10 \(giờ Việt Nam\)\n📦 Kết quả · tin nhắn bằng văn bản\n/);
-  assert.match(draft, /👍 Duyệt giao việc.*😭 Hủy nháp/);
-  assert.equal(findTask(scope, 1), undefined);
-  assert.match(await send(token(draft), "20", "", "101", at1448), /Đã giao việc #CV-001/);
+  assert.match(draft, /Đã giao việc #CV-001/);
   const task = findTask(scope, 1)!;
   assert.equal(task.due, "2026-12-25T08:10:00.000Z");
   assert.equal(task.title, "báo lại anh trưa nay có đủ hàng không");
@@ -483,22 +464,19 @@ it("A25: phân biệt ngày của dữ liệu với hạn ở hai thứ tự, gi
     assert.ok(draft.includes("Công việc · " + title + "\n"), draft);
     assert.ok(draft.includes("Hạn nộp · " + due + " (giờ Việt Nam)"), draft);
     assert.ok(draft.includes("Kết quả · file Excel\n"), draft);
-    assert.match(draft, /xác nhận [a-f0-9]{8}/);
+    assert.match(draft, /Đã giao việc/);
   }
 });
 
-it("A25: quá giờ chỉ hỏi lại hạn, không mất câu hỏi hoặc kết quả, không tự chuyển sang mai", async () => {
+it("A30: hạn đã qua yêu cầu gửi lại cả lệnh, không tự chuyển sang mai", async () => {
   const at1511 = new Date("2026-12-25T08:11:00Z");
-  const draft = await send(stock, "20", "", "101", at1511);
-  assert.match(draft, /Cần bổ sung hạn nộp\n/);
-  assert.match(draft, /đã qua/);
-  assert.match(draft, /trưa nay có đủ hàng không\n/);
-  assert.match(draft, /Kết quả · tin nhắn bằng văn bản\n/);
-  assert.doesNotMatch(draft, /xác nhận [a-f0-9]{8}/);
-  const corrected = await send("trước 16h hôm nay", "20", "", "101", at1511);
-  assert.match(corrected, /trưa nay có đủ hàng không\n.*\n.*25\/12\/2026 16:00/);
-  assert.match(corrected, /xác nhận [a-f0-9]{8}/);
+  const hint = await send(stock, "20", "", "101", at1511);
+  assert.match(hint, /Cần bổ sung hạn nộp/);
+  assert.match(hint, /đã qua/);
+  assert.match(hint, /@Bot giao @An/);
+  assert.doesNotMatch(await send("trước 16h hôm nay", "20", "", "101", at1511), /Đã giao/);
   assert.equal(findTask(scope, 1), undefined);
+  assert.match(await send(stock.replace("15h10", "16h"), "20", "", "101", at1511), /Đã giao việc/);
 });
 
 it("A25: không đoán khi có hai hạn, giờ trái buổi hoặc thiếu ngày cho giờ 24h", async () => {
@@ -508,7 +486,7 @@ it("A25: không đoán khi có hai hạn, giờ trái buổi hoặc thiếu ngà
     "trước 3 giờ chiều nay và mai", "trước 15h hôm nay trong 10 phút",
   ]) {
     const reply = await send(stock.replace("trước 15h10 chiều nay", part), "20", "", "101", at1448);
-    assert.doesNotMatch(reply, /xác nhận [a-f0-9]{8}/, part);
+    assert.doesNotMatch(reply, /xác nhận [a-f0-9]{8}|Đã giao việc/, part);
   }
   const conflict = await send("giao @An kiểm kê trước 15h hôm nay và trước 16h mai, gửi Excel");
   assert.match(conflict, /nhiều mốc thời gian.*\n@Bot giao cho @An\nViệc: .*\nHạn: .*\nKết quả:/);
@@ -517,7 +495,8 @@ it("A25: không đoán khi có hai hạn, giờ trái buổi hoặc thiếu ngà
   const missing = await send("giao @An kiểm tra hàng đã về chưa trước 15h chiều mai, gửi lại là dc");
   assert.match(missing, /Cần bổ sung kết quả/);
   assert.ok(naturalDeadline("trưa nay trước 15h10 chiều nay", at1448).error);
-  assert.equal(findTask(scope, 1), undefined);
+  assert.ok(findTask(scope, 1));
+  assert.equal(findTask(scope, 2), undefined);
 });
 
 // Tách ngay tại biên diễn giải để đếm số lần gọi và kiểm tra dữ liệu model nhìn thấy.
@@ -532,7 +511,7 @@ async function assisted(text: string, response: object, actor = "20", reply = ""
   return { cmd, req, inputs };
 }
 
-it("A26: AI chọn đúng hạn trong câu có hai giờ, lưu nháp rồi mới giao", async () => {
+it("A26: AI chọn đúng hạn trong câu có hai giờ, ghi ngay khi đủ dữ liệu", async () => {
   const title = "đối chiếu số liệu lúc 9h sáng nay";
   const text = "nhờ @An " + title + ", đến 16h20 chiều mai cho anh bảng chênh lệch";
   const { cmd, req, inputs } = await assisted(text, { title, expected: "bảng chênh lệch", deadline: "16h20 chiều mai" });
@@ -541,9 +520,7 @@ it("A26: AI chọn đúng hạn trong câu có hai giờ, lưu nháp rồi mới
   assert.ok(cmd?.type === "collect");
   const draft = execute(req, cmd, now)!;
   assert.match(draft, /đối chiếu số liệu lúc 9h sáng nay\n.*An\n.*26\/12\/2026 16:20.*\n.*bảng chênh lệch/);
-  assert.equal(findTask(scope, 1), undefined);
-  assert.match(await send(token(draft), "21"), /không hợp lệ/);
-  assert.match(await send(token(draft)), /Đã giao/);
+  assert.match(draft, /Đã giao việc/);
   assert.equal(findTask(scope, 1)?.due, "2026-12-26T09:20:00.000Z");
 });
 
@@ -564,16 +541,11 @@ it("A26: một lượt AI cho câu hỏi lồng, giờ lạ, cách giao ngoài t
   }
 });
 
-it("A26: bổ sung bằng AI chỉ lấy phần thiếu, không gửi lại nội dung cũ hoặc đổi người", async () => {
+it("A30: không ghép lệnh AI vào dữ liệu trước đó", async () => {
   await send("nhờ @An đối chiếu quỹ trước 17h mai");
-  const { cmd, req, inputs } = await assisted("chỉ cần bản ký là được", { title: "chỉ cần", expected: "bản ký" });
-  assert.deepEqual(inputs, [{ command: "chỉ cần bản ký là được" }]);
-  assert.ok(cmd?.type === "collect" && cmd.prior);
-  assert.equal(cmd.fields.title, "đối chiếu quỹ");
-  assert.equal(cmd.fields.people?.[0].uid, "21");
-  assert.equal(cmd.fields.expected, "bản ký");
-  assert.match(await send("hủy nháp"), /Đã hủy/);
-  assert.match(execute(req, cmd, now)!, /đã hết hạn hoặc thay đổi/);
+  const { cmd } = await assisted("chỉ cần bản ký là được", { title: "chỉ cần", expected: "bản ký" });
+  assert.equal(cmd?.type, "error");
+  assert.equal(db.prepare("SELECT 1 FROM work_drafts").get(), undefined);
   assert.equal(findTask(scope, 1), undefined);
 });
 
@@ -640,11 +612,11 @@ it("A26: không cho trích dẫn gán hạn hoặc chuyển câu hỏi thành th
   assert.ok(offline?.type === "collect");
   const text = execute(r, offline, now)!;
   assert.match(text, /Cần bổ sung hạn nộp, kết quả/);
-  assert.match(text, /chốt kho\n.*An/);
+  assert.match(text, /@Bot giao @An/);
   const query = await assisted("Còn bao nhiêu mục cần chốt nhỉ?", { action: "review" });
   assert.equal(query.cmd?.type, "review");
   assert.equal(query.inputs.length, 1);
-  assert.ok(question(r, now));
+  assert.equal(db.prepare("SELECT 1 FROM work_drafts").get(), undefined);
   const none = await assisted("nhờ @An kiểm tra hàng từ 8h sáng nay, trước 15h mai gửi Excel",
     { title: "kiểm tra hàng từ 8h sáng nay", deadline: "15h mai", expected: "Excel" }, "20", "", () => {
       updateAccount("demo", { allowlist: { mode: "list", userIds: ["20"] } });

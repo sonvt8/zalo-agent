@@ -17,7 +17,6 @@ import { kenhCaNhan } from "./kenh-ca-nhan.js";
 import type { KenhLuot } from "./kenh-luot.js";
 import { connections } from "../work-items/connection.js";
 import { loginWithStoredCredentials } from "./zalo-client.js";
-import { routeWorkReaction } from "../work-items/router.js";
 import { startListener } from "./zalo-listener.js";
 import { handleFriendEvent } from "./friend-event-handler.js";
 import { batDauLayBuChoAccount } from "./offline-replay/lay-bu-cho-account.js";
@@ -148,7 +147,6 @@ export function attachAccount(config: AccountConfig, api: API): void {
           cancelWorkSends(config.id);
           layBu?.khiDongKetNoi();
         },
-        onReaction: event => routeWorkReaction(config.id, api, selfId, event),
         pauseWorkSession: () => {
           try {
             // Đọc lại phạm vi vì có thể đổi chế độ ngay khi listener đang chạy.

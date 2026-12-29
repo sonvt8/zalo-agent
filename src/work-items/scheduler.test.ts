@@ -12,7 +12,7 @@ const { attachAccount, stopAllAccounts } = await import("../zalo/account-manager
 const { resetProactiveSendCounters, reserveProactiveSlot } = await import("../scheduler/proactive-send-guard.js");
 const { setTuning } = await import("../config/runtime-tuning-settings.js");
 const { execute } = await import("./store.js");
-const { referenced } = await import("./drafts.js");
+const { referenced, listChoice } = await import("./drafts.js");
 const { workTick } = await import("./scheduler.js");
 
 const scope = { accountId: "sample", groupId: "101" };
@@ -70,23 +70,26 @@ it("A08: nhắc đúng 24h, 2h, đến hạn. Chỉ tag người chưa nộp, ch
   run({ type: "change", no: 1, action: "xong", value: "Đã bàn giao" }, "21", -12);
   await tick(-2);
   // Mốc -2h trùng với bản tin sáng.
-  const reminder = sent.find(s => s.msg.startsWith("Nhắc việc") && s.msg.includes(" 2h"))!;
+  const reminder = sent.find(s => s.msg.includes("Nhắc việc") && s.msg.includes(" 2h"))!;
   assert.deepEqual(reminder.mentions!.map(m => m.uid), ["22"]);
   assert.match(sent.find(s => !s.mentions)!.msg, /08:00/);
   await tick(0);
   await tick(0.1);
   assert.match(sent.at(-1)!.msg, /Đến hạn/);
   assert.equal(sent.length, 4);
-  for (const [i, entry] of sent.entries()) {
-    assert.equal(referenced(scope, String(9001 + i)), entry.mentions ? 1 : undefined);
+  for (const i of sent.keys()) {
+    assert.equal(referenced(scope, String(9001 + i)), 1);
   }
 });
 
-it("A27: tin nhắc nhiều việc cần mã để chọn, tin chưa rõ kết quả gửi không có liên kết", async () => {
+it("A30: tin nhắc nhiều việc gắn thẻ một lần và chọn theo số thứ tự, tin chưa rõ kết quả gửi không có liên kết", async () => {
   create();
   create();
   await tick(-24);
   assert.equal(referenced(scope, "9001"), "ambiguous");
+  assert.deepEqual(sent[0].mentions!.map(m => m.uid), ["21","22"]);
+  assert.match(sent[0].msg, /xem 1/);
+  assert.equal(listChoice(scope, "9001", 2), 2);
   response = "timeout";
   await tick(-2);
   assert.equal(referenced(scope, "9002"), undefined);
@@ -145,6 +148,16 @@ it("A09: trần chung, công tắc lịch, quá 60 phút không dồn tin cũ", 
   assert.equal(statuses()[0], "cap");
   await tick(-23);
   assert.equal(statuses()[0], "expired");
+  assert.equal(sent.length, 0);
+});
+
+it("A30: không gửi báo cáo rỗng hoặc báo cáo vừa đóng việc cuối cùng", async () => {
+  await tick(-2);
+  assert.equal(sent.length, 0);
+  create("Kiểm kê", "101", 12);
+  const sending = tick(-2);
+  run({ type: "change", no: 1, action: "hủy", value: "" }, "20", -2);
+  await sending;
   assert.equal(sent.length, 0);
 });
 

@@ -1,5 +1,5 @@
 import { connections } from "../work-items/connection.js";
-import { CloseReason, type API, type FriendEvent, type Reaction } from "zca-js";
+import { CloseReason, type API, type FriendEvent } from "zca-js";
 import { createLogger } from "../shared/logger.js";
 import { KeHoachKetNoiLai } from "./reconnect-planner.js";
 
@@ -39,7 +39,6 @@ export function startListener(
   hooks: {
     khiKetNoi?: () => void;
     khiDong?: () => void;
-    onReaction?: (event: Reaction) => Promise<void>;
     pauseWorkSession?: () => boolean;
   } = {},
 ): () => void {
@@ -105,14 +104,6 @@ export function startListener(
       log.error({ err }, "Lỗi xử lý tin nhắn"),
     );
   });
-
-  const { onReaction } = hooks;
-  if (onReaction) {
-    api.listener.on("reaction", event => {
-      if (stopped) return;
-      void onReaction(event).catch(() => log.error("Không xử lý được cảm xúc trên nháp công việc."));
-    });
-  }
 
   if (onFriendEvent) {
     api.listener.on("friend_event", (event) => {

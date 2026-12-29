@@ -7,16 +7,15 @@ export const code = (n: number) => "#CV-" + String(n).padStart(3, "0");
 export const localTime = (iso: string) => DateTime.fromISO(iso, { zone: ZONE }).toFormat("dd/MM/yyyy HH:mm");
 export type Person = { uid: string; name: string };
 export type Assignment = {
-  type: "assign"; people: Person[]; title: string; due: string; expected: string; quoteId?: string; suggested?: boolean;
+  type: "assign"; people: Person[]; title: string; due: string; expected: string; quoteId?: string;
 };
-export type Fields = Partial<Pick<Assignment, "people" | "title" | "due" | "expected" | "quoteId">> & {
-  source?: string;
-};
+export type Fields = Partial<Pick<Assignment, "people" | "title" | "due" | "expected" | "quoteId">>;
 export type Change = { type: "change"; action: Action; no: number; value: string; fromQuote?: boolean; suggested?: boolean; version?: number };
 export type Command =
   | Assignment
-  | { type: "help" | "mine" | "late" | "weekly" | "soon" | "review" | "backlog" }
-  | { type: "collect"; fields: Fields; prior?: string; hint?: string }
+  | { type: "help" | "mine" | "late" | "weekly" | "soon" | "review" | "backlog" | "owned" }
+  | { type: "search"; query: string }
+  | { type: "collect"; fields: Fields; hint?: string }
   | { type: "discard"; token?: string }
   | { type: "error"; message: string }
   | { type: "confirm"; token: string }
@@ -24,32 +23,24 @@ export type Command =
 export type Action = "nhận" | "tiến độ" | "vướng" | "xong" | "duyệt" | "trả lại" | "hủy" | "gia hạn" |
   "duyệt hạn" | "từ chối hạn" | "chi tiết";
 const error = (message: string): Command => ({ type: "error", message });
-const usage = "📋 Hãy chọn người nhận bằng @ trong Zalo, ghi việc, hạn và kết quả.\nVí dụ “@Bot nhờ @An kiểm kê kho trước 3 giờ chiều mai, gửi bảng kê”.";
+export const usage = "📋 Chọn tên bot và từng người nhận bằng @ từ gợi ý của Zalo. Ghi việc, hạn và kết quả trong cùng một tin.\nVí dụ “@Bot nhờ @An kiểm kê kho trước 3 giờ chiều mai, gửi bảng kê”.";
 const tracking = "💬 Trả lời tin gốc, ví dụ “@Bot giao việc này cho @An trước 3 giờ chiều mai, gửi biên bản”.";
 export const HELP = [
   "👋 Trợ lý công việc",
-  "Chọn tên bot ở đầu mỗi tin và chọn người nhận từ gợi ý của Zalo.",
   "",
   "📋 Giao việc",
   "@Bot nhờ @An và @Bình kiểm kê kho trước 3 giờ chiều mai, gửi bảng kê.",
-  "Thả 👍 trên nháp để duyệt, 😭 để hủy.",
+  "Chọn tên từ gợi ý @. Đủ thông tin là giao ngay.",
   "",
   "🔎 Tra cứu",
-  "@Bot có việc nào của tôi không?",
-  "@Bot chi tiết #001",
-  "@Bot việc chờ tôi duyệt",
+  "@Bot việc của tôi  ·  @Bot việc tôi giao",
+  "@Bot chờ duyệt  ·  @Bot tìm kiểm kê",
+  "Trả lời danh sách bằng “@Bot xem 2” để mở việc số 2.",
   "",
-  "🛠 Cập nhật",
-  "@Bot nhận #001",
-  "@Bot tiến độ #001 70%",
-  "@Bot vướng #001 thiếu số liệu",
-  "@Bot xong #001 đã kiểm 12 hộp",
-  "",
-  "✅ Người giao",
-  "@Bot duyệt #001",
-  "@Bot trả lại #001 thiếu số liệu kho B",
-  "",
-  "Thay #001 bằng mã việc. Người nhận có thể bỏ mã khi bấm Trả lời tin giao việc.",
+  "💬 Trả lời tin của việc cần cập nhật",
+  "@Bot nhận  ·  @Bot 70%  ·  @Bot vướng thiếu phiếu",
+  "@Bot xong Đã kiểm đủ 12 hộp",
+  "Người giao dùng “@Bot duyệt” hoặc “@Bot trả lại thiếu ảnh”.",
 ].join("\n");
 
 export function botTag(msg: ParsedMessage, selfId: string) {
@@ -137,7 +128,7 @@ export function parseCommand(msg: ParsedMessage, selfId: string, now: Date): Com
     if (!title || !fields[1]) return error("Cần ghi rõ công việc và kết quả yêu cầu. " + usage);
     if (title.length > 500 || fields[1].length > 500) return error("Mỗi phần công việc và kết quả tối đa 500 ký tự.");
     const deadline = parseDue(fields[0], now);
-    if ("message" in deadline) return error(deadline.message);
+    if ("message" in deadline) return error(deadline.message + "\n" + usage);
     return { type: "assign", title, people, due: deadline.due, expected: fields[1],
       ...(follow ? { quoteId: msg.trichDan!.msgIdGoc } : {}) };
   }
@@ -163,13 +154,18 @@ export function parseCommand(msg: ParsedMessage, selfId: string, now: Date): Com
   return parseChange(action, Number(m[2]), value, now);
 }
 
-// Chỉ lệnh ngắn của người nhận được bỏ mã khi Trả lời. Câu tự do vẫn theo luồng nháp.
-export function recipientReply(text: string, no: number, now: Date): Command | undefined {
-  const match = /^(nhận|chi tiết|tiến độ|vướng|xong)(?:\s+([\s\S]+))?$/iu.exec(text);
+// Chỉ áp dụng cho một tin đã liên kết chính xác. Kiểm tra quyền trong giao dịch ghi.
+export function taskReply(text: string, no: number, now: Date): Command | undefined {
+  if (/^(?:đã )?nhận(?: việc)?[.!]*$/iu.test(text)) return parseChange("nhận", no, "", now);
+  if (/^\d{1,3}%$/.test(text)) return parseChange("tiến độ", no, text, now);
+  if (/^(?:duyệt|duyệt hạn|từ chối hạn|hủy|chi tiết)$/iu.test(text)) {
+    return parseChange(text.toLowerCase() as Action, no, "", now);
+  }
+  const match = /^(tiến độ|vướng|xong|trả lại|gia hạn)(?:\s+([\s\S]+))?$/iu.exec(text);
   if (!match) return;
   const action = match[1].toLowerCase() as Action;
   const value = match[2]?.trim() ?? "";
-  if ((action === "nhận" || action === "chi tiết") && value) return;
+  if (action === "gia hạn" && !/^\d{1,2}\//.test(value)) return;
   if (action === "tiến độ" && !/^\d+%$/.test(value)) return;
   if (action === "xong" && (!value || /^(?:rồi|rồi nhé|nhé|việc này|xong)[.!]*$/iu.test(value))) {
     return error("Hãy ghi kết quả, ví dụ “@Bot xong Kho còn 12 hộp”.");

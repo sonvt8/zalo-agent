@@ -226,10 +226,11 @@ export type WorkGroup = { accountId: string; label: string; groupId: string; nam
 export type WorkSummary = {
   number: number; title: string; due: string; state: "open" | "review" | "done" | "cancelled";
   submitted: number; total: number; blocked: number; late: number;
+  people: string; progress: number; updated_at: string; proposed_due: string | null;
 };
 export type WorkList = { items: WorkSummary[]; daily: { planned_at: string; status: string } | null };
 export type WorkDetail = {
-  owner: string; expected: string; proposed: string | null;
+  owner: string; ownerName: string | null; expected: string; proposed: string | null;
   members: { uid: string; name: string; state: string; progress: number; blocker: string | null; result: string | null; submitted_at: string | null }[];
   events: { actor: string; action: string; value: string; created_at: string }[];
   deliveries: { milestone: string; uid: string; planned_at: string; status: string; updated_at: string }[];

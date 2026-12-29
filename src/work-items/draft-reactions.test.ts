@@ -1,18 +1,18 @@
 import assert from "node:assert/strict";
-import { EventEmitter, once } from "node:events";
+import { EventEmitter } from "node:events";
 import { DatabaseSync } from "node:sqlite";
 import { after, beforeEach, it } from "node:test";
-import { Reaction, Reactions, ThreadType, type API, type Mention } from "zca-js";
+import { ThreadType, type API, type Mention } from "zca-js";
 import { cleanupTestEnv, setupTestEnv } from "../shared/test-env-setup.js";
 import { createWorkSchema } from "./schema.js";
 
 const dir = setupTestEnv();
 const { db, closeDatabase } = await import("../conversation/database.js");
 const { createAccount, deleteAccount, getAccount, updateAccount } = await import("../config/account-store.js");
-const { recordThreadActivity, setBotEnabled } = await import("../conversation/thread-store.js");
+const { recordThreadActivity } = await import("../conversation/thread-store.js");
 const { parseIncomingMessage } = await import("../zalo/zalo-message-parser.js");
 const { attachAccount, stopAllAccounts } = await import("../zalo/account-manager.js");
-const { routeWorkMessage, routeWorkReaction } = await import("./router.js");
+const { routeWorkMessage } = await import("./router.js");
 const { findTask, assignees } = await import("./store.js");
 const { referenced } = await import("./drafts.js");
 const { assignmentNotices } = await import("./messages.js");
@@ -20,7 +20,6 @@ const { getTuning, setTuning } = await import("../config/runtime-tuning-settings
 
 const scope = { accountId: "demo", groupId: "101" };
 const longId = "9876543210987654321";
-const prompt = "giao cho @An báo lại anh có đủ hàng không trước 15h00 mai bằng tin nhắn văn bản";
 const sent: string[] = [];
 const tags: (Mention[] | undefined)[] = [];
 let serial = 1000;
@@ -56,21 +55,6 @@ async function send(text: string, id: unknown, actor = "20", reply?: string, bot
   assert.equal(sent.length, count + 1);
   return sent.at(-1)!;
 }
-function token(s: string) {
-  const code = /@Bot xác nhận ([a-f0-9]{8})/.exec(s)?.[1];
-  assert.ok(code, s);
-  assert.ok(s.includes("@Bot hủy nháp " + code));
-  return code;
-}
-function reaction(id: string, icon = Reactions.LIKE, actor = "20", group = "101", isGroup = true) {
-  return new Reaction("99", {
-    actionId: "1", msgId: String(++serial), cliMsgId: "2", msgType: "reaction", uidFrom: actor, idTo: group,
-    content: { rMsg: [{ gMsgID: id, cMsgID: "123", msgType: 1 }], rIcon: icon,
-      rType: icon === Reactions.LIKE ? 3 : icon === Reactions.CRY ? 2 : icon === Reactions.DISLIKE ? 4 : -1, source: 6 },
-    ts: String(Date.now()), ttl: 0,
-  }, isGroup);
-}
-const act = (event: Reaction) => routeWorkReaction("demo", api, "99", event);
 beforeEach(() => {
   stopAllAccounts();
   listener.removeAllListeners();
@@ -82,135 +66,73 @@ beforeEach(() => {
 });
 after(() => { stopAllAccounts(); closeDatabase(); cleanupTestEnv(dir); });
 
-it("A25: từ tin lúc 14:48 đến duyệt nháp và lịch nhắc đúng 15:10", async t => {
+it("A30: giao ngay, không nghe cảm xúc, chỉ nhắc trong tương lai", async t => {
   t.mock.timers.enable({ apis: ["Date"], now: Date.parse("2026-12-25T07:48Z") });
-  const draft = await send("giao việc cho @An báo lại anh trưa nay có đủ hàng không trước 15h10 chiều nay, gửi lại tin nhắn bằng văn bản là dc", longId);
-  token(draft);
-  assert.match(draft, /trưa nay có đủ hàng không\n.*\n.*15:10.*\n📦 Kết quả · tin nhắn bằng văn bản\n/);
-  assert.equal(findTask(scope, 1), undefined);
-  replyId = 321;
-  await act(reaction(longId));
-  assert.match(sent.at(-1)!, /Đã giao việc #CV-001/);
+  attachAccount(getAccount("demo")!, api);
+  assert.equal(listener.listenerCount("reaction"), 0);
+  const reply = await send("giao việc cho @An báo lại anh trưa nay có đủ hàng không trước 15h10 chiều nay, gửi lại tin nhắn bằng văn bản là dc", longId);
+  assert.match(reply, /Đã giao việc #CV-001/);
+  assert.doesNotMatch(reply, /nháp|xác nhận|👍|😭/);
   const task = findTask(scope, 1)!;
   assert.equal(task.due, "2026-12-25T08:10:00.000Z");
+  assert.equal(task.owner, "20");
+  assert.equal(task.expected, "tin nhắn bằng văn bản");
+  assert.equal(assignees(task.id)[0].uid, "21");
   const reminders = db.prepare("SELECT planned_at FROM work_deliveries WHERE item_id=? AND status='pending'").all(task.id);
   assert.deepEqual(reminders.map(r => r.planned_at), [task.due]);
+  assert.equal(db.prepare("SELECT 1 FROM work_drafts").get(), undefined);
+  assert.equal(referenced(scope, longId), 1);
 });
 
-it("A24: hai nháp đồng thời, hủy đúng tin và duyệt đúng một lần kể cả khi lặp sự kiện hoặc đổi cảm xúc", async () => {
-  const a = token(await send(prompt, longId));
-  const b = token(await send("nhờ @Bình kiểm kê trong 10 phút, gửi Excel", 321));
-  assert.equal(findTask(scope, 1), undefined);
-  await act(reaction("321", Reactions.CRY));
-  assert.match(sent.at(-1)!, /Đã hủy bản nháp này/);
-  await act(reaction("321"));
-  assert.equal(findTask(scope, 1), undefined);
-  replyId = 456;
-  await Promise.all([act(reaction(longId)), act(reaction(longId)), act(reaction(longId, Reactions.CRY))]);
-  assert.equal(sent.length, 4);
-  assert.match(sent.at(-1)!, /Đã giao việc #CV-001/);
-  const task = findTask(scope, 1)!;
-  assert.equal(task.title, "báo lại anh có đủ hàng không");
-  assert.equal(task.expected, "tin nhắn văn bản");
-  assert.equal(task.owner, "20");
-  assert.equal(assignees(task.id)[0].uid, "21");
-  assert.equal(referenced(scope, "456"), 1);
-  for (const code of [a, b]) assert.match(await send("xác nhận " + code, 457), /không hợp lệ/);
-  assert.equal(findTask(scope, 2), undefined);
-});
-
-it("A24: chỉ người giao trong đúng hồ sơ, phiên bot, nhóm và tin nháp được thao tác", async () => {
-  token(await send(prompt, longId));
-  const many = reaction(longId);
-  many.data.content.rMsg.push(many.data.content.rMsg[0]);
-  const removed = reaction(longId);
-  removed.data.content.rType = -1;
-  const unsafe = reaction(longId);
-  Object.assign(unsafe.data.content.rMsg[0], { gMsgID: Number(longId) });
-  const wrongType = reaction(longId, Reactions.CRY);
-  wrongType.data.content.rType = 4;
-  for (const event of [many, removed, unsafe, wrongType, reaction(longId, Reactions.DISLIKE), reaction(longId, Reactions.HEART), reaction(longId, Reactions.NONE),
-    reaction("321"), reaction(longId, Reactions.LIKE, "21"), reaction(longId, Reactions.CRY, "21"),
-    reaction(longId, Reactions.LIKE, "0"), reaction(longId, Reactions.LIKE, "20", "102"),
-    reaction(longId, Reactions.LIKE, "20", "101", false)]) await act(event);
-  await routeWorkReaction("other", api, "99", reaction(longId));
-  await routeWorkReaction("demo", api, "88", reaction(longId));
-  setBotEnabled("demo", "101", false);
-  await act(reaction(longId));
-  setBotEnabled("demo", "101", true);
-  updateAccount("demo", { workGroupIds: [] });
-  await act(reaction(longId));
-  updateAccount("demo", { workGroupIds: ["101"], enabled: false });
-  await act(reaction(longId));
-  updateAccount("demo", { enabled: true, allowlist: { mode: "list", userIds: ["21"] } });
-  await act(reaction(longId));
-  assert.equal(sent.length, 1);
-  assert.equal(db.prepare("SELECT count(*) n FROM work_commands").get()?.n, 1);
-  updateAccount("demo", { allowlist: { mode: "list", userIds: ["20"] } });
-  await act(reaction(longId));
-  assert.match(sent.at(-1)!, /ngoài danh sách/);
-  assert.equal(findTask(scope, 1), undefined);
-});
-
-it("A24: thiếu ID hoặc số bị làm tròn, dùng mã để hủy riêng và xác nhận nháp còn lại", async () => {
-  const a = token(await send(prompt, Number(longId)));
-  const b = token(await send(prompt, null));
-  await act(reaction(longId));
-  await act(reaction(String(Number(longId))));
-  assert.equal(sent.length, 2);
-  assert.match(await send("hủy nháp " + a, 501, "21"), /không hợp lệ/);
-  assert.match(await send("hủy nháp " + a, 502), /Đã hủy bản nháp này/);
-  assert.match(await send("xác nhận " + a, 503), /không hợp lệ/);
+it("A30: không dùng lại mã nháp giao từ bản cũ, không tag khi thiếu dữ liệu", async () => {
+  const old = { type: "assign", title: "Cũ", expected: "PDF", people: [{ name: "An", uid: "21" }], due: "2099-01-01T00:00:00Z" };
+  db.prepare("INSERT INTO work_drafts(account_id,group_id,actor,token,message_id,assignment,expires_at) VALUES('demo','101','20','12345678','123',?,'2099-01-01')").run(JSON.stringify(old));
+  assert.match(await send("xác nhận 12345678", 302), /ngừng sử dụng/);
+  assert.match(await send("giao @An kiểm kho", 303), /@Bot giao @An/);
+  assert.match(await send("giao @An kiểm kho hoặc giao @Bình chốt số", 304), /gửi riêng từng việc/);
+  assert.match(await send("giao @An kiểm kho, @Bình chốt quỹ trước 16h mai gửi Excel", 305), /gửi riêng từng việc/);
+  assert.match(await send("giao @An kiểm kho trước 16h mai, gửi Excel cho @Bình", 306), /gửi riêng từng việc/);
   assert.equal(tags.filter(Boolean).length, 0);
-  assert.match(await send("xác nhận " + b, 504), /Đã giao/);
-  assert.deepEqual(tags.at(-1)?.map(m => m.uid), ["21"]);
-  assert.equal(findTask(scope, 1)?.owner, "20");
-});
-
-it("A24: ID tin nháp bị trùng phải dùng mã, không lấy nháp đầu hoặc gần nhất", async () => {
-  const a = token(await send(prompt, longId));
-  const b = token(await send("nhờ @Bình kiểm kê trong 10 phút, gửi Excel", longId));
-  await act(reaction(longId));
-  assert.equal(sent.length, 2);
   assert.equal(findTask(scope, 1), undefined);
-  assert.match(await send("hủy nháp " + b, 512), /Đã hủy/);
-  assert.match(await send("xác nhận " + a, 513), /Đã giao/);
 });
 
-it("A24: từ chối cảm xúc sau khi hết hạn hoặc trên nháp đổi tiến độ", async t => {
-  t.mock.timers.enable({ apis: ["Date"], now: Date.parse("2026-12-25T07:48Z") });
-  const a = token(await send(prompt, longId));
-  t.mock.timers.tick(10 * 60_000);
-  await act(reaction(longId, Reactions.CRY));
-  await act(reaction(longId));
-  assert.equal(sent.length, 1);
-  assert.match(await send("xác nhận " + a, 505), /hết hạn/);
-  const b = token(await send(prompt, 506));
-  assert.match(await send("xác nhận " + b, 507), /Đã giao/);
-  const change = await send("#001 đã làm được 70% rồi", 508, "21");
-  assert.match(change, /xác nhận [a-f0-9]{8}/);
-  assert.doesNotMatch(change, /👍|😭/);
-  await act(reaction("508", Reactions.LIKE, "21"));
-  await act(reaction("506"));
-  assert.equal(sent.length, 5);
-  assert.equal(assignees(findTask(scope, 1)!.id)[0].progress, 0);
-  assert.equal(findTask(scope, 2), undefined);
+it("A30: mở đúng dòng của đúng danh sách dù thứ tự sau đó thay đổi", async () => {
+  await send("nhờ @An kiểm hàng ngày mai 16h, gửi Excel", 111);
+  await send("nhờ @Bình chốt quỹ ngày mai 14h, gửi PDF", 112);
+  const list = await send("việc tôi giao", longId);
+  assert.match(list, /Việc tôi giao · 2 việc/);
+  assert.match(list, /1\. chốt quỹ[\s\S]*2\. kiểm hàng/);
+  assert.match(await send("việc tôi giao", 114, "21"), /0 việc/);
+  assert.match(await send("tìm kiem hang", 115, "21"), /1 việc/);
+  assert.match(await send("tìm kiem hang", 116, "22"), /0 việc/);
+  await send("nhờ @An gửi bảng kê ngày mai 9h", 117);
+  assert.match(await send("xem 2", 118, "20", longId), /kiểm hàng/);
+  assert.match(await send("xem 2", 119, "22", longId), /không có quyền/);
+  assert.match(await send("xem 3", 120, "20", longId), /đúng danh sách/);
+  assert.match(await send("xem 2", 121, "20", "9999"), /đúng danh sách/);
+  assert.match(await send("xem 2", 122, "20"), /đúng danh sách/);
+  assert.match(await send("xem 2", 123, "20", longId, "@Bot", "102"), /trích dẫn/);
+  assert.match(await send("nhận", 124, "21", longId), /mã việc/);
+  assert.match(await send("đã nhận", 125, "21", "118"), /tiếp nhận/);
+  assert.match(await send("75%", 126, "21", "118"), /75%/);
+  assert.match(await send("xong Kho còn 12 thùng", 127, "21", "118"), /Đủ kết quả/);
+  assert.match(await send("duyệt", 128, "22", "127"), /không có quyền/);
+  assert.match(await send("trả lại thiếu ảnh", 129, "20", "127"), /Đã trả lại/);
+  await send("xong Đã kèm ảnh", 130, "21", "118");
+  assert.match(await send("duyệt", 131, "20", "130"), /Đã duyệt/);
+  assert.equal(findTask(scope, 1)?.state, "done");
+  assert.equal(findTask(scope, 2)?.state, "open");
+  assert.equal(db.prepare("SELECT 1 FROM work_drafts").get(), undefined);
 });
 
-it("A24: listener nhận sự kiện trực tiếp, bỏ lịch sử và bỏ sự kiện sau khi dừng", { timeout: 5000 }, async () => {
-  attachAccount(getAccount("demo")!, api);
-  token(await send(prompt, longId));
-  token(await send(prompt, 509));
-  listener.emit("old_reactions", [reaction(longId)], true);
-  assert.equal(findTask(scope, 1), undefined);
-  const done = once(listener, "sent");
-  replyId = 510;
-  listener.emit("reaction", reaction(longId));
-  await done;
-  assert.ok(findTask(scope, 1));
-  stopAllAccounts();
-  listener.emit("reaction", reaction("509"));
-  assert.equal(findTask(scope, 2), undefined);
+it("A30: ID danh sách không chính xác hoặc bị trùng thì không đoán vị trí", async () => {
+  await send("nhờ @An kiểm kho ngày mai 16h, gửi PDF", 300);
+  await send("việc tôi giao", Number(longId));
+  assert.match(await send("xem 1", 301, "20", String(Number(longId))), /đúng danh sách/);
+  await send("việc tôi giao", 302);
+  await send("nhờ @Bình kiểm đơn ngày mai 14h, gửi bảng", 303);
+  await send("việc tôi giao", 302);
+  assert.match(await send("xem 1", 304, "20", "302"), /đúng danh sách/);
 });
 
 it("A24: nâng cấp bảng nháp cũ lặp lại được và không tự liên kết nháp cũ", () => {
@@ -226,23 +148,11 @@ it("A24: nâng cấp bảng nháp cũ lặp lại được và không tự liên
   } finally { old.close(); }
 });
 
-it("A27: nháp hiện tên, 😭 hủy im lặng với người nhận, 👍 gắn thẻ một lần và giữ tên bot", async () => {
-  const draft = await send("nhờ @An và @Bình kiểm kê kho trong 10 phút, gửi Excel", longId, "20", undefined, "@Trợ lý");
-  assert.match(draft, /👤 Người nhận · @An, @Bình/);
-  assert.match(draft, /👍 Duyệt giao việc.*😭 Hủy nháp/);
-  assert.doesNotMatch(draft, /👎/);
-  assert.equal(tags.at(-1), undefined);
-  await act(reaction(longId, Reactions.CRY));
-  assert.match(sent.at(-1)!, /Đã hủy/);
-  assert.equal(tags.at(-1), undefined);
-  assert.equal(findTask(scope, 1), undefined);
-  await send("nhờ @An và @Bình kiểm kê kho trong 10 phút, gửi Excel", 604, "20", undefined, "@Trợ lý");
-  replyId = 605;
-  await act(reaction("604"));
-  await act(reaction("604"));
-  const msg = sent.at(-1)!;
+it("A30: giao cho nhiều người, gắn thẻ đúng một lần, giữ tên bot", async () => {
+  const msg = await send("nhờ @An và @Bình kiểm kê kho trong 10 phút, gửi Excel", 605, "20", undefined, "@Trợ lý");
   assert.match(msg, /Đã giao việc #CV-001/);
-  assert.match(msg, /Trả lời.*\n@Trợ lý nhận\n@Trợ lý tiến độ 50%\n@Trợ lý xong .*\n\n🔎 Xem lại · @Trợ lý chi tiết #001/);
+  assert.match(msg, /Trả lời.*\n@Trợ lý nhận.*@Trợ lý 50%\n@Trợ lý xong/);
+  assert.doesNotMatch(msg, /nháp|xác nhận/);
   assert.equal(tags.filter(Boolean).length, 1);
   assert.deepEqual(tags.at(-1)!.map(m => [m.uid, msg.slice(m.pos, m.pos + m.len)]), [["21", "@An"], ["22", "@Bình"]]);
   assert.equal(referenced(scope, "605"), 1);

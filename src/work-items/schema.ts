@@ -56,7 +56,9 @@ export function createWorkSchema(db: DatabaseSync) {
       PRIMARY KEY(account_id, group_id, actor, token)
     );
   `);
-  // Nháp cũ vẫn xác nhận bằng mã. Chỉ nháp giao việc đã nhận ID tin từ Zalo mới nhận cảm xúc.
+  const links = db.prepare("PRAGMA table_info(work_links)").all();
+  if (!links.some(c => c.name === "position")) db.exec("ALTER TABLE work_links ADD COLUMN position INTEGER");
+  // Giữ cột cũ để tương thích với dữ liệu W24–W29.
   const columns = db.prepare("PRAGMA table_info(work_drafts)").all();
   if (!columns.some(c => c.name === "reply_id")) db.exec("ALTER TABLE work_drafts ADD COLUMN reply_id TEXT");
   db.exec("CREATE UNIQUE INDEX IF NOT EXISTS work_draft_reply ON work_drafts(account_id,group_id,reply_id) WHERE reply_id IS NOT NULL");

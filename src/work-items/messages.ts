@@ -29,12 +29,9 @@ export function assignmentNotices(data: Assignment, number: number, bot = "@Bot"
   const heading = "✅ Đã giao việc " + code(number) + "\n";
   const id = "#" + String(number).padStart(3, "0");
   const steps = [
-    "💬 Bấm Trả lời tin này, chọn tên bot và gửi một lệnh",
-    bot + " nhận",
-    bot + " tiến độ 50%",
+    "💬 Trả lời tin này để cập nhật",
+    bot + " nhận  ·  " + bot + " 50%",
     bot + " xong <kết quả hoặc liên kết>",
-    "",
-    "🔎 Xem lại · " + bot + " chi tiết " + id,
   ].join("\n");
   const maxChars = getTuning("ZALO_MAX_MESSAGE_CHARS");
   const maxBytes = getTuning("ZALO_RICH_TEXT_MAX_PAYLOAD_BYTES");
@@ -74,17 +71,14 @@ export function assignmentNotices(data: Assignment, number: number, bot = "@Bot"
 export function askForMissing(data: Fields, tag = "@Bot", hint?: string) {
   const missing = [!data.people?.length && "người nhận", !data.title && "tên việc",
     !data.due && "hạn nộp", !data.expected && "kết quả cần nộp"].filter(Boolean);
-  const example = !data.people?.length && !data.title ? "nhờ @An kiểm kê kho trước 3 giờ chiều mai, gửi bảng kê" :
-    !data.people?.length ? "@An" : !data.title ? "tên việc: Kiểm kê kho" :
-    !data.due ? "trước 3 giờ chiều mai" + (!data.expected ? ", gửi file Excel" : "") : "gửi file Excel";
-  const summary = assignmentSummary(data);
   return [
-    "✍️ Cần bổ sung " + missing.join(", "),
-    ...(summary ? ["", summary] : []),
-    ...(hint ? [hint] : []),
+    "✍️ Chưa giao việc. Cần bổ sung " + missing.join(", "),
+    hint,
     "",
-    "Trong 20 phút, gọi lại bot và bổ sung thông tin.",
-    "Ví dụ “" + tag + " " + example + "”",
-    "Để bỏ nháp, gửi “" + tag + " hủy nháp”.",
-  ].join("\n");
+    "Gửi lại đầy đủ trong một tin. Chọn từng tên từ gợi ý @ của Zalo.",
+    tag + " giao @An",
+    "Việc: Kiểm kê kho",
+    "Hạn: 15h ngày mai",
+    "Kết quả: Bảng kê số lượng",
+  ].filter(line => line !== undefined).join("\n");
 }

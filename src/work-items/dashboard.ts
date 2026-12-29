@@ -55,10 +55,14 @@ export const workRoutes = new Hono()
       const events = db.prepare(`SELECT actor,action,value,created_at FROM work_events WHERE item_id=? ORDER BY id DESC`).all(task.id);
       const deliveries = db.prepare(`SELECT milestone,uid,planned_at,status,updated_at FROM work_deliveries
         WHERE item_id=? ORDER BY planned_at DESC,id DESC`).all(task.id);
-      return c.json({ owner: task.owner, expected: task.expected, proposed: task.proposed_due, members, events, deliveries });
+      const ownerName = db.prepare("SELECT display_name FROM contacts WHERE account_id=? AND user_id=?")
+        .get(accountId, task.owner)?.display_name;
+      return c.json({ owner: task.owner, ownerName: ownerName ?? null, expected: task.expected, proposed: task.proposed_due, members, events, deliveries });
     }
     const items = db.prepare(`SELECT w.number,w.title,w.due,w.state,count(*) total,
         sum(a.state='submitted') submitted,sum(a.state='blocked') blocked,
+        round(avg(a.progress)) progress,group_concat(a.name, ', ' ORDER BY a.rowid) people,
+        w.updated_at, w.proposed_due,
         w.state='open' AND w.due<? late
       FROM work_items w JOIN work_assignees a ON w.id=a.item_id
       WHERE w.account_id=? AND w.group_id=? GROUP BY w.id
