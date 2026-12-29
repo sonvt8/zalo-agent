@@ -2,6 +2,15 @@
 
 [Checklist](CHECKLIST.md) · [Nghiệp vụ](SPEC.md) · [Kiểm định](ACCEPTANCE.md) · [Cập nhật](UPSTREAM.md)
 
+## Công việc W30
+
+Giữ dừng P03. Kiểm tra mã bằng môi trường cô lập, không mở dịch vụ giữ phiên thật. [Cú pháp W30](SPEC.md#giao-việc-trực-tiếp-w30) · [Kiểm thử](ACCEPTANCE.md#a30).
+
+- Trang **Công việc** tự chọn nếu chỉ có một nhóm. Chọn thẻ để lọc nhanh, bấm lại để bỏ lọc. Có thể tìm theo tên không dấu, người nhận hay mã rồi sắp xếp theo hạn, cập nhật gần đây hoặc tiến độ thấp. Thẻ đếm theo nhóm. Quá hạn là một phần của Đang mở.
+- Bấm dòng để xem từng người, đề nghị gia hạn, kết quả, vướng mắc, lịch sử và lịch nhắc. Tiến độ là trung bình phần trăm. Cột đã nộp đếm người thực sự gửi kết quả. Nút **Báo cáo** mở nội dung theo danh sách đang lọc. Bấm **Sao chép** khi đã kiểm tra quyền chia sẻ. Dashboard chỉ đọc và không tự gửi.
+- SQLite thêm cột nullable `work_links.position` khi khởi động. Không điền lại thứ tự cho các tin cũ. Lưu thứ tự theo ID bản tin sau khi gửi. Không đoán từ tên hay thứ tự truy vấn mới. Khi mất thông báo, đối chiếu trên web trước khi giao lại.
+- Không gửi báo cáo trống. Chống lặp theo ID cả trước biên nhận khi đã xử lý hoặc đang chờ AI. Hai lệnh khác ID vẫn là hai lệnh. Giữ hàng đợi W28, trần gửi chủ động và đối soát tin chưa rõ kết quả. Kênh hội thoại có chỉ báo đang nhập. Luồng công việc không phát tín hiệu gõ giả. Không có bảo đảm tránh cờ spam hoặc được phép dùng kênh cá nhân.
+
 ## Soạn tin ngoại tuyến W29
 
 **Tạm dừng P03 và giữ dịch vụ bot dừng.** Không khởi động Docker để xem dashboard, thử lại QR hoặc kiểm tra phiên. Hồ sơ đang bật có thể tự đăng nhập khi dịch vụ chạy. Chưa chuyển sang Bot API. Xem [căn cứ và hướng xử lý](POLICY.md).
@@ -134,20 +143,17 @@ Kênh Zalo Bot API chính thức của repo sử dụng token. Chế độ nhóm
 - Kiểm tra `SCHEDULER_ENABLED`, trạng thái kết nối, quyền trả lời, danh sách nhóm, UID và công tắc bot của hội thoại. Nhóm cần có ít nhất một lệnh hợp lệ để bot biết đúng hội thoại trước khi gửi chủ động. Dùng `@Bot trợ giúp` trong nhóm được phép khi bắt đầu kiểm định. Tránh dùng chung một hồ sơ với bot đa dụng. Lịch kiểu agent bị chặn trên hồ sơ công việc. Rà soát lịch gửi văn bản cũ vì chúng dùng chung hạn mức.
 - Mặc định quét mỗi 30 giây. Hàng đợi chủ động giãn cách toàn cục 20 giây và còn có thời gian chờ của từng nhóm. Mốc thời gian là lúc đủ điều kiện gửi. Tin có thể tới muộn. Mặc định tối đa 10 tin chủ động mỗi nhóm mỗi ngày. Bot gom các nhắc cùng đợt trong giới hạn tin nhắn. Báo cáo sáng chiếm một suất riêng. Nếu bị chặn, kiểm tra trạng thái thay vì nâng trần.
 - Mốc đến hạn mà chưa thể gửi có thể được xét lại trong chưa đầy 60 phút. Báo cáo sáng chỉ lên lịch trong khoảng 08:00 đến trước 09:00 tại Việt Nam. Nếu máy ngủ suốt khoảng này thì không có bản tin hôm đó. Trạng thái **Cần đối soát** nghĩa là có thể tin đã đến Zalo dù chưa nhận xác nhận. Kiểm tra trên điện thoại và đối chiếu mã, mốc, người nhận trước khi xử lý thủ công. Không tự đặt lại trạng thái. Nếu bị từ chối rõ ràng, hệ thống hoàn suất gửi và ghi **Zalo từ chối**.
-- Bot lưu việc, người nhận, kết quả, nhật ký, mã chống trùng và lịch nhắc vào SQLite. Câu hỏi bổ sung hết hạn sau 20 phút, mã xác nhận hết hiệu lực sau 10 phút và được dọn khi quét hoặc tạo nháp tiếp theo. Gỡ quyền nhóm dừng truy cập và gửi. Dữ liệu trước đó vẫn còn, có thể xem lại nếu chọn lại nhóm. Xóa tài khoản sẽ xóa luôn phần dữ liệu công việc. Trước khi dùng dữ liệu công ty, thống nhất thời hạn lưu, quyền quản trị, bảo vệ volume và quy trình xóa với công ty.
+- Bot lưu việc, người nhận, kết quả, nhật ký, mã chống trùng và lịch nhắc vào SQLite. Lệnh giao thiếu dữ liệu không lưu nháp. Mã xác nhận cho thay đổi việc cũ hết hiệu lực sau 10 phút. Gỡ quyền nhóm dừng truy cập và gửi. Dữ liệu trước đó vẫn còn, có thể xem lại nếu chọn lại nhóm. Xóa tài khoản sẽ xóa luôn phần dữ liệu công việc. Trước khi dùng dữ liệu công ty, thống nhất thời hạn lưu, quyền quản trị, bảo vệ volume và quy trình xóa với công ty.
 - Khi thử thật, dùng [phiếu P03](PILOT.md). Chi tiết vận hành có thông tin nội bộ chỉ ghi trong hệ thống được phép của công ty. Không đưa ảnh màn hình thật lên fork.
 
 ## Kiểm tra gắn thẻ và trả lời W27
 
-- Không đổi cấu trúc DB. W27 lưu thêm tên bot trong nháp giao việc mới để dùng trong hướng dẫn khi người giao thả 👍. Hủy nháp bằng 😭. Nếu không nhận được sự kiện, dùng mã trên nháp sau khi kiểm tra danh sách.
-- Thông báo tạo việc được gửi qua hàng đợi sau giao dịch ghi việc. Tên người nhận trên nháp chỉ là chữ. Tin giao thành công có thêm dữ liệu gắn thẻ theo UID. Danh sách dài có thể chia thành nhiều tin kèm mã xem chi tiết. Kiểm tra danh sách việc trước khi gửi lại nếu mất kết nối giữa chừng.
-- `work_links` liên kết mã tin phản hồi và tin nhắc mới sau khi gửi thành công. Không gửi lại thông báo cũ. Khi thiếu liên kết, tin nhắc gộp nhiều việc hoặc Zalo thiếu ID chính xác, dùng lệnh kèm mã trong tin mới. Đối chiếu [W27](PILOT.md#thử-người-nhận-w27) trên thiết bị thực. Trạng thái gửi thành công chưa xác nhận người nhận đã thấy thông báo.
+W30 giữ gắn thẻ thật theo UID sau giao dịch ghi việc. Danh sách dài có thể chia tin tại ranh giới người nhận. Khi thiếu ID trả về, tra cứu lại trước khi thử lệnh khác.
 
 ## Kiểm tra cảm xúc trên nháp W24
 
-- Xem trạng thái kết nối tại [Accounts](http://127.0.0.1:3900/accounts). Chỉ xử lý sự kiện `reaction` trực tiếp trên nháp mới đã gửi thành công. Bot bỏ qua `old_reactions`, sự kiện sau khi dừng listener và tin riêng. Khi mất mạng, đối chiếu danh sách việc rồi dùng mã nếu nháp còn hạn.
-- Cột SQLite `work_drafts.reply_id` lưu ID bot và ID tin phản hồi cuối để đối chiếu cùng hồ sơ, nhóm, người giao và hạn. Cột được thêm khi khởi động, cho phép giá trị trống. Nháp có từ trước khi nâng cấp vẫn dùng mã. Phiên bản W23 bỏ qua cột này.
-- Khi Zalo thiếu ID chính xác hoặc trả ID trùng, xem cảnh báo của `work-items` và dùng mã. Không ghép theo tên người, nội dung hoặc nháp gần nhất. Lỗi gửi thông báo sau khi ghi có thể khiến người dùng chưa thấy mã việc. Kiểm tra trên dashboard trước khi giao lại. Xem [phiếu kiểm tra](PILOT.md#thử-nháp-w24-trên-điện-thoại).
+Chỉ áp dụng cho các phiên bản W24–W29. W30 ngừng xử lý cảm xúc trên nháp và không chạy lại nháp giao từ bản cũ.
+
 - Trước khi nâng cấp, giữ image cũ và sao lưu SQLite nhất quán bằng API backup của SQLite vào nơi riêng có giới hạn truy cập. Kiểm tra `PRAGMA quick_check` trên bản sao và giữ khóa tương ứng. Bản sao trong cùng volume chỉ dùng để quay lui cục bộ, không phòng được mất volume. Không đưa dữ liệu vào Git.
 
 ## Diễn tập A12 với dữ liệu giả

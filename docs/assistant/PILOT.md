@@ -8,6 +8,16 @@
 
 **Tạm dừng thử trên Zalo thật khi tài khoản bị hạn chế hoặc chưa rõ quyền sử dụng.** Không khởi động lại container đang giữ phiên chỉ để kiểm tra. Xem [quy trình khi gặp sự cố](OPERATIONS.md#phiên-zalo-web-và-nhịp-gửi-w28). Chủ dự án chưa chọn chuyển sang Bot API. Chỉ xem xét mở lại khi đã xác nhận quyền kết nối cho phương thức và nhóm dự kiến, tài khoản được phép sử dụng, phạm vi dữ liệu và kế hoạch thử được duyệt. Xem [đánh giá W29](POLICY.md). Các bước P03 dưới đây mô tả cách thử cũ cần đối chiếu lại khi đủ điều kiện.
 
+## Kịch bản W30
+
+P03 vẫn dừng. Dùng trình mô phỏng và dữ liệu giả theo [A30](ACCEPTANCE.md#a30). Các bước liên quan tài khoản thật chỉ áp dụng sau khi đủ điều kiện.
+
+- [ ] Gửi một lệnh thiếu hạn. Kiểm tra hướng dẫn gửi lại mẫu, không có nháp, thẻ, việc hay lịch.
+- [ ] Gửi [lệnh giao đủ cho hai người](SPEC.md#giao-việc-trực-tiếp-w30). Kiểm tra tạo ngay, mỗi người được gắn thẻ chính xác một lần, không có bước duyệt giao. Phát lại cùng ID không tạo thêm tác động.
+- [ ] Giao việc thứ hai. Tra danh sách việc mình giao, thêm một việc có hạn sớm hơn. Trả lời danh sách cũ bằng `@Bot xem 2` và kiểm tra vẫn mở đúng việc. Thử sai nhóm, sai quyền, số ngoài danh sách và trích dẫn giả.
+- [ ] Trả lời đúng tin để nhận, báo 70%, báo vướng rồi nộp. Kiểm tra người giao chỉ được duyệt khi đủ hai phần. Kiểm tra trả lại và nộp lại.
+- [ ] Kiểm tra báo cáo rỗng, lời nhắc gộp không lặp thẻ, lọc và sao chép báo cáo trên trang Công việc.
+
 ## Trước khi thử
 
 - [ ] Xác định SHA ứng viên, tình trạng container, người giám sát, một nhóm thử riêng, hai người nhận, một người giao và thời gian thử. Chỉ dùng dữ liệu giả và người đồng ý nhận tin. Rà soát nguy cơ khóa tài khoản do `zca-js`.
@@ -16,6 +26,8 @@
 - [ ] Đảm bảo máy không ngủ trong thời gian hẹn, giờ máy chính xác và còn suất tin chủ động. Ghi dữ liệu đối chiếu ở nơi nội bộ.
 
 ## Thử người nhận W27
+
+**Lưu trữ lịch sử W23–W27.** Các kịch bản nháp, bổ sung từng tin và cảm xúc dưới đây đã được thay thế bởi [W30](#kịch-bản-w30). Không dùng các bước đó để nghiệm thu W30.
 
 Chọn bot từ gợi ý của Zalo ở đầu mỗi tin. Thay mã minh họa bằng mã bot trả về. Trong nhóm, mọi người đều đọc được câu trả lời.
 

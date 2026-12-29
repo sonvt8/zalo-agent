@@ -11,11 +11,11 @@ Bản phát triển của [sonvt8/zalo-agent](https://github.com/sonvt8/zalo-age
 
 ## Giới hạn quan trọng
 
-- W29 đang [tạm dừng thử thật](docs/assistant/POLICY.md). Chỉ thử [soạn tin ngoại tuyến](docs/assistant/OPERATIONS.md#soạn-tin-ngoại-tuyến-w29) hoặc dùng dữ liệu giả trong môi trường cô lập. Không tự khởi động dịch vụ giữ phiên `zca-js`, quét QR, gọi AI thật hay chuyển sang Bot API. VPS chỉ dùng sau kiểm định và phê duyệt triển khai.
+- W30 áp dụng [giao việc trực tiếp](docs/assistant/SPEC.md#giao-việc-trực-tiếp-w30). Không khôi phục nháp giao và cảm xúc từ các phiếu cũ. W29 đang [tạm dừng thử thật](docs/assistant/POLICY.md). Chỉ thử [soạn tin ngoại tuyến](docs/assistant/OPERATIONS.md#soạn-tin-ngoại-tuyến-w29) hoặc dùng dữ liệu giả trong môi trường cô lập. Không tự khởi động dịch vụ giữ phiên `zca-js`, quét QR, gọi AI thật hay chuyển sang Bot API. VPS chỉ dùng sau kiểm định và phê duyệt triển khai.
 - Không đưa dữ liệu thật, khóa, ảnh QR, cookie, mật khẩu, UID, tên phòng ban, log hội thoại hoặc tệp sao lưu lên GitHub. Không in `.env.dev`, `docker inspect` toàn bộ hay kết quả `docker compose config` chứa bí mật. Dùng `config --quiet`. Mã nội bộ cần giữ kín phải ở kho riêng tư trước lần push đầu tiên.
 - Kiểm thử mặc định dùng dữ liệu giả, API giả, DB tạm. Gọi `setupTestEnv()` trước khi import động module mở DB. Không gửi tin thật khi chạy test.
 - Ưu tiên đặt nghiệp vụ mới trong `src/work-items/` và giữ điểm nối với tác giả nhỏ. Kiểm quyền bằng ID từ sự kiện Zalo ở phía máy chủ. Lưu trạng thái vào DB. AI chỉ hỗ trợ diễn giải. Không dùng lịch nhắn, bộ nhớ AI hoặc nội dung trích dẫn để cấp quyền.
-- Giữ giới hạn gửi, chống gửi trùng, tách nhóm và tài khoản. Nếu thiếu người nhận hoặc mốc thời gian rõ ràng, yêu cầu xác nhận. Không tự bật lưu hội thoại thụ động.
+- Giữ giới hạn gửi, chống gửi trùng, tách nhóm và tài khoản. Nếu thiếu người nhận hoặc mốc thời gian rõ ràng, gửi mẫu để người dùng nhập lại cả lệnh. Không tự bật lưu hội thoại thụ động.
 
 ## Khi kết thúc một phiên
 

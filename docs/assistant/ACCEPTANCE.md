@@ -4,6 +4,8 @@
 
 Đây là kế hoạch nghiệm thu. Một ca chỉ được ghi đạt sau khi có kết quả của đúng phiên bản và đúng môi trường. Dùng tên giả, nhóm A và B, quản lý M, nhân viên N và P, người ngoài X. Cố tình tạo hai tên hiển thị giống nhau và giữ UID khác nhau. Khóa đồng hồ trong test theo giờ Việt Nam. Dữ liệu ban đầu không có việc mở.
 
+**W30 giữ dừng tài khoản thật.** Thay bước khởi động dịch vụ có phiên bằng image riêng không mạng và DB tạm. Xem [A30](#a30) và [điều kiện kiểm định](PILOT.md#điều-kiện-tiếp-tục-w28). Kết quả cũ theo từng mốc là lịch sử.
+
 ## Kiểm tra nền mỗi lần thay đổi
 
 1. Chạy `git diff --check` và `git diff --cached --check`. Xem danh sách tệp mới trước khi commit.
@@ -208,6 +210,20 @@ node ops/assistant/check-composer.cjs msedge
 - Khi trình duyệt từ chối ghi, văn bản được chọn đúng để sao chép thủ công. Cảnh báo email thử, thẻ HTML hiển thị như văn bản. Thử hủy xóa, xác nhận xóa, đổi mẫu và tải lại. Không có mục trong localStorage hoặc sessionStorage sau tải lại. Không ghi vào bộ nhớ sao chép thật.
 - Không thấy yêu cầu tài nguyên ngoài tệp hoặc lỗi trình duyệt trong các ca thử. Thử nội dung dài ở tám chiều rộng từ 320 đến 1.360 px, không tràn ngang. Chưa kiểm tra trên thiết bị di động thật hay hành vi đồng bộ clipboard của hệ điều hành.
 - Nếu sửa JavaScript trong tệp, tính lại SHA-256 dạng Base64 của toàn bộ nội dung giữa hai thẻ script, tính cả ký tự xuống dòng LF ở đầu và cuối. Cập nhật `script-src` trong CSP rồi chạy lại hai lệnh trên. Giữ chặn kết nối và tránh thêm tài nguyên ngoài.
+
+## A30
+
+Ngày 29/12/2026 · Mã `bd9855e` · [Quy trình giao ngay](SPEC.md#giao-việc-trực-tiếp-w30) · [Kịch bản](PILOT.md#kịch-bản-w30) · [Trang Công việc](OPERATIONS.md#công-việc-w30).
+
+- Docker Compose `config --quiet` và `pnpm typecheck` cho backend và web đạt. [Bộ công việc](../../src/work-items/) đạt 84/84, bao gồm 128 câu riêng biệt trong A19. Đã thay ca kiểm tra tạo nháp, thả cảm xúc bằng ca giao ngay, không lưu lệnh thiếu, vô hiệu mã nháp giao cũ, quyền, kiểm tra mention và tham chiếu tin trả lời.
+- Lượt mặc định của bộ toàn dự án còn một tiến trình `account-start-retry.test.ts` chưa thoát. Tệp này chạy riêng đạt 10/10. Đã dừng container thử bị treo, chạy lại toàn bộ trên mã cuối bằng lệnh dưới đây. 3.808 đạt, 0 lỗi, 10 bỏ qua. Chạy bù hai tệp theo A12 trên image `zalo-assistant-dev:w30` với ảnh HEIC một màu tự tạo đạt 15/15, gồm 5 ca trùng. Tổng cộng 3.818 ca đạt.
+- Image W30 dựng riêng. Dùng `--network none --read-only --tmpfs /tmp`, SQLite tạm và API giả. Qua router gửi chín lệnh và phát lại một lần. Chín biên nhận, chín phản hồi, không có nháp giao, không gọi fetch. Sao lại đúng mẫu bot trả về cho lệnh thiếu thông tin đã tạo việc. Thêm việc hai người, chọn dòng 1 từ báo cáo người giao, cập nhật 70% cho một người. API dashboard trả về trung bình 35%. Hai người nộp riêng, người giao duyệt thành công qua tin trả lời.
+- Mở giao diện Công việc đóng gói với dữ liệu giả trong Chrome ngoại tuyến. Kiểm tra chế độ sáng và tối, tìm tên không dấu, lọc chờ duyệt và vướng mắc, mở chi tiết, xem báo cáo theo bộ lọc, sao chép bằng clipboard giả và chọn văn bản khi bị từ chối. Kiểm tra chín độ rộng từ 320 đến 1.280 px, không tràn ngang. Chưa thử trên điện thoại thật.
+- Không thử nhà cung cấp thật, không gửi tin Zalo, không khởi động dịch vụ giữ phiên. Không có kết luận về việc Zalo báo spam hoặc độ chính xác của AI thật.
+
+```sh
+docker compose -f compose.dev.yaml run --rm --no-deps check node --import tsx --test --test-timeout=60000 --test-concurrency=6 "src/**/*.test.ts" "web/src/**/*.test.ts" "evals/**/*.test.ts"
+```
 
 ## Thử nghiệm Zalo thật
 
