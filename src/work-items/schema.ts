@@ -26,7 +26,7 @@ export function createWorkSchema(db: DatabaseSync) {
     );
     CREATE TABLE IF NOT EXISTS work_assignees (
       item_id INTEGER NOT NULL, uid TEXT NOT NULL, name TEXT NOT NULL,
-      state TEXT NOT NULL DEFAULT 'pending' CHECK (state IN ('pending','active','blocked','submitted')),
+      state TEXT NOT NULL DEFAULT 'active' CHECK (state IN ('pending','active','blocked','submitted')),
       progress INTEGER NOT NULL DEFAULT 0 CHECK(progress BETWEEN 0 AND 100),
       blocker TEXT, result TEXT, submitted_at TEXT, PRIMARY KEY(item_id, uid)
     );
@@ -55,6 +55,19 @@ export function createWorkSchema(db: DatabaseSync) {
       token TEXT NOT NULL, message_id TEXT NOT NULL, assignment TEXT NOT NULL, expires_at TEXT NOT NULL,
       PRIMARY KEY(account_id, group_id, actor, token)
     );
+  `);
+  // W31. Giữ CHECK cũ để đọc được các bản sao lưu. Lặp lại an toàn khi khởi động.
+  db.exec(`
+    UPDATE work_assignees SET state='active' WHERE state='pending'
+      AND item_id IN (SELECT id FROM work_items WHERE state IN ('open','review'));
+    UPDATE work_items SET state=CASE
+      WHEN EXISTS(SELECT 1 FROM work_assignees WHERE item_id=work_items.id)
+       AND NOT EXISTS(SELECT 1 FROM work_assignees WHERE item_id=work_items.id AND state!='submitted')
+      THEN 'done' ELSE 'open' END
+      WHERE state='review';
+    UPDATE work_items SET proposed_due=NULL,proposed_by=NULL WHERE proposed_due IS NOT NULL OR proposed_by IS NOT NULL;
+    UPDATE work_deliveries SET status='cancelled' WHERE status IN ('pending','offline','disabled','cap')
+      AND item_id IN (SELECT id FROM work_items WHERE state IN ('done','cancelled'));
   `);
   const links = db.prepare("PRAGMA table_info(work_links)").all();
   if (!links.some(c => c.name === "position")) db.exec("ALTER TABLE work_links ADD COLUMN position INTEGER");

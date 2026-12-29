@@ -1,18 +1,18 @@
 import type { ParsedMessage } from "../zalo/zalo-message-parser.js";
 import { quotedText, readHeader, taskReply, usage, type Action, type Command, type Fields } from "./commands.js";
+import { parseEdit } from "./edit.js";
 import { listChoice, referenced, version } from "./drafts.js";
 import { permittedPeople, suggestAssignment, suggestIntent, type Interpreter } from "./interpret.js";
 import { recoverAssignment } from "./assignment-recovery.js";
-import { timeFromSource } from "./ai-deadline.js";
 import { assignees, findTask, type Request } from "./store.js";
 import { mayChange } from "./permissions.js";
 import { assignment, assignmentIntentText, labeledAssignment, localFields, ref, tidy } from "./assignment-fields.js";
 import { assignmentDeadline, naturalDeadline } from "./vietnamese-time.js";
 
 const error = (message: string): Command => ({ type: "error", message });
-const unclear = () => error("💬 Chưa có thay đổi nào. Hãy gửi riêng từng yêu cầu.\nVí dụ “@Bot chi tiết #001” để xem việc hoặc “@Bot nhận #001” để nhận việc.");
+const unclear = () => error("💬 Chưa có thay đổi nào. Hãy gửi riêng từng yêu cầu.\nVí dụ “@Bot chi tiết #001” để xem việc hoặc “@Bot việc của tôi” để xem danh sách.");
 const needCode = () => error("💬 Bấm Trả lời tin giao việc hoặc tin chi tiết. Nếu không thấy tin, gọi “@Bot việc của tôi” hoặc “@Bot việc tôi giao”. Bạn cũng có thể ghi một mã việc.");
-const listHelp = () => error("🔎 Bạn muốn xem danh sách nào?\n@Bot việc của tôi\n@Bot việc chờ tôi duyệt\n@Bot việc tồn\n\nĐể giao việc, chọn người nhận bằng @ và ghi rõ việc, hạn, kết quả.");
+const listHelp = () => error("🔎 Bạn muốn xem danh sách nào?\n@Bot việc của tôi\n@Bot việc tôi đã giao\n@Bot chi tiết #001\n\nĐể giao việc, chọn người nhận bằng @ và ghi rõ việc, hạn, kết quả.");
 const denied = () => error("Không tìm thấy việc hoặc bạn không có quyền thực hiện thao tác này.");
 const marker = /#(?:CV-)?(\d{1,9})(?![\p{L}\d-])/giu;
 const negative = /(?:^|\s)(?:đừng|khỏi|chớ|không|chưa|chẳng|khoan|tạm dừng|huỷ bỏ yêu cầu|nếu|giả sử|ví dụ|có nên|liệu có)(?:\s|$|[,.?!])/iu;
@@ -55,13 +55,13 @@ export function actionIntent(text: string) {
   return first as Action | undefined;
 }
 
-function actionCommand(action: Action, text: string, req: Request, no: number, now: Date, extracted?: string, due?: string): Command {
+function actionCommand(action: Action, text: string, req: Request, no: number, now: Date, extracted?: string): Command {
   const task = findTask(req, no);
   if (!task || !mayChange({ uid: req.actor, owner: task.owner, assignees: assignees(task.id).map(a => a.uid) }, action)) return denied();
   let value = "";
   if (action === "gia hạn") {
-    const d = due ? { due } : naturalDeadline(text, now, task.due);
-    if (!d.due) return error(d.error ?? "Cần hạn mới hoặc khoảng gia hạn, ví dụ thêm hai ngày.");
+    const d = naturalDeadline(text, now, task.due);
+    if (!d.due) return error("Người giao có thể trả lời tin giao việc bằng “@Bot sửa hạn 16h ngày mai”.");
     value = d.due;
   } else if (action === "tiến độ") {
     const numbers = [...text.matchAll(/(?<![\d.,-])(\d{1,3})\s*(?:%|phần trăm)/giu)];
@@ -84,6 +84,13 @@ export function naturalCommand(msg: ParsedMessage, selfId: string, req: Request,
   if (!header) return;
   const { people, masked } = header;
   if (!permittedPeople(req.accountId, people)) return error("Kiểm tra số lượng và quyền của người nhận.");
+  // Không chuyển câu sửa chưa đủ dữ liệu sang AI hay hiểu nhầm thành giao việc mới.
+  if (/^(?:sửa|chỉnh sửa|đổi|cập nhật)(?:[\s:：]|$)/iu.test(masked) &&
+      !/^cập nhật (?:#(?:CV-)?\d+\s+(?:là\s+)?)?(?:tiến độ|\d+\s*%)/iu.test(masked)) {
+    const ref = msg.trichDan && quotedText(msg) && referenced(req, msg.trichDan.msgIdGoc);
+    if (typeof ref !== "number") return error("Hãy Trả lời đúng tin giao việc hoặc tin chi tiết của một việc, rồi gõ “@Bot sửa hạn 16h ngày mai”.");
+    return parseEdit(masked, people, ref, now);
+  }
   if (!masked || /^(?:trợ giúp|help|hướng dẫn)/iu.test(masked)) return;
   if (/^xác nhận(?:\s|$)/iu.test(masked)) {
     return error("🔑 Hãy dùng mã 8 ký tự ở cuối bản nháp, ví dụ “@Bot xác nhận 1a2b3c4d”. Mã có hiệu lực 10 phút.");
@@ -197,7 +204,7 @@ export function naturalCommand(msg: ParsedMessage, selfId: string, req: Request,
   let local: Maybe;
   if (action) {
     local = actionCommand(action, text, req, no, now);
-    if (local.type !== "error" || !["gia hạn", "xong", "vướng", "trả lại"].includes(action)) return local;
+    if (local.type !== "error" || !["xong", "vướng"].includes(action)) return local;
   }
   const initial = version(task.id);
   const valid = () => allowed() && version(task.id) === initial;
@@ -207,7 +214,6 @@ export function naturalCommand(msg: ParsedMessage, selfId: string, req: Request,
     if (result.action === "unknown") return local ?? unclear();
     const a = result.action;
     if (isList(a) || (action && a !== action) || (text.includes("?") && a !== "chi tiết")) return local ?? unclear();
-    const due = a === "gia hạn" && result.deadline ? timeFromSource(masked, result, now, undefined, task.due) : undefined;
-    return actionCommand(a, text, req, no, now, result.value, due);
+    return actionCommand(a, text, req, no, now, result.value);
   });
 }

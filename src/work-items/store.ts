@@ -1,8 +1,9 @@
 import { discard, link, saveDraft, takeDraft, version } from "./drafts.js";
+import { getTuning } from "../config/runtime-tuning-settings.js";
 import { getAccount } from "../config/account-store.js";
 import { db } from "../conversation/database.js";
 import { trongGiaoDich } from "../shared/db-transaction.js";
-import { code, HELP, localTime, usage, type Assignment, type Change, type Command } from "./commands.js";
+import { code, HELP, localTime, usage, type Assignment, type Change, type Command, type Edits, type Person } from "./commands.js";
 import { refreshReminders } from "./reminders.js";
 import { report, shortText } from "./reports.js";
 import { assignmentNotices, askForMissing, type AssignmentNotice } from "./messages.js";
@@ -11,15 +12,15 @@ import { mayChange } from "./permissions.js";
 export type Scope = { accountId: string; groupId: string };
 export type Request = Scope & {
   actor: string; messageId: string; tag?: string;
-  outgoing?: { notices?: AssignmentNotice[]; list?: number[] };
+  outgoing?: { notices?: AssignmentNotice[]; list?: number[]; detail?: boolean };
 };
 export type Task = {
   id: number; number: number; owner: string; title: string; expected: string;
   due: string; revision: number; proposed_due: string | null; proposed_by: string | null;
-  state: "open" | "review" | "done" | "cancelled"; created_at: string; updated_at: string;
+  state: "open" | "done" | "cancelled"; created_at: string; updated_at: string;
 };
 export type Assignee = {
-  uid: string; name: string; progress: number; state: "pending" | "active" | "blocked" | "submitted";
+  uid: string; name: string; progress: number; state: "active" | "blocked" | "submitted";
   blocker: string | null; result: string | null; submitted_at: string | null;
 };
 
@@ -32,22 +33,116 @@ export function assignees(id: number) {
   return db.prepare("SELECT * FROM work_assignees WHERE item_id=? ORDER BY rowid").all(id) as unknown as Assignee[];
 }
 
-export function describeTask(task: Task) {
-  const labels = { open: "Đang mở", review: "Chờ người giao duyệt", done: "Đã duyệt", cancelled: "Đã hủy" };
+// Gửi chi tiết bằng một tin văn bản. Giữ nguyên bản đầy đủ trên web nếu vượt trần.
+export function describeTask(task: Task, viewer?: string) {
+  const labels = { open: "Đang mở", done: "Hoàn thành", cancelled: "Đã hủy" };
   const members = assignees(task.id);
-  const rows = members.map(a => a.name + " · " + (a.result ? "Đã nộp: " + a.result :
-    a.blocker ? "Vướng: " + a.blocker : a.state === "pending" ? "Chờ nhận" : a.progress + "%"));
-  return [
-    "📋 " + code(task.number) + " · " + task.title, "📌 " + labels[task.state],
-    "⏰ Hạn · " + localTime(task.due), "📦 Kết quả cần nộp · " + task.expected,
-    "\n👥 Tiến độ từng người", ...rows.map(row => "• " + row),
-    task.proposed_due && "Chờ duyệt gia hạn đến " + localTime(task.proposed_due),
-  ].filter(Boolean).join("\n");
+  const submitted = members.filter(a => a.state === "submitted").length;
+  const heading = (title: string, expected: string) => [
+    "📋 " + code(task.number) + " · " + title,
+    "📌 " + labels[task.state] + " · Đã nộp " + submitted + "/" + members.length,
+    "⏰ Hạn · " + localTime(task.due), "📦 Kết quả cần nộp · " + expected,
+  ].join("\n");
+  const rows = members.map(a => "• " + a.name + " · " + (a.result ? "Đã nộp: " + a.result :
+    a.blocker ? "Vướng: " + a.blocker : a.progress + "%"));
+  const max = getTuning("ZALO_MAX_MESSAGE_CHARS");
+  const bytes = getTuning("ZALO_RICH_TEXT_MAX_PAYLOAD_BYTES");
+  const fits = (s: string) => s.length <= max && Buffer.byteLength(s) <= bytes;
+  const full = [heading(task.title, task.expected), "", "👥 Tiến độ từng người", ...rows].join("\n");
+  if (fits(full)) return full;
+  let compact = heading(shortText(task.title, 75), shortText(task.expected, 75)) + "\n";
+  const footer = "\n🔎 Xem đầy đủ trên web.";
+  const mine = members.findIndex(a => a.uid === viewer);
+  if (mine > 0) rows.unshift(...rows.splice(mine, 1));
+  for (const row of rows) {
+    const next = compact + "\n" + shortText(row, 95);
+    if (!fits(next + footer)) break;
+    compact = next;
+  }
+  return compact + footer;
 }
 
 function log(id: number, actor: string, action: string, value: string, time: string) {
   db.prepare("INSERT INTO work_events(item_id,actor,action,value,created_at) VALUES(?,?,?,?,?)")
     .run(id, actor, action, value, time);
+}
+
+type Outcome = { error: string; status: 400 | 403 | 404 | 409 } | { message: string };
+type Editor = { source: "chat"; req: Request } | { source: "web"; version: number };
+
+// Được gọi bên trong giao dịch của lệnh chat hoặc PATCH. Không nhận UID quản trị từ trình duyệt.
+function editTask(scope: Scope, no: number, fields: Edits, editor: Editor, time: string): Outcome {
+  const task = findTask(scope, no);
+  if (!task) return { error: "Không tìm thấy việc.", status: 404 };
+  if (editor.source === "chat" && editor.req.actor !== task.owner) {
+    return { error: "Chỉ người giao mới có quyền sửa việc trong nhóm.", status: 403 };
+  }
+  if (task.state !== "open") return { error: code(no) + " đã đóng.", status: 409 };
+  if (editor.source === "web" && editor.version !== version(task.id)) {
+    return { error: "Việc vừa thay đổi. Hãy tải lại để kiểm tra trước khi sửa.", status: 409 };
+  }
+  const { people } = fields;
+  const title = fields.title?.trim() ?? task.title;
+  const expected = fields.expected?.trim() ?? task.expected;
+  const due = fields.due ?? task.due;
+  for (const value of [fields.title, fields.expected]) {
+    if (value != null && (!value.trim() || value.trim().length > 500 || /[\u0000-\u001F]/u.test(value))) {
+      return { error: "Nội dung và kết quả mỗi mục cần từ 1 đến 500 ký tự trên một dòng.", status: 400 };
+    }
+  }
+  const moved = due !== task.due;
+  if (moved && (!Number.isFinite(Date.parse(due)) || new Date(due).toISOString() !== due || due <= time)) {
+    return { error: "Hạn mới phải là thời gian hợp lệ trong tương lai.", status: 400 };
+  }
+  const updates: string[] = [];
+  if (title !== task.title) updates.push("Việc · " + title);
+  if (expected !== task.expected) updates.push("Kết quả · " + expected);
+  if (moved) updates.push("Hạn · " + localTime(due));
+  const members = assignees(task.id);
+  const added = people?.filter(p => !members.some(a => a.uid === p.uid)) ?? [];
+  const removed = people ? members.filter(a => !people.some(p => a.uid === p.uid)) : [];
+  const reassigned = !!(added.length || removed.length);
+  if (people) {
+    const rule = getAccount(scope.accountId)?.allowlist;
+    if (editor.source !== "chat" || !rule || !people.length || people.length > 50 ||
+        (rule.mode === "list" && people.some(p => !rule.userIds.includes(p.uid)))) {
+      return { error: "Kiểm tra số lượng và quyền của người nhận.", status: 403 };
+    }
+    if (removed.some(a => a.progress || a.state !== "active")) {
+      return { error: "Không thể bỏ người đã báo tiến độ, vướng mắc hoặc nộp kết quả.", status: 409 };
+    }
+    if (people.every(p => members.some(a => a.uid === p.uid && a.state === "submitted"))) {
+      return { error: "Không thể đóng việc bằng cách bỏ tất cả người chưa nộp.", status: 409 };
+    }
+    if (reassigned) updates.push("Người nhận · " + people.map(p => p.name).join(", "));
+    if (added.length) {
+      const notices = assignmentNotices({ type: "assign", title, expected, due, people }, no, editor.req.tag, true);
+      if (!notices) return { error: "Danh sách người nhận quá dài.", status: 400 };
+      // Ghi đủ tên để đối chiếu nhưng chỉ thông báo cho người vừa được giao.
+      for (const part of notices) part.mentions = part.mentions.filter(m => added.some(p => p.uid === m.uid));
+      if (editor.req.outgoing) editor.req.outgoing.notices = notices;
+    }
+    for (const a of removed) db.prepare("DELETE FROM work_assignees WHERE item_id=? AND uid=?").run(task.id, a.uid);
+    for (const p of added) insertMember(task.id, p);
+  }
+  if (!updates.length) return { error: "Thông tin chưa thay đổi.", status: 400 };
+  const replan = moved || reassigned;
+  db.prepare("UPDATE work_items SET title=?,expected=?,due=?,revision=revision+?,updated_at=? WHERE id=?")
+    .run(title, expected, due, Number(replan), time, task.id);
+  if (replan) refreshReminders(task.id, time, true);
+  if (editor.source === "chat") link(editor.req, task.id);
+  const actor = editor.source === "web" ? "dashboard" : editor.req.actor;
+  log(task.id, actor, "sửa", updates.join(" · "), time);
+  return { message: "✏️ Đã cập nhật " + code(no) + "\n" + updates.join("\n") };
+}
+
+export function editFromDashboard(scope: Scope, no: number, fields: Omit<Edits, "people">, revision: number) {
+  return trongGiaoDich(db, () => editTask(scope, no, fields, { source: "web", version: revision }, new Date().toISOString()));
+}
+
+function insertMember(id: number, person: Person) {
+  // Các DB trước W31 vẫn mặc định pending.
+  db.prepare("INSERT INTO work_assignees(item_id,uid,name,state) VALUES(?,?,?,'active')").run(id, person.uid, person.name);
 }
 
 function create(req: Request, cmd: Assignment, time: string): string {
@@ -64,8 +159,7 @@ function create(req: Request, cmd: Assignment, time: string): string {
   const row = db.prepare(`INSERT INTO work_items(account_id,group_id,number,source_id,quote_id,owner,title,expected,due,created_at,updated_at)
     VALUES(?,?,?,?,?,?,?,?,?,?,?) RETURNING id`).get(accountId, groupId, number, req.messageId, cmd.quoteId ?? null,
       actor, cmd.title, cmd.expected, cmd.due, time, time) as { id: number };
-  const insert = db.prepare("INSERT INTO work_assignees(item_id,uid,name) VALUES(?,?,?)");
-  for (const person of cmd.people) insert.run(row.id, person.uid, person.name);
+  for (const person of cmd.people) insertMember(row.id, person);
   link(req, row.id);
   refreshReminders(row.id, time, true);
   log(row.id, actor, "giao", cmd.due, time);
@@ -83,14 +177,19 @@ function change(req: Request, cmd: Change, time: string) {
   if (!mayChange({ uid: actor, owner: task.owner, assignees: members.map(a => a.uid) }, action)) return denied;
   if (action === "chi tiết") {
     link(req, task.id);
-    return describeTask(task);
+    if (req.outgoing) req.outgoing.detail = true;
+    return describeTask(task, actor);
   }
   const current = version(task.id);
   if (cmd.version !== undefined && cmd.version !== current) return "Việc đã thay đổi. Xem lại chi tiết và gửi lệnh mới.";
+  // Các lệnh và nháp của phiên bản cũ chỉ trả hướng dẫn, không ghi thay đổi.
+  if (action === "nhận") return "Việc đã giao có hiệu lực ngay. Bạn có thể trả lời “" + (req.tag ?? "@Bot") + " xong <kết quả>”.";
+  if (action === "duyệt" || action === "trả lại") return "Việc tự hoàn thành khi tất cả người nhận nộp kết quả.";
+  if (action === "gia hạn" || action === "duyệt hạn" || action === "từ chối hạn") {
+    return "Người giao có thể trả lời tin giao việc bằng “" + (req.tag ?? "@Bot") + " sửa hạn 16h ngày mai”.";
+  }
   const preview = () => {
-    const details = action === "gia hạn" ? localTime(value) :
-      action === "duyệt hạn" || action === "từ chối hạn" ? localTime(task.proposed_due!) :
-      action === "tiến độ" ? value + "%" : value;
+    const details = action === "tiến độ" ? value + "%" : value;
     return ["📝 Bản nháp · " + code(no) + "\n📋 " + task.title,
       "🔄 Thao tác · " + action + (details ? " · " + details : ""), "",
       saveDraft(req, { ...cmd, version: current }, new Date(time))].join("\n");
@@ -100,9 +199,8 @@ function change(req: Request, cmd: Change, time: string) {
   const submitted = members.filter(a => a.state === "submitted").length;
   let reply: string;
   switch (action) {
-    case "nhận": case "tiến độ": case "vướng": case "xong": {
-      if (!me || me.state === "submitted") return "Phần việc của bạn đã nộp và đang chờ duyệt.";
-      if (action === "nhận" && me.state !== "pending") return "Bạn đã nhận việc này.";
+    case "tiến độ": case "vướng": case "xong": {
+      if (!me || me.state === "submitted") return "Bạn đã nộp kết quả cho việc này.";
       if (cmd.suggested) return preview();
       const done = action === "xong";
       const count = submitted + Number(done);
@@ -110,64 +208,24 @@ function change(req: Request, cmd: Change, time: string) {
         .run(done ? "submitted" : action === "vướng" ? "blocked" : "active",
           done ? 100 : action === "tiến độ" ? Number(value) : me.progress,
           action === "vướng" ? value : null, done ? value : null, done ? time : null, task.id, actor);
-      if (count === members.length) {
-        task.state = "review";
-        task.proposed_due = task.proposed_by = null;
-      }
+      if (done && count === members.length) task.state = "done";
       reply = done ? `Đã nộp ${count}/${members.length} phần. ` +
-        (task.state === "review" ? "Đủ kết quả, chờ người giao duyệt." : "Đang chờ các thành viên còn lại.") :
-        action === "nhận" ? "Đã tiếp nhận." : action === "vướng" ? "Đã ghi nhận vướng mắc." : "Tiến độ " + value + "%.";
+        (task.state === "done" ? "Đủ kết quả. Đã hoàn thành việc." : "Đang chờ các thành viên còn lại.") :
+        action === "vướng" ? "Đã ghi nhận vướng mắc." : "Tiến độ " + value + "%.";
       break;
     }
-    case "gia hạn":
-      if (task.state !== "open" || me?.state === "submitted") return "Chỉ đề nghị gia hạn khi còn phần việc chưa nộp.";
-      if (value <= task.due || value <= time) return "Hạn đề nghị phải sau hạn hiện tại.";
-      if (task.proposed_due) return "Đã có đề nghị đang chờ duyệt.";
-      if (cmd.suggested) return preview();
-      task.proposed_due = value;
-      task.proposed_by = actor;
-      reply = "Chờ người giao duyệt gia hạn đến " + localTime(value) + ". Hạn cũ vẫn có hiệu lực.";
-      break;
-    case "duyệt hạn": case "từ chối hạn":
-      if (!task.proposed_due) return "Chưa có đề nghị gia hạn.";
-      if (action === "duyệt hạn" && task.proposed_due <= time) return "Hạn đề nghị đã qua. Hãy từ chối và yêu cầu đề nghị mới.";
-      if (cmd.suggested) return preview();
-      if (action === "duyệt hạn") {
-        task.due = task.proposed_due;
-        task.revision++;
-        reply = "Đã gia hạn đến " + localTime(task.due);
-      } else reply = "Đã từ chối gia hạn.";
-      task.proposed_due = task.proposed_by = null;
-      break;
-    case "duyệt": case "trả lại":
-      if (task.state !== "review" || submitted !== members.length) return `Chưa đủ kết quả (${submitted}/${members.length}).`;
-      if (cmd.suggested) return preview();
-      if (action === "duyệt") {
-        task.state = "done";
-        reply = "Đã duyệt và đóng việc.";
-      } else {
-        // Kết quả các lần nộp trước vẫn còn trong work_events.
-        db.prepare("UPDATE work_assignees SET state='active',progress=0,result=NULL,submitted_at=NULL WHERE item_id=?").run(task.id);
-        task.state = "open";
-        task.revision++;
-        reply = "Đã trả lại để cả nhóm nộp lại. " + value;
-      }
-      break;
     case "hủy":
       if (cmd.suggested) return preview();
       task.state = "cancelled";
-      task.proposed_due = task.proposed_by = null;
       reply = "Đã hủy việc.";
       break;
   }
-  db.prepare("UPDATE work_items SET state=?,due=?,revision=?,proposed_due=?,proposed_by=?,updated_at=? WHERE id=?")
-    .run(task.state, task.due, task.revision, task.proposed_due, task.proposed_by, time, task.id);
+  db.prepare("UPDATE work_items SET state=?,updated_at=? WHERE id=?").run(task.state, time, task.id);
   link(req, task.id);
-  refreshReminders(task.id, time, action === "duyệt hạn" || action === "trả lại");
-  log(task.id, actor, action, action === "duyệt hạn" ? task.due : value, time);
-  const icon = action === "vướng" ? "⚠️" : action === "tiến độ" ? "📊" : action === "gia hạn" ? "⏳" : "✅";
-  const guide = task.state === "review" ? "\n💬 Người giao trả lời tin này bằng “" + (req.tag ?? "@Bot") + " duyệt” hoặc “" + (req.tag ?? "@Bot") + " trả lại <lý do>”." : "";
-  return icon + " " + code(no) + " · " + reply + "\n📋 " + shortText(task.title) + guide;
+  refreshReminders(task.id, time, false);
+  log(task.id, actor, action, value, time);
+  const icon = action === "vướng" ? "⚠️" : action === "tiến độ" ? "📊" : "✅";
+  return icon + " " + code(no) + " · " + reply + "\n📋 " + shortText(task.title);
 }
 
 export function alreadyProcessed(req: Request) {
@@ -183,6 +241,10 @@ export function execute(req: Request, cmd: Command, now: Date): string | null {
       .run(accountId, groupId, messageId, time);
     if (!first.changes) return null;
     if (cmd.type === "error") return cmd.message.replaceAll("@Bot", () => req.tag ?? "@Bot");
+    if (cmd.type === "edit") {
+      const result = editTask(req, cmd.no, cmd.fields, { source: "chat", req }, time);
+      return "error" in result ? result.error : result.message;
+    }
     if (cmd.type === "change") return change(req, cmd, time);
     if (cmd.type === "discard" && cmd.token) {
       return takeDraft(req, cmd.token, time) ? "🗑️ Đã hủy bản nháp này." : "Mã nháp không hợp lệ hoặc đã hết hạn.";

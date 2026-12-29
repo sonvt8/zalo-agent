@@ -99,41 +99,35 @@ it("A05: không đoán người hoặc năm, từ chối ngày sai, mốc qua v�
   assert.equal(parse("xong #001").type, "error");
 });
 
-it("A06: nộp riêng, đủ người mới cho chính người giao duyệt. Trả lại giữ nhật ký", () => {
+it("A06: nộp riêng, tự hoàn thành khi đủ người, không mất kết quả", () => {
   send(sample);
-  assert.match(send("nhận #001", "21"), /tiếp nhận/);
+  assert.deepEqual(assignees(findTask(scope, 1)!.id).map(a => a.state), ["active", "active"]);
+  assert.match(send("nhận #001", "21"), /hiệu lực ngay/);
   send("tiến độ #001 70%", "21");
   send("vướng #001 thiếu dữ liệu", "22");
   const item = findTask(scope, 1)!;
   assert.deepEqual(assignees(item.id).map(a => a.progress), [70, 0]);
   assert.match(send("xong #001 báo cáo A", "21"), /1\/2/);
-  assert.match(send("duyệt #CV-001"), /Chưa đủ/);
+  assert.match(send("duyệt #CV-001"), /tự hoàn thành/);
+  assert.equal(findTask(scope, 1)!.state, "open");
   assert.match(send("xong #001 báo cáo B", "22"), /Đủ kết quả/);
-  assert.equal(findTask(scope, 1)!.state, "review");
+  assert.equal(findTask(scope, 1)!.state, "done");
   assert.match(send("duyệt #001", "22"), /không có quyền/);
   send("trả lại #001 bổ sung số liệu");
-  assert.equal(findTask(scope, 1)!.state, "open");
-  assert.ok(db.prepare("SELECT 1 FROM work_events WHERE item_id=? AND value=?").get(item.id, "báo cáo A"));
   send("xong #001 A mới", "21");
-  send("xong #001 B mới", "22");
-  assert.match(send("duyệt #001"), /Đã duyệt/);
+  assert.deepEqual(assignees(item.id).map(a => a.result), ["báo cáo A", "báo cáo B"]);
+  assert.ok(db.prepare("SELECT 1 FROM work_events WHERE item_id=? AND value=?").get(item.id, "báo cáo A"));
   assert.equal(findTask(scope, 1)!.state, "done");
   assert.match(send("hủy #001"), /đã đóng/);
 });
 
-it("A07: duyệt gia hạn là thao tác riêng, nhân viên không tự đổi hạn", () => {
+it("A07/31: lệnh xin gia hạn cũ chỉ hướng dẫn chủ việc sửa hạn", () => {
   send(sample);
   const initial = findTask(scope, 1)!;
-  const proposal = "gia hạn #001 31/12/2026 17:30";
-  send(proposal, "21");
-  assert.equal(findTask(scope, 1)!.due, initial.due);
+  assert.match(send("gia hạn #001 31/12/2026 17:30", "21"), /sửa hạn/);
   assert.match(send("duyệt hạn #001", "21"), /không có quyền/);
-  send("từ chối hạn #001");
-  assert.equal(findTask(scope, 1)!.proposed_due, null);
-  send(proposal, "22");
   send("duyệt hạn #001");
-  assert.equal(findTask(scope, 1)!.due, "2026-12-31T10:30:00.000Z");
-  assert.equal(findTask(scope, 1)!.revision, 2);
+  assert.deepEqual(findTask(scope, 1), initial);
 });
 
 it("A04/05: AI chỉ thấy câu giao và trích dẫn. Ghi trực tiếp, chống chạy lặp", async () => {
@@ -188,7 +182,7 @@ it("A05: bỏ đề xuất bịa, UID, thiếu năm, sai schema, model lỗi ho�
   assert.equal(db.prepare("SELECT 1 FROM work_drafts").get(), undefined);
 });
 
-it("A11: API dashboard cần session, chỉ đọc trong đúng nhóm và thu hồi quyền ngay", async () => {
+it("A11: API dashboard cần session, chỉ xem trong đúng nhóm và thu hồi quyền ngay", async () => {
   const { buildDashboardApp } = await import("../server/dashboard-server.js");
   const { createSessionToken } = await import("../server/dashboard-auth.js");
   const app = buildDashboardApp();
@@ -214,6 +208,89 @@ it("A11: API dashboard cần session, chỉ đọc trong đúng nhóm và thu h�
   assert.equal(detail.deliveries.length, 6);
   updateAccount("first", { workGroupIds: [] });
   assert.equal((await app.request(path + "/1", { headers })).status, 403);
+});
+
+it("A31: phiên quản trị sửa đúng nhóm, chống ghi đè, không mạo danh và không làm mất kết quả", async () => {
+  const { buildDashboardApp } = await import("../server/dashboard-server.js");
+  const { createSessionToken } = await import("../server/dashboard-auth.js");
+  const app = buildDashboardApp();
+  const path = "/api/work/first/101/1";
+  const headers = { cookie: "dashboard_session=" + createSessionToken(), "content-type": "application/json" };
+  const patch = async (changes: object, url = path, auth: Record<string,string> = headers) =>
+    (await app.request(url, { method: "PATCH", headers: auth, body: JSON.stringify(changes) })).status;
+  const get = async () => (await app.request(path, { headers })).json() as Promise<{
+    version: number; title: string; expected: string; due: string; events: { actor: string; action: string }[];
+  }>;
+  send(sample);
+  const before = await get();
+  const change = { version: before.version, title: "Hợp đồng mới" };
+  assert.equal(await patch(change, path, {}), 401);
+  assert.equal(await patch(change, path, { cookie: headers.cookie }), 400);
+  assert.equal(await patch(change, "/api/work/first/102/1"), 403);
+  assert.equal(await patch(change, "/api/work/other/101/1"), 403);
+  assert.equal(await patch(change, path + "0"), 404);
+  for (const fields of [{ actor:"20" }, { owner:"21" }, { state:"done" }, { people:[] },
+    { expected:" " }, { title:"X".repeat(501) }, { due:"2000-01-01T00:00:00.000Z" },
+    { due:"2099-02-30T00:00:00.000Z" }, { version:undefined }]) {
+    assert.equal(await patch({ ...change, ...fields }), 400);
+  }
+  assert.deepEqual(await get(), before);
+  send("xong #001 báo cáo A", "21");
+  assert.equal(await patch(change), 409);
+  const current = await get();
+  const fields = { version: current.version, title: "Hợp đồng mới", expected: "PDF", due: "2099-12-31T09:30:00.000Z" };
+  assert.equal(await patch(fields), 200);
+  assert.equal(await patch(fields), 409);
+  const after = await get();
+  assert.equal(after.title, fields.title);
+  assert.equal(after.expected, fields.expected);
+  assert.equal(after.due, fields.due);
+  assert.equal(after.events[0].actor, "dashboard");
+  assert.equal(after.events[0].action, "sửa");
+  const task = findTask(scope, 1)!;
+  assert.equal(task.owner, "20");
+  assert.equal(assignees(task.id)[0].result, "báo cáo A");
+  const queue = db.prepare("SELECT uid,revision FROM work_deliveries WHERE item_id=? AND status='pending'").all(task.id);
+  assert.equal(queue.length, 3);
+  assert.ok(queue.every(d => d.uid === "22" && d.revision === 2));
+  send("xong #001 B", "22");
+  assert.equal(await patch({ version:(await get()).version, title:"Sửa sau khi đóng" }), 409);
+  updateAccount("first", { workGroupIds: [] });
+  assert.equal(await patch(fields), 403);
+});
+
+it("A31: nâng cấp việc cũ hai lần, giữ lịch sử, tiến độ và chỉ hoàn thành việc đủ kết quả", () => {
+  send(sample);
+  send(sample);
+  send("xong #002 bản A", "21");
+  send("xong #002 bản B", "22");
+  const first = findTask(scope, 1)!;
+  const second = findTask(scope, 2)!;
+  db.prepare("UPDATE work_assignees SET state='pending' WHERE item_id=?").run(first.id);
+  db.prepare("UPDATE work_items SET state='review',proposed_due=due,proposed_by=owner WHERE id=?").run(second.id);
+  db.prepare("UPDATE work_deliveries SET status='pending' WHERE item_id=?").run(second.id);
+  const history = db.prepare("SELECT * FROM work_events ORDER BY id").all();
+  createWorkSchema(db);
+  createWorkSchema(db);
+  assert.equal(findTask(scope, 1)?.state, "open");
+  assert.ok(assignees(first.id).every(a => a.state === "active"));
+  assert.equal(findTask(scope, 2)?.state, "done");
+  assert.equal(findTask(scope, 2)?.proposed_due, null);
+  assert.deepEqual(assignees(second.id).map(m => m.result), ["bản A", "bản B"]);
+  assert.deepEqual(db.prepare("SELECT * FROM work_events ORDER BY id").all(), history);
+  assert.equal(db.prepare("SELECT 1 FROM work_deliveries WHERE status='pending' AND item_id=?").get(second.id), undefined);
+});
+
+it("A31: tách việc tự giao, tổng hợp đủ số lượng, giới hạn năm việc trong một tin", () => {
+  send(sample,"21");
+  for (let i=0; i<6; i++) send(sample);
+  const mine = send("việc của tôi","21");
+  assert.match(mine, /Việc của tôi · 6 việc/);
+  assert.match(mine, /Còn 1 việc trên web/);
+  assert.doesNotMatch(mine, /#CV-001|#CV-007/);
+  assert.match(send("việc tôi đã giao","21"), /Việc tôi đã giao · 1 việc[\s\S]+#CV-001/);
+  assert.match(send("chi tiết #001","21"), /Rà soát hợp đồng/);
+  assert.match(send("chi tiết #001","20"), /không có quyền/);
 });
 
 it("A12: lỗi SQLite rollback cả chống trùng. Tạo lại schema không mất việc, xóa tài khoản dọn dữ liệu", () => {

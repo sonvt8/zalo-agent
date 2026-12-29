@@ -3,7 +3,15 @@ import { editSchema, saveSettings, snapshot } from "./ai-settings.js";
 import { Hono } from "hono";
 import { getAccount, listAccounts } from "../config/account-store.js";
 import { db } from "../conversation/database.js";
-import { findTask } from "./store.js";
+import { z } from "zod";
+import { editFromDashboard, findTask } from "./store.js";
+import { version } from "./drafts.js";
+
+const text = z.string().trim().min(1).max(500);
+const edit = z.strictObject({
+  version: z.number().int().positive(), title: text.optional(), expected: text.optional(),
+  due: z.iso.datetime({ precision: 3 }).optional(),
+});
 
 // Session quản trị do dashboard-server kiểm tra. Không cung cấp API đóng việc thay cho người giao.
 export const workRoutes = new Hono()
@@ -40,6 +48,23 @@ export const workRoutes = new Hono()
       })));
     return c.json({ items });
   })
+  .patch("/:accountId/:groupId/:number", async c => {
+    if (c.req.header("Content-Type")?.split(";")[0].trim().toLowerCase() !== "application/json") {
+      return c.json({ error: "Cần JSON." }, 400);
+    }
+    const input = edit.safeParse(await c.req.json().catch(() => null));
+    if (!input.success) return c.json({ error: "Kiểm tra nội dung, kết quả, hạn và phiên bản việc." }, 400);
+    const { accountId, groupId, number } = c.req.param();
+    const account = getAccount(accountId);
+    if (account?.loai !== "ca_nhan" || !account.workGroupIds?.includes(groupId)) {
+      return c.json({ error: "Nhóm ngoài phạm vi công việc." }, 403);
+    }
+    if (!/^[1-9]\d{0,8}$/.test(number)) return c.json({ error: "Sai mã việc." }, 400);
+    const { version: expectedVersion, ...fields } = input.data;
+    const result = editFromDashboard({ accountId, groupId }, Number(number), fields, expectedVersion);
+    if ("error" in result) return c.json({ error: result.error }, result.status);
+    return c.json({ ok: true });
+  })
   .get("/:accountId/:groupId/:number?", c => {
     const { accountId, groupId, number } = c.req.param();
     const account = getAccount(accountId);
@@ -57,16 +82,17 @@ export const workRoutes = new Hono()
         WHERE item_id=? ORDER BY planned_at DESC,id DESC`).all(task.id);
       const ownerName = db.prepare("SELECT display_name FROM contacts WHERE account_id=? AND user_id=?")
         .get(accountId, task.owner)?.display_name;
-      return c.json({ owner: task.owner, ownerName: ownerName ?? null, expected: task.expected, proposed: task.proposed_due, members, events, deliveries });
+      return c.json({ owner: task.owner, ownerName: ownerName ?? null, expected: task.expected,
+        title: task.title, due: task.due, state: task.state, version: version(task.id), members, events, deliveries });
     }
     const items = db.prepare(`SELECT w.number,w.title,w.due,w.state,count(*) total,
         sum(a.state='submitted') submitted,sum(a.state='blocked') blocked,
         round(avg(a.progress)) progress,group_concat(a.name, ', ' ORDER BY a.rowid) people,
-        w.updated_at, w.proposed_due,
+        w.updated_at,
         w.state='open' AND w.due<? late
       FROM work_items w JOIN work_assignees a ON w.id=a.item_id
       WHERE w.account_id=? AND w.group_id=? GROUP BY w.id
-      ORDER BY w.state IN ('open','review') DESC,w.due,w.number`).all(new Date().toISOString(), accountId, groupId);
+      ORDER BY w.state='open' DESC,w.due,w.number`).all(new Date().toISOString(), accountId, groupId);
     const daily = db.prepare(`SELECT planned_at,status FROM work_deliveries
       WHERE account_id=? AND group_id=? AND item_id=0 ORDER BY planned_at DESC LIMIT 1`).get(accountId, groupId);
     return c.json({ items, daily: daily ?? null });

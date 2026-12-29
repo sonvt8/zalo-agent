@@ -95,13 +95,12 @@ it("A30: tin nhắc nhiều việc gắn thẻ một lần và chọn theo số 
   assert.equal(referenced(scope, "9002"), undefined);
 });
 
-it("A07/08: duyệt đổi hạn, hủy, nộp đủ và gỡ quyền giữa lúc chờ đều chặn nhắc cũ", async () => {
+it("A07/08: sửa hạn, hủy, nộp đủ và gỡ quyền giữa lúc chờ đều chặn nhắc cũ", async () => {
   create();
   create();
   create();
-  run({ type: "change", no: 1, action: "gia hạn", value: at(24).toISOString() }, "21", -26);
   const queued = tick(-24);
-  run({ type: "change", no: 1, action: "duyệt hạn", value: "" }, "20", -24);
+  run({ type: "edit", no: 1, fields: { due: at(24).toISOString() } }, "20", -24);
   run({ type: "change", no: 2, action: "hủy", value: "" }, "20", -24);
   for (const actor of ["21", "22"]) run({ type: "change", no: 3, action: "xong", value: "X" }, actor, -24);
   await queued;

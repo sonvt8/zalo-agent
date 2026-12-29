@@ -30,7 +30,7 @@ function plan(now: Date) {
   const morning = local.startOf("day").plus({ hours: 8 });
   // item_id=0 dành riêng cho một bản tin mỗi ngày. Bỏ qua nhóm trống.
   if (local.hour === 8) {
-    const active = db.prepare("SELECT 1 FROM work_items WHERE account_id=? AND group_id=? AND state IN ('open','review') LIMIT 1");
+    const active = db.prepare("SELECT 1 FROM work_items WHERE account_id=? AND group_id=? AND state='open' LIMIT 1");
     const insert = db.prepare(`INSERT OR IGNORE INTO work_deliveries
       (account_id,group_id,item_id,revision,milestone,uid,planned_at,updated_at)
       VALUES(?,?,0,0,?,'',?,?)`);

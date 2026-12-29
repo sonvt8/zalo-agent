@@ -1,12 +1,12 @@
 import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
-import { api, type WorkDetail, type WorkGroup, type WorkList, type WorkSummary } from "../dashboard-api-client";
+import { api, ApiError, type WorkEdit, type WorkDetail, type WorkGroup, type WorkList, type WorkSummary } from "../dashboard-api-client";
 import { PageHeader } from "../layout/page-header";
-import { IconCheck, IconChevronDown, IconClock, IconClose, IconFileText, IconList, IconSearch, IconUndo, IconUsers } from "../shared/dashboard-icons";
+import { IconCheck, IconChevronDown, IconClock, IconClose, IconFileText, IconList, IconPencil, IconWarning, IconSearch, IconUndo, IconUsers } from "../shared/dashboard-icons";
 import { Badge } from "../shared/ui-bits";
 
 const field = "gc-input h-10 min-w-0 text-sm";
-const states = { open: "Đang mở", review: "Chờ duyệt", done: "Hoàn thành", cancelled: "Đã hủy" };
+const states = { open: "Đang mở", done: "Hoàn thành", cancelled: "Đã hủy" };
 const delivery: Record<string, string> = {
   pending: "Đã lên lịch", disabled: "Ngoài phạm vi", offline: "Chưa thể gửi", cap: "Chạm trần",
   expired: "Quá giờ gửi", cancelled: "Đã hủy", unknown: "Cần đối soát", sent: "Đã gửi", rejected: "Zalo từ chối",
@@ -18,7 +18,88 @@ const time = (s: string) => fmt.format(new Date(s));
 const code = (n: number) => "#CV-" + String(n).padStart(3, "0");
 const key = (g: WorkGroup) => g.accountId + ":" + g.groupId;
 
-function Detail({ group, no }: { group: WorkGroup; no: number }) {
+function localInput(iso: string) {
+  // datetime-local không kèm múi giờ. Luôn nhập và đọc theo giờ Việt Nam.
+  const p = Object.fromEntries(fmt.formatToParts(new Date(iso)).map(part => [part.type, part.value]));
+  return p.year + "-" + p.month + "-" + p.day + "T" + p.hour + ":" + p.minute;
+}
+
+type Reload = (message: string) => void;
+
+function Editor({ group, no, data, reload }: { group: WorkGroup; no: number; data: WorkDetail; reload: Reload }) {
+  const dialog = useRef<HTMLDialogElement>(null);
+  const [title, setTitle] = useState(data.title);
+  const [expected, setExpected] = useState(data.expected);
+  const [due, setDue] = useState(localInput(data.due));
+  const [error, setError] = useState("");
+  const [stale, setStale] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const changes: WorkEdit = { version: data.version };
+  if (title.trim() !== data.title) changes.title = title.trim();
+  if (expected.trim() !== data.expected) changes.expected = expected.trim();
+  const moved = due !== localInput(data.due);
+  const dirty = moved || changes.title !== undefined || changes.expected !== undefined;
+  async function save() {
+    if (!dirty || busy || stale) return;
+    if (!title.trim() || !expected.trim()) return setError("Hãy điền tên việc và kết quả cần nộp.");
+    if (moved) {
+      const date = new Date(due + "+07:00");
+      if (!(date.getTime() > Date.now())) return setError("Hạn mới phải ở tương lai theo giờ Việt Nam.");
+      changes.due = date.toISOString();
+    }
+    setBusy(true);
+    try {
+      await api.work.edit(group, no, changes);
+      dialog.current?.close();
+      reload("Đã lưu thay đổi cho " + code(no) + ".");
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : "Chưa xác định được kết quả lưu. Hãy tải lại để kiểm tra.");
+      setStale(!(err instanceof ApiError) || err.status === 409);
+    } finally { setBusy(false); }
+  }
+  return <>
+    <button className="inline-flex items-center gap-1.5 self-start rounded-lg border border-line bg-surface px-3 py-2 font-semibold hover:bg-tile" onClick={() => {
+      setTitle(data.title); setExpected(data.expected); setDue(localInput(data.due)); setError(""); setStale(false);
+      dialog.current?.showModal();
+    }}><IconPencil size={16} />Chỉnh sửa</button>
+    <dialog ref={dialog} aria-label="Chỉnh sửa công việc" onCancel={e => { if (busy) e.preventDefault(); }}
+      className="m-auto w-[min(510px,94vw)] rounded-2xl border border-line bg-surface text-ink shadow-xl backdrop:bg-black/40">
+      <form className="space-y-4 p-5" onSubmit={e => { e.preventDefault(); void save(); }}>
+        <div className="flex items-center justify-between gap-2">
+          <h2 className="text-lg font-semibold">Chỉnh sửa {code(no)}</h2>
+          <button type="button" disabled={busy} aria-label="Đóng chỉnh sửa" className="rounded-lg p-2 hover:bg-tile" onClick={() => dialog.current?.close()}><IconClose /></button>
+        </div>
+        <p className="text-ink-soft">Người nhận · {data.members.map(m => m.name).join(", ")}</p>
+        <fieldset onChange={() => setError("")} disabled={busy || stale} className="min-w-0 space-y-4">
+          <label className="block font-medium">Tên công việc
+            <input className={field + " mt-1.5 w-full font-normal"} required maxLength={500} value={title} onChange={e => setTitle(e.target.value)} />
+          </label>
+          <label className="block font-medium">Kết quả cần nộp
+            <input className={field + " mt-1.5 w-full font-normal"} required maxLength={500} value={expected} onChange={e => setExpected(e.target.value)} />
+          </label>
+          <label className="block font-medium">Hạn nộp (giờ Việt Nam)
+            <input type="datetime-local" required className={field + " mt-1.5 w-full font-normal"} value={due} onChange={e => setDue(e.target.value)} />
+          </label>
+          {moved && due && Number.isFinite(Date.parse(due + "+07:00")) &&
+            <p className="text-[13px] text-ink-soft">Hạn mới · {time(due + "+07:00")}</p>}
+        </fieldset>
+        <p className="text-[13px] text-ink-soft">Lưu với quyền quản trị. Giữ kết quả đã nộp và không gửi tin vào nhóm.</p>
+        {error && <p role="alert" className="text-red-600 dark:text-red-300">{error}</p>}
+        <div className="flex justify-end gap-2 border-t border-line pt-4">
+          <button type="button" disabled={busy} className="rounded-lg px-4 py-2 hover:bg-tile" onClick={() => dialog.current?.close()}>Hủy</button>
+          {stale ? <button type="button" className="rounded-lg bg-zalo-500 px-4 py-2 font-semibold text-white" onClick={() => {
+            dialog.current?.close(); reload("");
+          }}>Tải lại</button> :
+            <button type="submit" className="rounded-lg bg-zalo-500 px-4 py-2 font-semibold text-white disabled:opacity-50" disabled={busy || !dirty}>
+              {busy ? "Đang lưu…" : "Lưu thay đổi"}
+            </button>}
+        </div>
+      </form>
+    </dialog>
+  </>;
+}
+
+function Detail({ group, no, reload }: { group: WorkGroup; no: number; reload: Reload }) {
   const [data, setData] = useState<WorkDetail>();
   const [failed, setFailed] = useState(false);
   useEffect(() => {
@@ -28,19 +109,20 @@ function Detail({ group, no }: { group: WorkGroup; no: number }) {
   }, [group, no]);
   if (!data) return <p className="p-4">{failed ? "Không tải được chi tiết. Hãy làm mới danh sách." : "Đang tải…"}</p>;
   const who = (uid: string) => {
+    if (uid === "dashboard") return "Quản trị web";
     const name = data.members.find(a => a.uid === uid)?.name;
     if (name) return data.members.filter(m => m.name === name).length > 1 ? name + " (" + uid + ")" : name;
     return uid === data.owner && data.ownerName ? data.ownerName : uid;
   };
   return <div className="space-y-4 border-t border-line bg-canvas/60 p-5 text-sm [overflow-wrap:anywhere]">
-    <div className="grid gap-4 sm:grid-cols-[1fr_2fr]">
+    <div className="grid gap-4 sm:grid-cols-[1fr_2fr_auto]">
       <p><span className="mb-1 block text-xs text-ink-soft">Người giao</span>{who(data.owner)}</p>
       <p><span className="mb-1 block text-xs text-ink-soft">Kết quả cần nộp</span>{data.expected}</p>
+      {data.state === "open" && <Editor group={group} no={no} data={data} reload={reload} />}
     </div>
-    {data.proposed && <Badge tone="amber">Đề nghị gia hạn đến {time(data.proposed)}</Badge>}
     <div className="divide-y divide-line rounded-lg border border-line bg-surface px-3">
       {data.members.map(m => <div key={m.uid} className="py-2">
-        <span className="font-medium">{who(m.uid)}</span> · {m.state === "pending" ? "Chờ nhận" : m.state === "submitted" ? "Đã nộp" : m.progress + "%"}
+        <span className="font-medium">{who(m.uid)}</span> · {m.state === "submitted" ? "Đã nộp" : m.progress + "%"}
         {m.result && m.submitted_at && <p>Đã nộp {time(m.submitted_at)} · {m.result}</p>}
         {m.blocker && <p className="text-amber-600">Vướng · {m.blocker}</p>}
       </div>)}
@@ -65,13 +147,13 @@ function Detail({ group, no }: { group: WorkGroup; no: number }) {
 const metrics = [
   { id: "open", label: "Đang mở", icon: IconList, color: "bg-zalo-50 text-zalo-600" },
   { id: "late", label: "Quá hạn", icon: IconClock, color: "bg-red-50 text-red-600 dark:bg-red-950/40 dark:text-red-300" },
-  { id: "review", label: "Chờ duyệt", icon: IconFileText, color: "bg-amber-50 text-amber-700 dark:bg-amber-950/50 dark:text-amber-300" },
+  { id: "blocked", label: "Có vướng mắc", icon: IconWarning, color: "bg-amber-50 text-amber-700 dark:bg-amber-950/50 dark:text-amber-300" },
   { id: "done", label: "Hoàn thành", icon: IconCheck, color: "bg-emerald-50 text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-300" },
 ];
 const fold = (s: string) => s.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase().replaceAll("đ", "d");
 const matches = (row: WorkSummary, filter: string) => filter === "late" ? !!row.late :
   filter === "blocked" ? row.state === "open" && row.blocked > 0 :
-  filter === "extension" ? !!row.proposed_due : !filter || row.state === filter;
+  !filter || row.state === filter;
 const status = (row: WorkSummary) => row.late ? "Quá hạn" :
   row.state === "open" && row.blocked ? "Có vướng mắc" : states[row.state];
 
@@ -80,7 +162,7 @@ function Report({ group, rows }: { group: WorkGroup; rows: WorkSummary[] }) {
   const output = useRef<HTMLTextAreaElement>(null);
   const [feedback, setFeedback] = useState("");
   const text = ["📋 " + (group.name || "Công việc nhóm") + " · " + rows.length + " việc",
-    "Quá hạn " + rows.filter(r => r.late).length + " · Chờ duyệt " + rows.filter(r => r.state === "review").length,
+    "Quá hạn " + rows.filter(r => r.late).length + " · Hoàn thành " + rows.filter(r => r.state === "done").length,
     ...rows.map((r,i) => "\n" + (i + 1) + ". " + r.title + "\n" + r.people + " · " + time(r.due) +
       "\n" + status(r) + " · " + r.progress + "% · Đã nộp " + r.submitted + "/" + r.total),
   ].join("\n");
@@ -116,7 +198,8 @@ function Report({ group, rows }: { group: WorkGroup; rows: WorkSummary[] }) {
 
 const columns = "@[810px]:grid-cols-[minmax(0,1fr)_145px_130px_125px_18px]";
 
-function TaskRow({ row, group, expanded, toggle }: {
+function TaskRow({ row, group, expanded, toggle, reload, generation }: {
+  reload: Reload; generation: number;
   row: WorkSummary; group: WorkGroup; expanded: boolean; toggle: () => void;
 }) {
   const closed = row.state === "done" || row.state === "cancelled";
@@ -144,14 +227,13 @@ function TaskRow({ row, group, expanded, toggle }: {
         <span className="mt-1 block text-xs text-ink-soft">Đã nộp {row.submitted}/{row.total}</span>
       </span>
       <span className="justify-self-end @[810px]:justify-self-start">
-        <Badge tone={row.late ? "red" : row.state === "review" || matches(row, "blocked") ? "amber" :
+        <Badge tone={row.late ? "red" : matches(row, "blocked") ? "amber" :
           row.state === "done" ? "green" : row.state === "cancelled" ? "gray" : "blue"}>{status(row)}</Badge>
-        {row.proposed_due && <span className="mt-1 block text-xs text-ink-soft">Xin gia hạn</span>}
         {!!row.late && row.blocked > 0 && <span className="mt-1 block text-xs text-ink-soft">Có vướng mắc</span>}
       </span>
       <IconChevronDown size={17} className={"justify-self-end text-ink-soft transition-transform " + (expanded ? "rotate-180" : "")} />
     </button>
-    {expanded && <Detail group={group} no={row.number} />}
+    {expanded && <Detail key={generation} group={group} no={row.number} reload={reload} />}
   </div>;
 }
 
@@ -162,12 +244,20 @@ function GroupTasks({ group }: { group: WorkGroup }) {
   const [query, setQuery] = useState("");
   const [sort, setSort] = useState("due");
   const [expanded, setExpanded] = useState<number>();
+  const [generation, setGeneration] = useState(0);
+  const [notice, setNotice] = useState("");
+  const reload: Reload = message => {
+    setNotice(message);
+    setData(undefined);
+    setFailed(false);
+    setGeneration(n => n + 1);
+  };
   useEffect(() => {
     let live = true;
     api.work.list(group).then(d => live && setData(d)).catch(() => live && setFailed(true));
     return () => { live = false; };
-  }, [group]);
-  if (!data) return <p role="status">{failed ? "Không tải được công việc. Kiểm tra lại nhóm đã chọn." : "Đang tải…"}</p>;
+  }, [group, generation]);
+  if (!data) return <p role="status">{notice} {failed ? "Không tải được công việc. Hãy làm mới danh sách." : "Đang tải…"}</p>;
   const term = fold(query.trim());
   const items = data.items.filter(row => matches(row, filter) && fold(row.title + " " + row.people + " " +
     code(row.number) + " #" + String(row.number).padStart(3, "0")).includes(term));
@@ -185,6 +275,9 @@ function GroupTasks({ group }: { group: WorkGroup }) {
         </span>
       </button>)}
     </div>
+    {notice && <div role="status" className="flex items-center justify-between rounded-lg bg-emerald-50 px-4 py-2 text-sm text-emerald-800 dark:bg-emerald-950/50 dark:text-emerald-200">
+      {notice}<button aria-label="Đóng thông báo" className="p-1" onClick={() => setNotice("")}><IconClose size={16} /></button>
+    </div>}
     <section className="gc-card overflow-hidden" aria-label="Danh sách công việc">
       <div className="flex flex-wrap items-center gap-2 p-4">
         <label className="relative min-w-0 grow basis-full @[810px]:basis-56">
@@ -194,7 +287,7 @@ function GroupTasks({ group }: { group: WorkGroup }) {
         </label>
         <select className={field + " grow @[810px]:grow-0"} aria-label="Trạng thái" value={filter} onChange={e => setFilter(e.target.value)}>
           <option value="">Mọi trạng thái</option>
-          {Object.entries({late:"Quá hạn",blocked:"Có vướng mắc",extension:"Xin gia hạn",...states}).map(([k,v]) =>
+          {Object.entries({late:"Quá hạn",blocked:"Có vướng mắc",...states}).map(([k,v]) =>
             <option key={k} value={k}>{v}</option>)}
         </select>
         <select className={field + " grow @[810px]:grow-0"} aria-label="Sắp xếp" value={sort} onChange={e => setSort(e.target.value)}>
@@ -208,7 +301,7 @@ function GroupTasks({ group }: { group: WorkGroup }) {
         <span>Công việc và người nhận</span><span>Hạn nộp</span><span>Tiến độ</span><span>Trạng thái</span>
       </div>}
       <div className="divide-y divide-line">
-        {items.map(row => <TaskRow key={row.number} group={group} row={row} expanded={expanded === row.number}
+        {items.map(row => <TaskRow key={row.number} group={group} row={row} reload={reload} generation={generation} expanded={expanded === row.number}
           toggle={() => setExpanded(expanded === row.number ? undefined : row.number)} />)}
       </div>
       {!items.length && <div className="mx-auto max-w-md px-5 py-12 text-center">

@@ -89,8 +89,8 @@ async function reply(api: API, req: Request, text: string, allowed: () => boolea
       });
       return;
     }
-    if (list?.length) {
-      // Bản tin đánh số đã được giới hạn trong một tin thuần văn bản.
+    if (list?.length || req.outgoing?.detail) {
+      // Tra cứu đã được giới hạn trong một tin thuần văn bản.
       await enqueueSend(threadKey, async () => {
         if (allowed()) remember(await api.sendMessage({ msg: text }, threadId, threadType));
       });

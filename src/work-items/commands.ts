@@ -10,9 +10,11 @@ export type Assignment = {
   type: "assign"; people: Person[]; title: string; due: string; expected: string; quoteId?: string;
 };
 export type Fields = Partial<Pick<Assignment, "people" | "title" | "due" | "expected" | "quoteId">>;
+export type Edits = Partial<Pick<Assignment, "title" | "expected" | "due" | "people">>;
 export type Change = { type: "change"; action: Action; no: number; value: string; fromQuote?: boolean; suggested?: boolean; version?: number };
 export type Command =
   | Assignment
+  | { type: "edit"; no: number; fields: Edits }
   | { type: "help" | "mine" | "late" | "weekly" | "soon" | "review" | "backlog" | "owned" }
   | { type: "search"; query: string }
   | { type: "collect"; fields: Fields; hint?: string }
@@ -26,21 +28,19 @@ const error = (message: string): Command => ({ type: "error", message });
 export const usage = "📋 Chọn tên bot và từng người nhận bằng @ từ gợi ý của Zalo. Ghi việc, hạn và kết quả trong cùng một tin.\nVí dụ “@Bot nhờ @An kiểm kê kho trước 3 giờ chiều mai, gửi bảng kê”.";
 const tracking = "💬 Trả lời tin gốc, ví dụ “@Bot giao việc này cho @An trước 3 giờ chiều mai, gửi biên bản”.";
 export const HELP = [
-  "👋 Trợ lý công việc",
-  "",
-  "📋 Giao việc",
-  "@Bot nhờ @An và @Bình kiểm kê kho trước 3 giờ chiều mai, gửi bảng kê.",
-  "Chọn tên từ gợi ý @. Đủ thông tin là giao ngay.",
+  "📋 Giao ngay khi đủ thông tin",
+  "@Bot nhờ @An kiểm kê kho trước 3 giờ chiều mai, gửi bảng kê.",
+  "Chọn từng tên từ gợi ý @ của Zalo.",
   "",
   "🔎 Tra cứu",
-  "@Bot việc của tôi  ·  @Bot việc tôi giao",
-  "@Bot chờ duyệt  ·  @Bot tìm kiểm kê",
-  "Trả lời danh sách bằng “@Bot xem 2” để mở việc số 2.",
+  "@Bot việc tôi đã giao",
+  "@Bot việc của tôi",
+  "@Bot chi tiết #001",
   "",
-  "💬 Trả lời tin của việc cần cập nhật",
-  "@Bot nhận  ·  @Bot 70%  ·  @Bot vướng thiếu phiếu",
-  "@Bot xong Đã kiểm đủ 12 hộp",
-  "Người giao dùng “@Bot duyệt” hoặc “@Bot trả lại thiếu ảnh”.",
+  "💬 Trả lời tin giao việc",
+  "Người giao · @Bot sửa hạn 16h ngày mai",
+  "Người nhận · @Bot xong Đã kiểm đủ 12 hộp",
+  "Đủ kết quả là hoàn thành. Xem thêm trên web.",
 ].join("\n");
 
 export function botTag(msg: ParsedMessage, selfId: string) {
@@ -135,6 +135,7 @@ export function parseCommand(msg: ParsedMessage, selfId: string, now: Date): Com
   const lower = tail.toLowerCase();
   const cancel = /^(?:hủy|huỷ|bỏ) (?:bản )?nháp(?:\s+([a-f0-9]{8}))?$/.exec(lower);
   if (cancel) return { type: "discard", token: cancel[1] };
+  if (/^việc tôi (?:đã )?giao$/u.test(lower)) return { type: "owned" };
   if (lower === "việc của tôi") return { type: "mine" };
   if (lower === "quá hạn") return { type: "late" };
   if (lower === "báo cáo tuần") return { type: "weekly" };

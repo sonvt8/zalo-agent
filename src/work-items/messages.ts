@@ -25,13 +25,13 @@ export function assignmentSummary(data: Fields, heading = "", mentions?: Mention
 }
 
 // Chia theo người, trước khi ghi việc. Mỗi người chỉ được tag một lần, không cắt giữa tên.
-export function assignmentNotices(data: Assignment, number: number, bot = "@Bot"): AssignmentNotice[] | undefined {
-  const heading = "✅ Đã giao việc " + code(number) + "\n";
+export function assignmentNotices(data: Assignment, number: number, bot = "@Bot", updated = false): AssignmentNotice[] | undefined {
+  const heading = (updated ? "✏️ Đã cập nhật việc " : "✅ Đã giao việc ") + code(number) + "\n";
   const id = "#" + String(number).padStart(3, "0");
   const steps = [
     "💬 Trả lời tin này để cập nhật",
-    bot + " nhận  ·  " + bot + " 50%",
     bot + " xong <kết quả hoặc liên kết>",
+    "Người giao có thể sửa, ví dụ “" + bot + " sửa hạn 16h ngày mai”.",
   ].join("\n");
   const maxChars = getTuning("ZALO_MAX_MESSAGE_CHARS");
   const maxBytes = getTuning("ZALO_RICH_TEXT_MAX_PAYLOAD_BYTES");

@@ -74,7 +74,7 @@ export type AccountStats = {
 };
 export type OverviewData = {
   work?: {
-    only: boolean; groups: number; commands: number; open: number; review: number;
+    only: boolean; groups: number; commands: number; open: number; done: number;
     primary: WorkVendor; backup: WorkVendor | null; calls: number; tokens: number;
     status: "off" | "key" | "budget" | "paused" | "enabled";
   };
@@ -224,13 +224,15 @@ export type WorkAI = { config: WorkConfig; month: string; pauses: Record<WorkVen
     cost: number; errors: number; last: { result: string; started: number } | null }>;
 export type WorkGroup = { accountId: string; label: string; groupId: string; name: string };
 export type WorkSummary = {
-  number: number; title: string; due: string; state: "open" | "review" | "done" | "cancelled";
+  number: number; title: string; due: string; state: "open" | "done" | "cancelled";
   submitted: number; total: number; blocked: number; late: number;
-  people: string; progress: number; updated_at: string; proposed_due: string | null;
+  people: string; progress: number; updated_at: string;
 };
 export type WorkList = { items: WorkSummary[]; daily: { planned_at: string; status: string } | null };
+export type WorkEdit = { version: number; title?: string; expected?: string; due?: string };
 export type WorkDetail = {
-  owner: string; ownerName: string | null; expected: string; proposed: string | null;
+  version: number; title: string; due: string; state: WorkSummary["state"];
+  owner: string; ownerName: string | null; expected: string;
   members: { uid: string; name: string; state: string; progress: number; blocker: string | null; result: string | null; submitted_at: string | null }[];
   events: { actor: string; action: string; value: string; created_at: string }[];
   deliveries: { milestone: string; uid: string; planned_at: string; status: string; updated_at: string }[];
@@ -245,6 +247,8 @@ export const api = {
     test: (v: WorkVendor) => request<{ status: string }>("/api/work/ai/test/" + v, { method: "POST", body: "{}" }),
     groups: () => request<{ items: WorkGroup[] }>("/api/work/groups"),
     list: (g: WorkGroup) => request<WorkList>(workPath(g)),
+    edit: (g: WorkGroup, no: number, changes: WorkEdit) =>
+      request<{ ok: boolean }>(workPath(g) + "/" + no, { method: "PATCH", body: JSON.stringify(changes) }),
     detail: (g: WorkGroup, no: number) => request<WorkDetail>(workPath(g) + "/" + no),
   },
   login: (password: string) =>

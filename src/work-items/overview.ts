@@ -12,9 +12,9 @@ export function workOverview(accounts: AccountConfig[], startOfToday: string) {
   const counts = db.prepare(
     "WITH scope(account_id,group_id) AS (SELECT value->>0,value->>1 FROM json_each(?)) " +
     "SELECT (SELECT count(*) FROM work_commands JOIN scope USING(account_id,group_id) WHERE created_at>=?) commands," +
-    " count(*) FILTER(WHERE state='open') open, count(*) FILTER(WHERE state='review') review" +
+    " count(*) FILTER(WHERE state='open') open, count(*) FILTER(WHERE state='done') done" +
     " FROM work_items JOIN scope USING(account_id,group_id)"
-  ).get(JSON.stringify(groups), startOfToday) as { commands: number; open: number; review: number };
+  ).get(JSON.stringify(groups), startOfToday) as { commands: number; open: number; done: number };
   // AI công việc và hạn mức dùng chung toàn máy chủ, có cả lượt thử kết nối.
   const usage = db.prepare(
     "SELECT count(*) calls, coalesce(sum(input_tokens+output_tokens),0) tokens FROM work_ai_usage WHERE started>=?"

@@ -55,7 +55,7 @@ function WorkSummary({ work }: { work: NonNullable<OverviewData["work"]> }) {
         sub={<span className="text-xs text-ink-soft">{work.groups} nhóm đã chọn</span>} />
       <StatCard icon={IconChat} label="Việc đang mở" value={formatNumber(work.open)}
         sub={<Link className="text-xs text-zalo-600 hover:underline" to="/work">Xem công việc</Link>} />
-      <StatCard icon={IconClock} label="Chờ duyệt" value={formatNumber(work.review)} />
+      <StatCard icon={IconClock} label="Hoàn thành" value={formatNumber(work.done)} />
       <StatCard icon={IconBolt} label="Lượt AI công việc hôm nay" value={formatNumber(work.calls)}
         sub={<span className="text-xs text-ink-soft">{formatNumber(work.tokens)} token</span>} />
     </div>

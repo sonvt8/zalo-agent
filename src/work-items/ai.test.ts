@@ -175,7 +175,7 @@ it("A23: Overview tách trợ lý đa dụng, chỉ đếm lệnh và việc c�
   }
   await complete(job,async () => success());
   assert.deepEqual(await overview(), {
-    only:true, groups:1, commands:1, open:1, review:0, primary:"kitani", backup:"openai", status:"enabled",
+    only:true, groups:1, commands:1, open:1, done:0, primary:"kitani", backup:"openai", status:"enabled",
     calls:1, tokens:120,
   });
   execute({accountId:"demo",groupId,actor:"21",messageId:"2"},
@@ -184,7 +184,7 @@ it("A23: Overview tách trợ lý đa dụng, chỉ đếm lệnh và việc c�
   const limited = await overview();
   assert.equal(limited.status, "budget");
   assert.equal(limited.backup, null);
-  assert.equal(limited.review, 1);
+  assert.equal(limited.done, 1);
   assert.equal(limited.open, 0);
   createAccount({ id:"other", label:"General" });
   updateAccount("other", { workGroupIds: null, enabled: true });
